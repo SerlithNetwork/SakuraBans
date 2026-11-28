@@ -1,13 +1,6 @@
 package net.serlith.sakurabans.api.punish;
 
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.Lengths;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import org.junit.jupiter.api.Test;

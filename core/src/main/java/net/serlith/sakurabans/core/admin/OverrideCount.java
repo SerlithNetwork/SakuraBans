@@ -4,12 +4,7 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.core.util.Scopes;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.SortedSet;
+import java.util.*;
 
 /** The overrides that reach this server: per applying scope, winning one first. */
 public record OverrideCount(Map<Scope, Integer> settings, Map<Scope, Integer> messages) {

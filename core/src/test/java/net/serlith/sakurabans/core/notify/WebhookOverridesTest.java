@@ -1,11 +1,7 @@
 package net.serlith.sakurabans.core.notify;
 
 import com.sun.net.httpserver.HttpServer;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.ServerScope;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.RecordingLogger;
@@ -25,11 +21,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Limits and webhook keys are scoped settings; webhook URLs are secrets. */

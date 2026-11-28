@@ -1,13 +1,7 @@
 package net.serlith.sakurabans.core.bootstrap;
 
 import net.serlith.sakurabans.api.SakuraBans;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.CategoryScope;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.ServerScope;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.SakuraBansCore;
@@ -34,11 +28,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 

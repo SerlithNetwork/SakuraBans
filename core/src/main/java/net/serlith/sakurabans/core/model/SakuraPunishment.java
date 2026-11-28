@@ -1,18 +1,7 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import net.serlith.sakurabans.api.model.EndKind;
-import net.serlith.sakurabans.api.model.Evidence;
-import net.serlith.sakurabans.api.model.Lengths;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentEnd;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.PunishmentVoid;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.TemplateRef;
-import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import org.jspecify.annotations.Nullable;
 

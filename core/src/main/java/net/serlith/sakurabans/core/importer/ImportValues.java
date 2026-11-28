@@ -1,17 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.CustomOperator;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.Lengths;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.ServerScope;
-import net.serlith.sakurabans.api.model.Victim;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.validation.Validator;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import net.serlith.sakurabans.core.util.Strings;

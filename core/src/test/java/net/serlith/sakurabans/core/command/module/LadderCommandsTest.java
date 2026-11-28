@@ -1,11 +1,6 @@
 package net.serlith.sakurabans.core.command.module;
 
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.ServerScope;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;

@@ -8,12 +8,7 @@ import net.serlith.sakurabans.core.admin.EditorLines;
 import net.serlith.sakurabans.core.admin.InstanceRegistry;
 import net.serlith.sakurabans.core.admin.SakuraMessageTemplateService;
 import net.serlith.sakurabans.core.admin.SakuraSettingsService;
-import net.serlith.sakurabans.core.command.CommandActor;
-import net.serlith.sakurabans.core.command.CommandModule;
-import net.serlith.sakurabans.core.command.CommandRegistrar;
-import net.serlith.sakurabans.core.command.CommandRunner;
-import net.serlith.sakurabans.core.command.ConfirmationTracker;
-import net.serlith.sakurabans.core.command.SakuraCommands;
+import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.ScopeParser;
 import net.serlith.sakurabans.core.configuration.EnvironmentOverrides;
 import net.serlith.sakurabans.core.configuration.SettingsSchema;
@@ -29,15 +24,7 @@ import org.incendo.cloud.parser.standard.StringParser;
 import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.SortedMap;
-import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 public final class OverrideCommands implements CommandModule {

@@ -1,20 +1,10 @@
 package net.serlith.sakurabans.core.admin;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-import com.google.gson.JsonPrimitive;
+import com.google.gson.*;
 import net.serlith.sakurabans.api.validation.FieldError;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /** What the browser sends back (protocol section 6), in the order it was sent. */
 public record EditorChanges(int format, long sequence, List<SettingsChange> settings,

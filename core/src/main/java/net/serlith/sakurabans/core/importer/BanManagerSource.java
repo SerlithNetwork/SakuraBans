@@ -1,20 +1,11 @@
 package net.serlith.sakurabans.core.importer;
 
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.EndKind;
-import net.serlith.sakurabans.api.model.GlobalScope;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.configuration.settings.ImportSettings;
 import net.serlith.sakurabans.core.model.ImportedPlayer;
-import org.jooq.Cursor;
-import org.jooq.Field;
+import org.jooq.*;
 import org.jooq.Record;
-import org.jooq.SelectField;
-import org.jooq.Table;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 
@@ -22,15 +13,7 @@ import java.net.InetAddress;
 import java.nio.ByteBuffer;
 import java.sql.ResultSet;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * BanManager (default table prefix {@code bm_}), read like LibertyBans' importer does: the

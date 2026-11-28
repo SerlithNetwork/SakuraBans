@@ -2,26 +2,13 @@ package net.serlith.sakurabans.core.command.module;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.EvidenceRef;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.validation.ValidationException;
-import net.serlith.sakurabans.core.command.CommandActor;
-import net.serlith.sakurabans.core.command.CommandModule;
-import net.serlith.sakurabans.core.command.CommandRegistrar;
-import net.serlith.sakurabans.core.command.CommandRunner;
-import net.serlith.sakurabans.core.command.PunishFlags;
-import net.serlith.sakurabans.core.command.Replies;
-import net.serlith.sakurabans.core.command.ScopeAccess;
+import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.DurationParser;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.configuration.ConfigService;
@@ -47,11 +34,7 @@ import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 public final class PunishCommands implements CommandModule {

@@ -1,13 +1,6 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
-import org.jooq.Condition;
-import org.jooq.Constraint;
-import org.jooq.Field;
-import org.jooq.Name;
-import org.jooq.Schema;
-import org.jooq.Table;
-import org.jooq.TableOptions;
-import org.jooq.UpdatableRecord;
+import org.jooq.*;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;

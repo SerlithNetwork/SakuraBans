@@ -2,12 +2,7 @@ package net.serlith.sakurabans.core.configuration;
 
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.template.LadderTemplate;
-import net.serlith.sakurabans.api.template.PresetTemplate;
-import net.serlith.sakurabans.api.template.TemplateDisplay;
-import net.serlith.sakurabans.api.template.TemplateDuration;
-import net.serlith.sakurabans.api.template.TemplateInfo;
-import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.*;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
@@ -28,13 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.*;
 
 public final class TemplateFiles {
 

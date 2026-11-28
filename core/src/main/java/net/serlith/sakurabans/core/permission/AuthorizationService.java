@@ -1,23 +1,12 @@
 package net.serlith.sakurabans.core.permission;
 
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.CategoryScope;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.ServerScope;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.model.ApiValues;
 import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 

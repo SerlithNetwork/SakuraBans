@@ -2,19 +2,8 @@ package net.serlith.sakurabans.core.template;
 
 import net.serlith.sakurabans.api.event.PunishmentCreatedEvent;
 import net.serlith.sakurabans.api.event.TemplateAppliedEvent;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.ServerScope;
-import net.serlith.sakurabans.api.punish.DraftPunishment;
-import net.serlith.sakurabans.api.punish.LadderRequest;
-import net.serlith.sakurabans.api.punish.LadderResult;
-import net.serlith.sakurabans.api.punish.PunishOptions;
-import net.serlith.sakurabans.api.punish.PunishResult;
-import net.serlith.sakurabans.api.punish.RevocationRequest;
-import net.serlith.sakurabans.api.punish.RevocationTarget;
+import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.core.ServiceTest;
@@ -32,12 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /** Ladders whose steps name their own type or none, applied with {@code applyLadder}. */
 class LadderTest extends ServiceTest {

@@ -1,13 +1,6 @@
 package net.serlith.sakurabans.core.event;
 
-import net.serlith.sakurabans.api.event.EvidenceAttachedEvent;
-import net.serlith.sakurabans.api.event.EvidenceDetachedEvent;
-import net.serlith.sakurabans.api.event.PunishmentEditEvent;
-import net.serlith.sakurabans.api.event.PunishmentEditedEvent;
-import net.serlith.sakurabans.api.event.PunishmentExpungeEvent;
-import net.serlith.sakurabans.api.event.PunishmentExpungedEvent;
-import net.serlith.sakurabans.api.event.PunishmentVoidEvent;
-import net.serlith.sakurabans.api.event.PunishmentVoidedEvent;
+import net.serlith.sakurabans.api.event.*;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Evidence;
 import net.serlith.sakurabans.api.model.Punishment;

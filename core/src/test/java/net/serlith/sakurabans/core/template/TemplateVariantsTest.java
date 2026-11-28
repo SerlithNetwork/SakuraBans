@@ -1,19 +1,7 @@
 package net.serlith.sakurabans.core.template;
 
-import net.serlith.sakurabans.api.model.CategoryScope;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.ServerScope;
-import net.serlith.sakurabans.api.punish.DraftPunishment;
-import net.serlith.sakurabans.api.punish.LadderRequest;
-import net.serlith.sakurabans.api.punish.LadderResult;
-import net.serlith.sakurabans.api.punish.PunishOptions;
-import net.serlith.sakurabans.api.punish.PunishResult;
-import net.serlith.sakurabans.api.punish.RevocationRequest;
-import net.serlith.sakurabans.api.punish.RevocationTarget;
+import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.template.TemplateStep;

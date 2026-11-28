@@ -1,25 +1,7 @@
 package net.serlith.sakurabans.core.template;
 
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
-import net.serlith.sakurabans.api.punish.DraftPunishment;
-import net.serlith.sakurabans.api.punish.EditRequest;
-import net.serlith.sakurabans.api.punish.EditResult;
-import net.serlith.sakurabans.api.punish.ExpungeResult;
-import net.serlith.sakurabans.api.punish.LadderRequest;
-import net.serlith.sakurabans.api.punish.LadderResult;
-import net.serlith.sakurabans.api.punish.OverridePolicy;
-import net.serlith.sakurabans.api.punish.PunishOptions;
-import net.serlith.sakurabans.api.punish.PunishResult;
-import net.serlith.sakurabans.api.punish.PunishmentEdit;
-import net.serlith.sakurabans.api.punish.RevocationRequest;
-import net.serlith.sakurabans.api.punish.RevocationTarget;
-import net.serlith.sakurabans.api.punish.RevokeResult;
-import net.serlith.sakurabans.api.punish.VoidResult;
+import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.core.ServiceTest;

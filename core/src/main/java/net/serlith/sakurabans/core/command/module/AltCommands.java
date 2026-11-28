@@ -8,12 +8,7 @@ import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.alts.AltService;
-import net.serlith.sakurabans.core.command.CommandActor;
-import net.serlith.sakurabans.core.command.CommandModule;
-import net.serlith.sakurabans.core.command.CommandRegistrar;
-import net.serlith.sakurabans.core.command.CommandRunner;
-import net.serlith.sakurabans.core.command.Replies;
-import net.serlith.sakurabans.core.command.SakuraCommands;
+import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
@@ -35,12 +30,7 @@ import org.incendo.cloud.parser.standard.StringParser;
 
 import java.net.InetAddress;
 import java.time.InstantSource;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 

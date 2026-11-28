@@ -45,7 +45,7 @@ final class FidorialPlatform implements Platform {
 
     @Override
     public Audience console() {
-        return null;
+        throw new IllegalStateException("No console :("); // TODO: Console audience not exposed
     }
 
     @Override

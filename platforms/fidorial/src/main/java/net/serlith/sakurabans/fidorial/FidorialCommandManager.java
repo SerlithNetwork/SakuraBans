@@ -59,7 +59,10 @@ final class FidorialCommandManager<C extends CommandActor> extends CommandManage
     /**
      * {@inheritDoc}
      *
-     * <p>{@link FidorialCommandManager}s always use Brigadier for registration, so the aforementioned check is not needed.</p>
+     * <p>
+     *     {@link FidorialCommandManager}s always use Brigadier for registration,
+     *     so the aforementioned check is not needed.
+     * </p>
      *
      * @return {@inheritDoc}
      * @since 1.2.0

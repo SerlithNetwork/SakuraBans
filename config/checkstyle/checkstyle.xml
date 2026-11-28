@@ -12,6 +12,7 @@
       - fluent naming: no new get/set/is accessors;
       - IntelliJ IDEA's default import layout instead of Google's single block: other imports,
         blank line, javax then java (no blank line between them), blank line, static imports;
+      - wildcard imports allowed (IntelliJ IDEA's defaults decide when; not checked here);
       - import bans that keep api and core platform-neutral (scoped in suppressions.xml).
  -->
 
@@ -117,7 +118,6 @@
       <property name="query" value="/COMPACT_COMPILATION_UNIT"/>
       <message key="matchxpath.match" value="Compact source file is not allowed."/>
     </module>
-    <module name="AvoidStarImport"/>
     <module name="AvoidModuleImport"/>
     <module name="OneTopLevelClass"/>
     <module name="NoLineWrap">

@@ -1,17 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
-import net.serlith.sakurabans.api.model.AddressRangeVictim;
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.EndKind;
-import net.serlith.sakurabans.api.model.Lengths;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.configuration.settings.ImportSettings;
 import net.serlith.sakurabans.core.model.ImportedPlayer;
 import org.jooq.Cursor;
@@ -27,13 +16,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * LiteBans ({@code bans}, {@code mutes}, {@code warnings}, {@code kicks}, {@code history}),

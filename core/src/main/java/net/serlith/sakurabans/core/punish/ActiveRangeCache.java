@@ -1,11 +1,6 @@
 package net.serlith.sakurabans.core.punish;
 
-import net.serlith.sakurabans.api.model.AddressRangeVictim;
-import net.serlith.sakurabans.api.model.AddressRecord;
-import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.storage.repository.AltPolicy;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
@@ -16,12 +11,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;

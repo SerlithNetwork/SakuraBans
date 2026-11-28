@@ -1,26 +1,10 @@
 package net.serlith.sakurabans.core.command.module;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.Visibility;
-import net.serlith.sakurabans.api.punish.PunishmentQuery;
-import net.serlith.sakurabans.api.punish.RevocationRequest;
-import net.serlith.sakurabans.api.punish.RevocationTarget;
-import net.serlith.sakurabans.api.punish.RevokeResult;
-import net.serlith.sakurabans.api.punish.VoidResult;
+import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.validation.ValidationException;
-import net.serlith.sakurabans.core.command.CommandActor;
-import net.serlith.sakurabans.core.command.CommandModule;
-import net.serlith.sakurabans.core.command.CommandRegistrar;
-import net.serlith.sakurabans.core.command.CommandRunner;
-import net.serlith.sakurabans.core.command.PunishFlags;
-import net.serlith.sakurabans.core.command.Replies;
-import net.serlith.sakurabans.core.command.ScopeAccess;
+import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.ScopeFilter;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -38,12 +22,7 @@ import org.incendo.cloud.parser.flag.FlagContext;
 import org.incendo.cloud.permission.Permission;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 

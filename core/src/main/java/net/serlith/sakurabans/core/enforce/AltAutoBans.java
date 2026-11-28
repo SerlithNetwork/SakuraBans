@@ -3,12 +3,7 @@ package net.serlith.sakurabans.core.enforce;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.event.EventPriority;
 import net.serlith.sakurabans.api.event.Subscription;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
@@ -33,11 +28,7 @@ import net.serlith.sakurabans.core.util.Futures;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.OptionalInt;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 public final class AltAutoBans {

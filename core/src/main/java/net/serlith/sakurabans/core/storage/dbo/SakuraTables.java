@@ -1,29 +1,7 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
 import com.google.common.base.Preconditions;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbActivePunishments;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbAllowedAddresses;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbAllowedPlayers;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbAuditLog;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbEditorSessions;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbInstances;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbLockdowns;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbMessageOverrides;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbMeta;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayerAddresses;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayerNames;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayers;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbPunishmentEvidence;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbPunishments;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbScopes;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbSettingOverrides;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbSyncMessages;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplateGroupMembers;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplateGroups;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplateSteps;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplateUses;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplates;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
+import net.serlith.sakurabans.core.storage.dbo.tables.*;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;

@@ -1,21 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
-import net.serlith.sakurabans.api.model.AddressRangeVictim;
-import net.serlith.sakurabans.api.model.AddressRecord;
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.CustomOperator;
-import net.serlith.sakurabans.api.model.EndKind;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.NameRecord;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentEnd;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.ServerScope;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;

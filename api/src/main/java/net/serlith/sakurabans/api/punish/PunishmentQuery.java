@@ -1,10 +1,6 @@
 package net.serlith.sakurabans.api.punish;
 
-import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.Victim;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.api.validation.FieldError.Code;
 import net.serlith.sakurabans.api.validation.ValidationException;
@@ -13,12 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
 import java.time.Instant;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * A selection of punishments for {@link PunishmentService#query(PunishmentQuery)} and

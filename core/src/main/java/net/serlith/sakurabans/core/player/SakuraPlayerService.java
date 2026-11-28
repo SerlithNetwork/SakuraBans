@@ -1,10 +1,6 @@
 package net.serlith.sakurabans.core.player;
 
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.AddressRecord;
-import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.NameRecord;
-import net.serlith.sakurabans.api.model.PlayerProfileView;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.api.player.PlayerService;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;

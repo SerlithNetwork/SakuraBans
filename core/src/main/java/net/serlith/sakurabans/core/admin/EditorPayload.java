@@ -7,11 +7,7 @@ import com.google.gson.JsonPrimitive;
 import net.serlith.sakurabans.core.model.SettingType;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /** What {@code /sb editor} uploads (protocol section 5). Absent sections are null. */
 public record EditorPayload(Meta meta, @Nullable Settings settings, @Nullable Messages messages,

@@ -1,24 +1,14 @@
 package net.serlith.sakurabans.core.command.module;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.EvidenceRef;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.LadderRequest;
 import net.serlith.sakurabans.api.punish.LadderResult;
 import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.validation.ValidationException;
-import net.serlith.sakurabans.core.command.CommandActor;
-import net.serlith.sakurabans.core.command.CommandModule;
-import net.serlith.sakurabans.core.command.CommandRegistrar;
-import net.serlith.sakurabans.core.command.CommandRunner;
-import net.serlith.sakurabans.core.command.PunishFlags;
-import net.serlith.sakurabans.core.command.Replies;
-import net.serlith.sakurabans.core.command.ScopeAccess;
+import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.Placeholders;

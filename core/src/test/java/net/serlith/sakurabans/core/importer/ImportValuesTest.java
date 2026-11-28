@@ -1,11 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
-import net.serlith.sakurabans.api.model.CompositeVictim;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.CustomOperator;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.ServerScope;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.util.Uuids;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;

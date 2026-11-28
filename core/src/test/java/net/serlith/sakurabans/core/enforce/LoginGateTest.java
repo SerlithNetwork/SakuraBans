@@ -2,12 +2,7 @@ package net.serlith.sakurabans.core.enforce;
 
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.ServerScope;
-import net.serlith.sakurabans.api.model.Victim;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;

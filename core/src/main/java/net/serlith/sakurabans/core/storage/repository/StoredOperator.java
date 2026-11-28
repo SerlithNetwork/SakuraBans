@@ -1,11 +1,7 @@
 package net.serlith.sakurabans.core.storage.repository;
 
 import com.google.common.base.Preconditions;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.CustomOperator;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PlayerOperator;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import org.jooq.Condition;
 import org.jooq.Field;

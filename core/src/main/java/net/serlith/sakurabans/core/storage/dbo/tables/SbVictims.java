@@ -1,18 +1,8 @@
 package net.serlith.sakurabans.core.storage.dbo.tables;
 
-import net.serlith.sakurabans.core.storage.dbo.Indexes;
-import net.serlith.sakurabans.core.storage.dbo.Keys;
-import net.serlith.sakurabans.core.storage.dbo.SbTable;
-import net.serlith.sakurabans.core.storage.dbo.SbTypes;
-import net.serlith.sakurabans.core.storage.dbo.VictimKind;
+import net.serlith.sakurabans.core.storage.dbo.*;
 import net.serlith.sakurabans.core.storage.dbo.records.SbVictimsRecord;
-import org.jooq.Condition;
-import org.jooq.Constraint;
-import org.jooq.Index;
-import org.jooq.Name;
-import org.jooq.Table;
-import org.jooq.TableField;
-import org.jooq.UniqueKey;
+import org.jooq.*;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;

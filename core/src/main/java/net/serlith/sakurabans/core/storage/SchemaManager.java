@@ -6,25 +6,14 @@ import net.serlith.sakurabans.core.storage.dbo.SbTable;
 import net.serlith.sakurabans.core.storage.dbo.ScopeKind;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
-import org.jooq.Constraint;
-import org.jooq.ConstraintForeignKeyOnStep;
-import org.jooq.DSLContext;
-import org.jooq.ForeignKey;
-import org.jooq.Index;
-import org.jooq.Query;
-import org.jooq.UniqueKey;
+import org.jooq.*;
 import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public final class SchemaManager {
 

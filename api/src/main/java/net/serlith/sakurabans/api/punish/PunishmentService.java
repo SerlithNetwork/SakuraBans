@@ -1,10 +1,6 @@
 package net.serlith.sakurabans.api.punish;
 
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.EvidenceRef;
-import net.serlith.sakurabans.api.model.Page;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.Scope;
+import net.serlith.sakurabans.api.model.*;
 import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;

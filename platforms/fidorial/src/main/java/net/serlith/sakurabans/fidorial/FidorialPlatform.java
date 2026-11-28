@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.fidorial;
 
+import fr.fidorial.entity.player.Player;
 import fr.fidorial.plugin.PluginContext;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.audience.Audience;
@@ -75,6 +76,10 @@ final class FidorialPlatform implements Platform {
     @Override
     public String platformVersion() {
         return this.ctx.server().buildSpecification().apiVersion();
+    }
+
+    OnlinePlayer online(final Player player) {
+        return new FidorialOnlinePlayer(player, this.scheduler);
     }
 
 }

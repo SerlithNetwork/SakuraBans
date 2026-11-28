@@ -28,6 +28,12 @@ final class SakuraBansFidorial implements Plugin {
                 ExecutionCoordinator.simpleCoordinator(), new FidorialSenderMapper(),
                 this.ctx.logger()));
         this.core.start(platform);
+
+        new FidorialChatListener(this.core.chatGate(), platform)
+                .subscribe(this.ctx.events());
+        new FidorialLoginListener(this.core.loginGate())
+                .subscribe(this.ctx.events());
+
         this.ctx.services().register(SakuraBansApi.class, this.core.api(), this);
     }
 
@@ -35,4 +41,5 @@ final class SakuraBansFidorial implements Plugin {
     public void onDisable() {
         this.core.stop();
     }
+
 }

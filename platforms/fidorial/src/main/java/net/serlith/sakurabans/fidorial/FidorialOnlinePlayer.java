@@ -1,6 +1,6 @@
 package net.serlith.sakurabans.fidorial;
 
-import fr.fidorial.entity.Player;
+import fr.fidorial.entity.player.Player;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.audience.ForwardingAudience;

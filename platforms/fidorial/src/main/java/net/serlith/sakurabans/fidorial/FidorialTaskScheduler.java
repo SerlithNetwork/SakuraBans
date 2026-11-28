@@ -1,6 +1,6 @@
 package net.serlith.sakurabans.fidorial;
 
-import fr.fidorial.entity.Player;
+import fr.fidorial.entity.player.Player;
 import fr.fidorial.plugin.PluginContext;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ final class FidorialTaskScheduler implements TaskScheduler {
 
     @Override
     public void runForPlayer(UUID uuid, Runnable task) {
-        this.ctx.server().player(uuid).ifPresent(player -> {
+        this.ctx.server().players().get(uuid).ifPresent(player -> {
             player.execute(task);
         });
     }

@@ -29,13 +29,13 @@ public class FidorialPlatform implements Platform {
 
     @Override
     public Optional<OnlinePlayer> player(UUID uuid) {
-        return this.ctx.server().player(uuid)
+        return this.ctx.server().players().get(uuid)
                 .map(player -> new FidorialOnlinePlayer(player, this.scheduler));
     }
 
     @Override
     public Collection<? extends OnlinePlayer> onlinePlayers() {
-        return this.ctx.server().onlinePlayers().stream()
+        return this.ctx.server().players().online().stream()
                 .map(player -> new FidorialOnlinePlayer(player, this.scheduler))
                 .toList();
     }
@@ -72,7 +72,7 @@ public class FidorialPlatform implements Platform {
 
     @Override
     public String platformVersion() {
-        return this.ctx.server().minecraftVersion();
+        return this.ctx.server().buildSpecification().apiVersion();
     }
 
 }

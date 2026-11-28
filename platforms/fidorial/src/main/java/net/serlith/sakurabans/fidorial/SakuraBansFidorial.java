@@ -2,6 +2,7 @@ package net.serlith.sakurabans.fidorial;
 
 import fr.fidorial.plugin.Plugin;
 import fr.fidorial.plugin.PluginContext;
+import net.serlith.sakurabans.api.SakuraBansApi;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.bootstrap.CoreBootstrap;
 import net.serlith.sakurabans.core.bootstrap.CoreEnvironment;
@@ -27,6 +28,7 @@ final class SakuraBansFidorial implements Plugin {
                 ExecutionCoordinator.simpleCoordinator(), new FidorialSenderMapper(),
                 this.ctx.logger()));
         this.core.start(platform);
+        this.ctx.services().register(SakuraBansApi.class, this.core.api(), this);
     }
 
     @Override

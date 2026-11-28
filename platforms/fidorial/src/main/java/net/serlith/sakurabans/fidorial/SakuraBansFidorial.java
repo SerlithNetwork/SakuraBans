@@ -8,7 +8,7 @@ import net.serlith.sakurabans.core.bootstrap.CoreBootstrap;
 import net.serlith.sakurabans.core.bootstrap.CoreEnvironment;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 
-final class SakuraBansFidorial implements Plugin {
+public final class SakuraBansFidorial implements Plugin {
 
     private PluginContext ctx;
     private SakuraBansCore core;

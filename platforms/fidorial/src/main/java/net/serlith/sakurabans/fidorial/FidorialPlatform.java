@@ -15,11 +15,13 @@ public class FidorialPlatform implements Platform {
     private final PluginContext ctx;
     private final FidorialTaskScheduler scheduler;
     private final ServerIdentity identity;
+    private final ProfileLookup profiles;
 
     FidorialPlatform(final PluginContext ctx) {
         this.ctx = ctx;
         this.identity = new FidorialServerIdentity();
         this.scheduler = new FidorialTaskScheduler(ctx);
+        this.profiles = new FidorialProfileLookup(ctx);
     }
 
     @Override
@@ -57,7 +59,7 @@ public class FidorialPlatform implements Platform {
 
     @Override
     public ProfileLookup profiles() {
-        return ProfileLookup.NONE;
+        return this.profiles;
     }
 
     @Override

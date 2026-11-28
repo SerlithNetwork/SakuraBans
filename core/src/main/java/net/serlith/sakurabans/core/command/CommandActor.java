@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.command;
 
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.CustomOperator;
 import net.serlith.sakurabans.api.model.Operator;
 import net.serlith.sakurabans.api.model.PlayerOperator;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 public interface CommandActor {
 

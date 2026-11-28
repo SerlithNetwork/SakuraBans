@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.api.event;
 
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.TemplateRef;
 import net.serlith.sakurabans.api.model.Victim;
+
+import java.util.Optional;
 
 /**
  * After a template was applied and its use recorded: a preset's punishment, or a ladder step,

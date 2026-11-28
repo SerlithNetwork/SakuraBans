@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.net.InetAddress;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
@@ -12,6 +9,10 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.List;
+import java.util.UUID;
 
 /** {@code /sb addlogin} and the default aliases of {@code /alts} and {@code /warns}. */
 class MaintenanceCommandsTest extends CommandTest {

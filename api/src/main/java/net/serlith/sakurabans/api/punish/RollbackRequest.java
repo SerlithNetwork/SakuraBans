@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.Operator;
@@ -12,6 +8,11 @@ import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A request to undo a staff member's recent work ({@code /staffrollback}): every punishment the

@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.admin;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
@@ -17,6 +14,10 @@ import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /** The lines a sender, or a session's creator, sees for an application (protocol 7.4). */
 public final class EditorLines {

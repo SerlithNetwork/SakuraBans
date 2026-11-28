@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.punish;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import net.serlith.sakurabans.api.event.PunishmentCreateEvent;
 import net.serlith.sakurabans.api.event.PunishmentCreatedEvent;
 import net.serlith.sakurabans.api.event.PunishmentRevokeEvent;
@@ -36,6 +33,10 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 class SakuraPunishmentServiceTest extends ServiceTest {
 

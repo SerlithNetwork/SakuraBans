@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.storage.converter;
 
-import java.util.UUID;
 import net.serlith.sakurabans.core.util.Uuids;
 import org.jooq.Converter;
 import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 public final class UuidBytesConverter implements Converter<byte[], UUID> {
 

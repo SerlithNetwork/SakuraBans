@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.nio.file.Files;
 import net.serlith.sakurabans.core.command.CommandTest;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
+import java.nio.file.Files;
 
 /**
  * {@code web.token} against a running editor site started with an upload token. Opt in with

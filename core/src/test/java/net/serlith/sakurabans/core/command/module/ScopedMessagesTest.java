@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
@@ -12,6 +8,11 @@ import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.model.AdminResult;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** Message overrides per scope, resolved like settings, and their commands. */
 class ScopedMessagesTest extends CommandTest {

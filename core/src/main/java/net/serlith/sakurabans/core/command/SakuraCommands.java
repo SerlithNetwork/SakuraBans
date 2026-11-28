@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command;
 
-import java.util.List;
-import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -13,6 +11,9 @@ import org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler;
 import org.incendo.cloud.minecraft.extras.MinecraftHelp;
 import org.incendo.cloud.minecraft.extras.caption.ComponentCaptionFormatter;
 import org.incendo.cloud.parser.standard.StringParser;
+
+import java.util.List;
+import java.util.Locale;
 
 public final class SakuraCommands {
 

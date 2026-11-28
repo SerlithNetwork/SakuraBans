@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.time.InstantSource;
 import net.serlith.sakurabans.core.RecordingLogger;
 import org.assertj.core.api.Assertions;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 
 /** On H2 here; {@code DatabaseClockIT} runs it on MariaDB, MySQL and PostgreSQL. */
 class DatabaseClockTest extends DatabaseTest {

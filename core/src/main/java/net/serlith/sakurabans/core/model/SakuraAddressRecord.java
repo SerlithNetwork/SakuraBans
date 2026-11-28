@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.model;
 
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.Lengths;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.Optional;
 
 public record SakuraAddressRecord(
         InetAddress address, Instant firstSeen, Instant lastSeen,

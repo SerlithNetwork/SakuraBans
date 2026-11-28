@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command;
 
-import java.time.Duration;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.core.command.parser.DurationParser;
@@ -15,6 +13,9 @@ import org.incendo.cloud.parser.standard.UUIDParser;
 import org.incendo.cloud.permission.Permission;
 import org.incendo.cloud.permission.PredicatePermission;
 import org.incendo.cloud.suggestion.SuggestionProvider;
+
+import java.time.Duration;
+import java.util.UUID;
 
 public final class PunishFlags {
 

@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.Optional;
 import net.serlith.sakurabans.api.allow.AllowedAddress;
 import net.serlith.sakurabans.api.model.Actor;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.Optional;
 
 public record SakuraAllowedAddress(InetAddress address, Actor addedBy, Instant addedAt,
         @Nullable String noteOrNull) implements AllowedAddress {

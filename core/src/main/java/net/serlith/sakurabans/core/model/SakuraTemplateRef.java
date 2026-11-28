@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.model;
 
-import java.util.Optional;
-import java.util.OptionalInt;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.TemplateRef;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * {@code stepOrNull}: the ladder step, null for a preset. {@code variantOrNull}: the variant's

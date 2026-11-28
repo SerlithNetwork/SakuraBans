@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.api.model;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /**
  * An operator named by the console or a plugin, for example with {@code --sender}.

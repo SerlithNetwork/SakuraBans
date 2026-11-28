@@ -1,13 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.io.IOException;
-import java.net.InetAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
@@ -16,6 +8,15 @@ import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
 import org.assertj.core.api.Assertions;
 import org.jooq.Record3;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 class VanillaSourceTest extends ImportTest {
 

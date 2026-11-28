@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.data;
 
+import net.serlith.sakurabans.api.model.Actor;
+
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.serlith.sakurabans.api.model.Actor;
 
 /**
  * Data subject requests. Both operations are audited. Every method returns a future completed on

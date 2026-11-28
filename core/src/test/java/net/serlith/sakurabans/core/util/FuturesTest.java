@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.util;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -8,8 +9,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class FuturesTest {
 

@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -11,6 +9,9 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
 
 class HistoryCommandsTest extends CommandTest {
 

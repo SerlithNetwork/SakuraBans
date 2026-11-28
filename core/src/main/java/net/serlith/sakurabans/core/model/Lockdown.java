@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.time.Instant;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Scope;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
 
 public record Lockdown(Scope scope, String reason, Actor startedBy, Instant startedAt,
         @Nullable Instant endsAt) {

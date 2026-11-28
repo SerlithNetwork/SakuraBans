@@ -1,7 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
 import com.google.common.base.Preconditions;
-import java.time.Instant;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.Operator;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -9,6 +8,8 @@ import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.Victim;
 import net.serlith.sakurabans.api.model.Visibility;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
 
 public record ImportedPunishment(
         PunishmentType type,

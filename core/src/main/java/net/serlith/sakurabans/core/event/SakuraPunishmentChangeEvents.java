@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.event;
 
-import java.util.Optional;
 import net.serlith.sakurabans.api.event.EvidenceAttachedEvent;
 import net.serlith.sakurabans.api.event.EvidenceDetachedEvent;
 import net.serlith.sakurabans.api.event.PunishmentEditEvent;
@@ -15,6 +14,8 @@ import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.punish.EditRequest;
 import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 public final class SakuraPunishmentChangeEvents {
 

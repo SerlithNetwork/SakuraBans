@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.ScopeKind;
 import org.jooq.impl.UpdatableRecordImpl;
+
+import java.io.Serial;
 
 public final class SbScopesRecord extends UpdatableRecordImpl<SbScopesRecord> {
 

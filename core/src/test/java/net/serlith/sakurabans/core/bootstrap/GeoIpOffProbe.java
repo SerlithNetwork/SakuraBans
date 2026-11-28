@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.bootstrap;
 
+import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.configuration.ConfigException;
+import net.serlith.sakurabans.core.geoip.CountryLookup;
+
 import java.net.InetAddress;
 import java.nio.file.Path;
 import java.time.InstantSource;
 import java.util.function.Consumer;
-import net.serlith.sakurabans.core.RecordingLogger;
-import net.serlith.sakurabans.core.configuration.ConfigException;
-import net.serlith.sakurabans.core.geoip.CountryLookup;
 
 /**
  * Builds the core as a platform does, with the shipped configuration (GeoIP off), and starts

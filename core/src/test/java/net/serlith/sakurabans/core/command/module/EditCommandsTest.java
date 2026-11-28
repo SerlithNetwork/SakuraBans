@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.time.Duration;
 import net.serlith.sakurabans.api.model.EvidenceRef;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
@@ -12,6 +11,8 @@ import net.serlith.sakurabans.core.command.CommandTest;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 /** /sb info, edit, delete and evidence. */
 class EditCommandsTest extends CommandTest {

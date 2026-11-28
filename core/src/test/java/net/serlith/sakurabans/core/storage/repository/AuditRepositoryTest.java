@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.PlayerOperator;
@@ -13,6 +10,10 @@ import net.serlith.sakurabans.core.storage.DatabaseTest;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 class AuditRepositoryTest extends DatabaseTest {
 

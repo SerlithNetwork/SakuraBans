@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.util.UUID;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.h2.jdbcx.JdbcDataSource;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
+
+import java.util.UUID;
 
 final class H2Database {
 

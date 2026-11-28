@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.api.format.MessageFormatter;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.core.message.Formats;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
 
 public final class SakuraMessageFormatter implements MessageFormatter {
 

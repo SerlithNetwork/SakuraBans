@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.paper;
 
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.placeholder.MiniPlaceholdersBridge;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.PluginManager;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 final class PaperPlaceholders implements Listener {
 

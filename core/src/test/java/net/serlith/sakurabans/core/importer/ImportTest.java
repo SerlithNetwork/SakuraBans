@@ -1,5 +1,11 @@
 package net.serlith.sakurabans.core.importer;
 
+import net.serlith.sakurabans.core.ServiceTest;
+import org.jooq.DSLContext;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
+import org.junit.jupiter.api.AfterEach;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -15,11 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
-import net.serlith.sakurabans.core.ServiceTest;
-import org.jooq.DSLContext;
-import org.jooq.SQLDialect;
-import org.jooq.impl.DSL;
-import org.junit.jupiter.api.AfterEach;
 
 /**
  * Base of importer tests: the services of {@link ServiceTest}, in-memory source

@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.core.model.AuditAction;
@@ -29,6 +22,14 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Table;
 import org.jooq.impl.DSL;
+
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public final class PlayerDataRepository {
 

@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Page;
 import net.serlith.sakurabans.core.model.AuditAction;
@@ -22,6 +16,13 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 public final class AuditRepository {
 

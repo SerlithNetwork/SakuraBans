@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.notify;
 
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 class ThrottleTest {
 

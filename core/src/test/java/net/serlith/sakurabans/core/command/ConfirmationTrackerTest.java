@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.command;
 
-import java.time.Instant;
-import java.util.concurrent.atomic.AtomicReference;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicReference;
 
 class ConfirmationTrackerTest {
 

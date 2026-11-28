@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.punish;
 
-import java.net.InetAddress;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.util.UUID;
 
 public final class Applicabilities {
 

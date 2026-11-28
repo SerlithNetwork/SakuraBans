@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.net.InetAddress;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.IntStream;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.ErasedAddressVictim;
@@ -25,6 +19,13 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** The import runner: batches, dry runs, re-runs, failures, ends, supersession. */
 class ImportRunnerTest extends ImportTest {

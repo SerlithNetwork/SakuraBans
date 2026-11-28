@@ -4,9 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import java.util.List;
 import net.serlith.sakurabans.api.validation.FieldError;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /** What the site shows after a change set was applied or refused (protocol section 9). */
 public record EditorResult(long sequence, boolean applied, boolean live, List<Entry> changes,

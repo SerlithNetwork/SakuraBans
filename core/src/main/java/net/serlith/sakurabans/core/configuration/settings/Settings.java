@@ -1,5 +1,11 @@
 package net.serlith.sakurabans.core.configuration.settings;
 
+import net.serlith.sakurabans.api.model.AddressRangeVictim;
+import net.serlith.sakurabans.api.model.AddressStrictness;
+import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.Scope;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.net.URI;
 import java.time.Duration;
@@ -11,11 +17,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.serlith.sakurabans.api.model.AddressRangeVictim;
-import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import org.jspecify.annotations.Nullable;
 
 public record Settings(
         Server server,

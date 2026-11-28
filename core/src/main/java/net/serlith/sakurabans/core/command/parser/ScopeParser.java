@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.command.parser;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.core.command.CommandActor;
@@ -19,6 +15,11 @@ import org.incendo.cloud.parser.ArgumentParser;
 import org.incendo.cloud.parser.ParserDescriptor;
 import org.incendo.cloud.suggestion.BlockingSuggestionProvider;
 import org.incendo.cloud.suggestion.SuggestionProvider;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
         BlockingSuggestionProvider.Strings<CommandActor> {

@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.punish;
 
-import java.time.Duration;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PlayerVictim;
@@ -14,6 +13,8 @@ import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 class WarningsTest extends ServiceTest {
 

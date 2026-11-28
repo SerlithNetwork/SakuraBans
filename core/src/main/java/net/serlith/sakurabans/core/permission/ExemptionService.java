@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.permission;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Function;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.CustomOperator;
@@ -15,6 +8,14 @@ import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.ExemptionProvider;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 public final class ExemptionService {
 

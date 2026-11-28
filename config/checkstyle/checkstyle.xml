@@ -10,6 +10,8 @@
       - 4-space indentation, +8 for continuation lines;
       - every violation is an error;
       - fluent naming: no new get/set/is accessors;
+      - IntelliJ IDEA's default import layout instead of Google's single block: other imports,
+        blank line, javax then java (no blank line between them), blank line, static imports;
       - import bans that keep api and core platform-neutral (scoped in suppressions.xml).
  -->
 
@@ -48,6 +50,26 @@
     <property name="minimum" value="0"/>
     <property name="maximum" value="0"/>
     <property name="message" value="Trailing whitespace is not allowed"/>
+  </module>
+
+  <!-- SakuraBans: the blank lines of IntelliJ IDEA's default import layout (CustomImportOrder
+       below checks the order): other imports, one blank line, javax and java with no blank line
+       between them, one blank line, static imports. No blank line inside a block. -->
+  <module name="RegexpMultiline">
+    <property name="id" value="importBlockSeparation"/>
+    <property name="fileExtensions" value="java"/>
+    <property name="format"
+              value="^import (?!static )(?!javax?\.)[^\n]*\n(?=import javax?\.)|^import (?!static )[^\n]*\n(?=import static )"/>
+    <property name="message"
+              value="Import layout: put one blank line before the javax/java block and before the static block."/>
+  </module>
+  <module name="RegexpMultiline">
+    <property name="id" value="importBlankInBlock"/>
+    <property name="fileExtensions" value="java"/>
+    <property name="format"
+              value="^import (?!static )(?!javax?\.)[^\n]*\n\s*\n(?=import (?!static )(?!javax?\.))|^import javax?\.[^\n]*\n\s*\n(?=import javax?\.)|^import static [^\n]*\n\s*\n(?=import static )"/>
+    <property name="message"
+              value="Import layout: no blank line inside an import block (javax and java are one block)."/>
   </module>
 
   <module name="LineLength">
@@ -332,10 +354,19 @@
     <module name="OverloadMethodsDeclarationOrder"/>
     <module name="ConstructorsDeclarationGrouping"/>
     <module name="VariableDeclarationUsageDistance"/>
+    <!-- SakuraBans: IntelliJ IDEA's default import layout, not Google's single block. The
+         blank lines are checked by the import RegexpMultiline modules above. -->
     <module name="CustomImportOrder">
+      <property name="customImportOrderRules"
+                value="THIRD_PARTY_PACKAGE###SPECIAL_IMPORTS###STANDARD_JAVA_PACKAGE###STATIC"/>
+      <property name="specialImportsRegExp" value="^javax\."/>
+      <property name="standardPackageRegExp" value="^java\."/>
       <property name="sortImportsInGroupAlphabetically" value="true"/>
-      <property name="separateLineBetweenGroups" value="true"/>
-      <property name="customImportOrderRules" value="STATIC###THIRD_PARTY_PACKAGE"/>
+      <property name="separateLineBetweenGroups" value="false"/>
+      <message key="custom.import.order"
+               value="Import layout: ''{2}'' is out of place, it belongs to {0} (order: other imports, javax, java, static)."/>
+      <message key="custom.import.order.nonGroup.expected"
+               value="Import layout: ''{1}'' is out of place, it belongs to {0} (order: other imports, javax, java, static)."/>
     </module>
     <module name="MethodParamPad">
       <property name="tokens"

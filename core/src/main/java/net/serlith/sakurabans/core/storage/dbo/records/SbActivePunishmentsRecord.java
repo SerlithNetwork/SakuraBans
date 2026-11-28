@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
-import java.time.Instant;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Instant;
 
 public final class SbActivePunishmentsRecord
         extends UpdatableRecordImpl<SbActivePunishmentsRecord> {

@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.data;
 
-import java.time.Instant;
-import java.time.InstantSource;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 import net.serlith.sakurabans.api.allow.AllowEntry;
 import net.serlith.sakurabans.api.allow.AllowedPlayer;
 import net.serlith.sakurabans.api.data.EraseResult;
@@ -30,6 +24,13 @@ import net.serlith.sakurabans.core.storage.repository.PlayerDataRepository;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.sync.SyncService;
+
+import java.time.Instant;
+import java.time.InstantSource;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 public final class SakuraPlayerDataService implements PlayerDataService {
 

@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.model;
 
-import java.time.Duration;
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.core.util.Durations;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * A ladder step as text (protocol 5.4): {@code none}, {@code kick}, {@code warn}, or a type and a

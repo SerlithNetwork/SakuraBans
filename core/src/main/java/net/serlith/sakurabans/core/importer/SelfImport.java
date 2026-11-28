@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.repository.ImportRepository;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 public final class SelfImport {
 

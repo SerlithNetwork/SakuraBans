@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.player;
 
 import com.google.common.base.Preconditions;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
 import net.serlith.sakurabans.api.integration.IntegrationRegistry;
 import net.serlith.sakurabans.api.integration.ProfileSource;
 import net.serlith.sakurabans.api.integration.Registration;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class SakuraIntegrationRegistry implements IntegrationRegistry {
 

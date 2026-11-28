@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.sync;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.model.SubjectType;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
 
 class PacketCodecTest {
 

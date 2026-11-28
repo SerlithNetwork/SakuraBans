@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.storage.converter;
 
-import java.sql.SQLException;
 import org.jooq.Binding;
 import org.jooq.BindingGetResultSetContext;
 import org.jooq.BindingGetSQLInputContext;
@@ -13,6 +12,8 @@ import org.jooq.ContextConverter;
 import org.jooq.Converter;
 import org.jooq.DataType;
 import org.jooq.Formatter;
+
+import java.sql.SQLException;
 
 public final class BytesBinding<U> implements Binding<byte[], U> {
 

@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.net.InetAddress;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.util.UUID;
 
 public sealed interface ResolvedTarget {
 

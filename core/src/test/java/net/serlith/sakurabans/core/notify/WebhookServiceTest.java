@@ -1,6 +1,26 @@
 package net.serlith.sakurabans.core.notify;
 
 import com.sun.net.httpserver.HttpServer;
+import net.serlith.sakurabans.api.model.PlayerVictim;
+import net.serlith.sakurabans.api.model.Punishment;
+import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.punish.DraftPunishment;
+import net.serlith.sakurabans.api.punish.PunishOptions;
+import net.serlith.sakurabans.api.punish.PunishResult;
+import net.serlith.sakurabans.api.punish.RevocationRequest;
+import net.serlith.sakurabans.api.punish.RevocationTarget;
+import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.configuration.ReloadResult;
+import net.serlith.sakurabans.core.message.Formats;
+import net.serlith.sakurabans.core.sync.SyncPacket;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import javax.net.ssl.SSLSession;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -20,25 +40,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import javax.net.ssl.SSLSession;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
-import net.serlith.sakurabans.api.punish.DraftPunishment;
-import net.serlith.sakurabans.api.punish.PunishOptions;
-import net.serlith.sakurabans.api.punish.PunishResult;
-import net.serlith.sakurabans.api.punish.RevocationRequest;
-import net.serlith.sakurabans.api.punish.RevocationTarget;
-import net.serlith.sakurabans.core.RecordingLogger;
-import net.serlith.sakurabans.core.ServiceTest;
-import net.serlith.sakurabans.core.configuration.ReloadResult;
-import net.serlith.sakurabans.core.message.Formats;
-import net.serlith.sakurabans.core.sync.SyncPacket;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
 /** Discord webhooks against a local HTTP server. */
 class WebhookServiceTest extends ServiceTest {

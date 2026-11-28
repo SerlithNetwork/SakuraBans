@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.Actor;
@@ -43,6 +36,14 @@ import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import net.serlith.sakurabans.core.util.Futures;
 import org.incendo.cloud.parser.flag.FlagContext;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * What the punish commands ({@link PunishCommands}) and {@code /punish} ({@link LadderCommands})

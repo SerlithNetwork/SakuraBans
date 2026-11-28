@@ -3,10 +3,11 @@ package net.serlith.sakurabans.velocity;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.proxy.server.ServerInfo;
+import net.serlith.sakurabans.core.platform.ServerIdentity;
+
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.serlith.sakurabans.core.platform.ServerIdentity;
 
 final class VelocityServerIdentity implements ServerIdentity {
 

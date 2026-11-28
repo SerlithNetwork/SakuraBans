@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.punish;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Stream;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.model.AuditAction;
@@ -15,6 +11,11 @@ import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 /** Audit.retention, applied by the sweeper's lease holder. */
 class AuditRetentionTest extends ServiceTest {

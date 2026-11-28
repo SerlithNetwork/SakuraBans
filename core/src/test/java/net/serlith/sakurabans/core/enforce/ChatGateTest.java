@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.time.Duration;
-import java.util.List;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.event.PunishmentExpiredEvent;
 import net.serlith.sakurabans.api.model.EndKind;
@@ -19,6 +17,9 @@ import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
 
 class ChatGateTest extends ServiceTest {
 

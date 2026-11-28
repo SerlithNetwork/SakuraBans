@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.storage.repository;
 
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.util.Map;
 import java.util.function.LongToIntFunction;
-import org.jspecify.annotations.Nullable;
 
 /**
  * How a ladder counts a victim's step: the uses of the templates in {@code weights} on the

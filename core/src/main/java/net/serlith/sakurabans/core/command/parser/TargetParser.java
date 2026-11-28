@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.command.parser;
 
-import java.util.LinkedHashSet;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.OptionalLong;
-import java.util.Set;
 import net.serlith.sakurabans.core.command.CommandActor;
 import net.serlith.sakurabans.core.command.SakuraCaptions;
 import net.serlith.sakurabans.core.concurrent.Lifecycle;
@@ -27,6 +22,12 @@ import org.incendo.cloud.parser.ParserDescriptor;
 import org.incendo.cloud.suggestion.BlockingSuggestionProvider;
 import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.jspecify.annotations.Nullable;
+
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
 
 public final class TargetParser implements ArgumentParser<CommandActor, TargetInput> {
 

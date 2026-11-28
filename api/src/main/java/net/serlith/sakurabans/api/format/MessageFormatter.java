@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.api.format;
 
+import net.kyori.adventure.text.Component;
+import net.serlith.sakurabans.api.model.Punishment;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
-import net.kyori.adventure.text.Component;
-import net.serlith.sakurabans.api.model.Punishment;
 
 /**
  * Renders punishments with the configured messages ({@code lang/<locale>.yml}), so other plugins

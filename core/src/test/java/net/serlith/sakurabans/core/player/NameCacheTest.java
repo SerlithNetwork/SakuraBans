@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.player;
 
-import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 class NameCacheTest {
 

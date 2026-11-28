@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.util;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import java.net.InetAddress;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.net.InetAddress;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class CidrsTest {
 

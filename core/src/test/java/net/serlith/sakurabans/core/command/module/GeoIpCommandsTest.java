@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.UUID;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.geoip.Country;
@@ -14,6 +11,10 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.UUID;
 
 /** {@code /geoip <target>} with MaxMind's test database. */
 class GeoIpCommandsTest extends CommandTest {

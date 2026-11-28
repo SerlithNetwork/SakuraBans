@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.punish;
 
+import net.serlith.sakurabans.api.model.Punishment;
+
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.serlith.sakurabans.api.model.Punishment;
 
 public interface Enforcer {
 

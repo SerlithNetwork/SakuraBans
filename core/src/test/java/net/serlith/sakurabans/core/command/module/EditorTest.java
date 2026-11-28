@@ -2,12 +2,6 @@ package net.serlith.sakurabans.core.command.module;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.security.SecureRandom;
-import java.util.Base64;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.ServiceTest;
@@ -19,6 +13,13 @@ import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
+
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** The editor commands against an in-memory editor site, the test acting as the browser. */
 abstract class EditorTest extends CommandTest {

@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.paper;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
+import net.serlith.sakurabans.core.platform.ProfileLookup;
+import org.bukkit.plugin.Plugin;
+
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.serlith.sakurabans.core.platform.ProfileLookup;
-import org.bukkit.plugin.Plugin;
 
 final class PaperProfileLookup implements ProfileLookup {
 

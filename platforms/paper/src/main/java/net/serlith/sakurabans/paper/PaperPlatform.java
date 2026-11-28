@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.paper;
 
-import java.util.Collection;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
@@ -12,6 +9,10 @@ import net.serlith.sakurabans.core.platform.TaskScheduler;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
 
 final class PaperPlatform implements Platform {
 

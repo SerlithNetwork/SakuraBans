@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command;
 
-import java.time.InstantSource;
-import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -10,6 +8,9 @@ import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.Page;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.core.message.MessageKey;
+
+import java.time.InstantSource;
+import java.util.function.Function;
 
 public final class Pager {
 

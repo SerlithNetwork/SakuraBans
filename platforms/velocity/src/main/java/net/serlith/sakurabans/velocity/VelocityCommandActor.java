@@ -3,11 +3,12 @@ package net.serlith.sakurabans.velocity;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
+import net.kyori.adventure.audience.Audience;
+import net.serlith.sakurabans.core.command.CommandActor;
+
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.audience.Audience;
-import net.serlith.sakurabans.core.command.CommandActor;
 
 final class VelocityCommandActor implements CommandActor {
 

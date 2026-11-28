@@ -1,7 +1,14 @@
 package net.serlith.sakurabans.core.bootstrap;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import net.kyori.adventure.text.Component;
+import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.SakuraBansCore;
+import net.serlith.sakurabans.core.concurrent.LifecycleState;
+import net.serlith.sakurabans.core.configuration.ReloadResult;
+import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.fake.FakePlatform;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.net.InetAddress;
 import java.nio.file.Files;
@@ -12,15 +19,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import net.kyori.adventure.text.Component;
-import net.serlith.sakurabans.core.RecordingLogger;
-import net.serlith.sakurabans.core.SakuraBansCore;
-import net.serlith.sakurabans.core.concurrent.LifecycleState;
-import net.serlith.sakurabans.core.configuration.ReloadResult;
-import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
-import net.serlith.sakurabans.core.fake.FakePlatform;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CoreBootstrapTest {
 

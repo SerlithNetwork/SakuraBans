@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.allow;
 
+import net.serlith.sakurabans.api.model.Actor;
+
 import java.time.Instant;
 import java.util.Optional;
-import net.serlith.sakurabans.api.model.Actor;
 
 /**
  * An allow-list entry: an {@link AllowedPlayer account} or an {@link AllowedAddress address}.

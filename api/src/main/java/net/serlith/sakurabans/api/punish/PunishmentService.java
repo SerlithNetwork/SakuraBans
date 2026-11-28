@@ -1,15 +1,16 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.EvidenceRef;
 import net.serlith.sakurabans.api.model.Page;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.Scope;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Creates, revokes, edits, voids and finds punishments. Implemented by SakuraBans; don't

@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.event;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.model.SakuraPunishment;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 final class Fixtures {
 

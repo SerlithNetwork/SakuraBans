@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.command.CommandTest;
@@ -13,6 +9,11 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.suggestion.Suggestion;
 import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /** {@code /sb settings}, {@code /sb messages} and the reload notice: overrides are visible. */
 class OverrideCommandsTest extends CommandTest {

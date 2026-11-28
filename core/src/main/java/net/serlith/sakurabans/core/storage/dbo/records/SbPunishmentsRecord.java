@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
-import java.time.Instant;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
@@ -10,6 +7,10 @@ import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Instant;
+import java.util.UUID;
 
 public final class SbPunishmentsRecord extends UpdatableRecordImpl<SbPunishmentsRecord> {
 

@@ -2,12 +2,13 @@ package net.serlith.sakurabans.core.geoip;
 
 import com.maxmind.db.MaxMindDbParameter;
 import com.maxmind.db.Reader;
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
 public final class MaxMindCountryDatabase implements CountryDatabase {
 

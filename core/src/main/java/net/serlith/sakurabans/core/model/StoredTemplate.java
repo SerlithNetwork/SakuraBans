@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.template.TemplateInfo;
+
+import java.util.Optional;
 
 /** A stored definition and its version, which updates and the editor check against. */
 public record StoredTemplate(TemplateInfo template, long version) {

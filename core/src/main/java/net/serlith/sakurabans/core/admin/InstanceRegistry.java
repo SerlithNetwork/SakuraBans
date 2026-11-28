@@ -1,6 +1,16 @@
 package net.serlith.sakurabans.core.admin;
 
 import com.google.gson.JsonParser;
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.configuration.SettingsSchema;
+import net.serlith.sakurabans.core.platform.Platform;
+import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
+import net.serlith.sakurabans.core.util.BuildConstants;
+import net.serlith.sakurabans.core.util.Futures;
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -17,15 +27,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
-import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.configuration.SettingsSchema;
-import net.serlith.sakurabans.core.platform.Platform;
-import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
-import net.serlith.sakurabans.core.util.BuildConstants;
-import net.serlith.sakurabans.core.util.Futures;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The servers of the network: each instance writes its name, categories, platform,

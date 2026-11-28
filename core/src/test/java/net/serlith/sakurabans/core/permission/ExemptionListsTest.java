@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.permission;
 
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
@@ -9,6 +8,8 @@ import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.ServiceTest;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 /** {@code exemption.players} and {@code exemption.groups} add to the provider. */
 class ExemptionListsTest extends ServiceTest {

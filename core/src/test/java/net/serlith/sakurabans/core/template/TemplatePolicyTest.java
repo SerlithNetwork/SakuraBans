@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.PlayerOperator;
 import net.serlith.sakurabans.api.model.PlayerVictim;
@@ -29,6 +28,8 @@ import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 /** Silent templates, and a template's permission guarding its punishments. */
 class TemplatePolicyTest extends ServiceTest {

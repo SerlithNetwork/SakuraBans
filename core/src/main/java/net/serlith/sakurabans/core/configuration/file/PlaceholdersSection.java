@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.configuration.file;
 
-import java.time.Duration;
 import lombok.Getter;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+
+import java.time.Duration;
 
 @Getter
 @ConfigSerializable

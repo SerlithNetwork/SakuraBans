@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
+
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 public final class MetaRepository {
 

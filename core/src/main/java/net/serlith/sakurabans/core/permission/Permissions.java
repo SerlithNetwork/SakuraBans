@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.core.permission;
 
-import java.util.Locale;
 import net.serlith.sakurabans.api.model.PunishmentType;
+
+import java.util.Locale;
 
 public final class Permissions {
 

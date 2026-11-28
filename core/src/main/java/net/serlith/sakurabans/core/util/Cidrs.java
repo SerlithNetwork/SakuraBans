@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.util;
 
+import net.serlith.sakurabans.api.model.AddressRangeVictim;
+
 import java.net.InetAddress;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.serlith.sakurabans.api.model.AddressRangeVictim;
 
 public final class Cidrs {
 

@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Punishment;
+
+import java.util.Optional;
 
 /**
  * The outcome of {@link PunishmentService#applyLadder(LadderRequest, PunishOptions)}.

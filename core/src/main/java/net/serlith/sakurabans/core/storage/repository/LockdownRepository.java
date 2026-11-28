@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.core.model.Lockdown;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbLockdowns;
 import org.jooq.DSLContext;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public final class LockdownRepository {
 

@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.collect.Sets;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.EndKind;
+
+import java.util.Set;
 
 public final class EndKinds {
 

@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.util.HashSet;
-import java.util.Set;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.storage.repository.MetaRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Set;
 
 class DisplayIdCodecTest extends DatabaseTest {
 

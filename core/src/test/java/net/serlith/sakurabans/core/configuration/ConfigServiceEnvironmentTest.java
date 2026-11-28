@@ -1,7 +1,10 @@
 package net.serlith.sakurabans.core.configuration;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.configuration.settings.StorageType;
+import net.serlith.sakurabans.core.configuration.settings.SyncMode;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,11 +13,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import net.serlith.sakurabans.core.RecordingLogger;
-import net.serlith.sakurabans.core.configuration.settings.StorageType;
-import net.serlith.sakurabans.core.configuration.settings.SyncMode;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** The environment through {@code ConfigService}, from a map the platform would give. */
 class ConfigServiceEnvironmentTest {

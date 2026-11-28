@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
-import static java.util.Map.entry;
-
-import java.net.InetAddress;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
@@ -26,6 +19,14 @@ import org.jooq.Converter;
 import org.jooq.Converters;
 import org.jooq.DataType;
 import org.jooq.impl.SQLDataType;
+
+import java.net.InetAddress;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+import static java.util.Map.entry;
 
 public final class SbTypes {
 

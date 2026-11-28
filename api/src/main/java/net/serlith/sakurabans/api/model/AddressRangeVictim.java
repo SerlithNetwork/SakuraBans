@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.api.model;
 
+import net.serlith.sakurabans.api.validation.FieldError;
+
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.util.Objects;
-import net.serlith.sakurabans.api.validation.FieldError;
 
 /**
  * A range of IP addresses in CIDR form as a victim.

@@ -2,9 +2,6 @@ package net.serlith.sakurabans.velocity;
 
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import java.util.Collection;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
@@ -13,6 +10,10 @@ import net.serlith.sakurabans.core.platform.ProfileLookup;
 import net.serlith.sakurabans.core.platform.ServerIdentity;
 import net.serlith.sakurabans.core.platform.TaskScheduler;
 import net.serlith.sakurabans.core.util.Futures;
+
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
 
 final class VelocityPlatform implements Platform {
 

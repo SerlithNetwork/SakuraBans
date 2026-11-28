@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.net.InetAddress;
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.serlith.sakurabans.api.event.TemplateAppliedEvent;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
@@ -36,6 +29,14 @@ import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 class SakuraTemplateServiceTest extends ServiceTest {
 

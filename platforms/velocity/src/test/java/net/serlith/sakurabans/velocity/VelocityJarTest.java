@@ -1,5 +1,8 @@
 package net.serlith.sakurabans.velocity;
 
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URL;
@@ -10,8 +13,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 /** The shaded jar a proxy owner installs; the build passes its path. */
 class VelocityJarTest {

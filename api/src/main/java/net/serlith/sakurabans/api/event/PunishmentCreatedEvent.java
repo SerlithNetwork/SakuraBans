@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.api.event;
 
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Punishment;
+
+import java.util.Optional;
 
 /**
  * After a punishment was stored and enforced.

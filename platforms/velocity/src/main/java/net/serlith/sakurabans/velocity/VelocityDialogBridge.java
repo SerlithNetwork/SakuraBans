@@ -13,8 +13,9 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSh
 import com.velocitypowered.api.network.ProtocolState;
 import com.velocitypowered.api.network.ProtocolVersion;
 import com.velocitypowered.api.proxy.Player;
-import java.util.List;
 import net.kyori.adventure.text.Component;
+
+import java.util.List;
 
 final class VelocityDialogBridge implements VelocityNotices {
 

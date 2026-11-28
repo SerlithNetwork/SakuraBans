@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.geoip;
 
 import com.google.common.base.Preconditions;
-import java.util.Locale;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Locale;
 
 public record Country(String code, String name) {
 

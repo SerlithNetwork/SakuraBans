@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.api.player;
 
-import java.net.InetAddress;
-import java.util.List;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.model.PunishmentType;
+
+import java.net.InetAddress;
+import java.util.List;
+import java.util.Set;
 
 /**
  * An account linked to another one through shared addresses. Implemented by SakuraBans; don't

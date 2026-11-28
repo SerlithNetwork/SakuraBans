@@ -1,7 +1,6 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
 import com.google.common.base.Preconditions;
-import java.util.List;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbActivePunishments;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbAllowedAddresses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbAllowedPlayers;
@@ -26,6 +25,8 @@ import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplateUses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbTemplates;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 @SuppressWarnings("NotNullFieldNotInitialized")
 public final class SakuraTables {

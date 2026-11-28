@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
+
+import java.io.Serial;
 
 public final class SbTemplateGroupsRecord extends UpdatableRecordImpl<SbTemplateGroupsRecord> {
 

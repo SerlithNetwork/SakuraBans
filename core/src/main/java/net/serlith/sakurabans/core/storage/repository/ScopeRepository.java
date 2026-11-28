@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
@@ -14,6 +10,11 @@ import net.serlith.sakurabans.core.storage.dbo.ScopeKind;
 import net.serlith.sakurabans.core.storage.dbo.records.SbScopesRecord;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 public final class ScopeRepository {
 

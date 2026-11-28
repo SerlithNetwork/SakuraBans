@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core;
 
-import java.time.Duration;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.SakuraBans;
 import net.serlith.sakurabans.api.SakuraBansApi;
@@ -44,6 +43,8 @@ import net.serlith.sakurabans.core.template.SakuraTemplateService;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import net.serlith.sakurabans.core.util.Futures;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
+
+import java.time.Duration;
 
 public final class SakuraBansCore {
 

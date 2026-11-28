@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.util.List;
 import net.serlith.sakurabans.api.model.Punishment;
+
+import java.util.List;
 
 /**
  * The outcome of {@link PunishmentService#rollback(RollbackRequest)}. Implemented by SakuraBans;

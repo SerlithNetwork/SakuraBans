@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command;
 
-import java.util.List;
-import java.util.Optional;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -9,6 +7,9 @@ import net.serlith.sakurabans.core.message.MessageService;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.minecraft.extras.RichDescription;
+
+import java.util.List;
+import java.util.Optional;
 
 public final class CommandRegistrar {
 

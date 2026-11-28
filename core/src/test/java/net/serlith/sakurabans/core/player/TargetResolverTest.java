@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.player;
 
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import net.serlith.sakurabans.core.fake.FakePlatform;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
@@ -14,6 +10,11 @@ import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 class TargetResolverTest extends DatabaseTest {
 

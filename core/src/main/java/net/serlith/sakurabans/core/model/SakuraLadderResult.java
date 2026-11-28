@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.punish.LadderResult;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 public final class SakuraLadderResult {
 

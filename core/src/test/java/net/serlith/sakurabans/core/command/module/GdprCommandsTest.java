@@ -2,13 +2,14 @@ package net.serlith.sakurabans.core.command.module;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.serlith.sakurabans.core.command.CommandTest;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
-import net.serlith.sakurabans.core.command.CommandTest;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 /** /sb gdpr. */
 class GdprCommandsTest extends CommandTest {

@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.enforce;
 
 import com.google.common.base.Preconditions;
-import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent.Denial;
 import net.serlith.sakurabans.api.model.Punishment;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 public sealed interface LoginDecision {
 

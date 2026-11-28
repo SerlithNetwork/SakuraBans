@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -21,6 +20,8 @@ import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 /** The quiet visibility level, --server-origin and the kicks that leave no record. */
 class QuietAndKickCommandsTest extends CommandTest {

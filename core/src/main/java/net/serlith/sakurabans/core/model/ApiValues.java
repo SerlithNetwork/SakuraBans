@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.model;
 
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import net.serlith.sakurabans.api.model.AddressVictim;
@@ -24,6 +23,8 @@ import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import net.serlith.sakurabans.api.punish.RevocationRequest;
 import net.serlith.sakurabans.api.punish.RevocationTarget;
 import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 public final class ApiValues {
 

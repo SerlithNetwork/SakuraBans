@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.time.Duration;
 import net.serlith.sakurabans.api.model.CompositeVictim;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -12,6 +11,8 @@ import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 /** The decay at login, with ON_JOIN, and in /checkban and the lists. */
 class IpBanDecayCommandsTest extends CommandTest {

@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.paper;
 
-import java.util.UUID;
 import net.serlith.sakurabans.core.platform.TaskScheduler;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+
+import java.util.UUID;
 
 final class PaperTaskScheduler implements TaskScheduler {
 

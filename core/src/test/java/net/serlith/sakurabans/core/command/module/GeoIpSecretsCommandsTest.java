@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
 import net.serlith.sakurabans.core.RecordingLogger;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * The MaxMind account, from the file or the environment, is in no editor payload,

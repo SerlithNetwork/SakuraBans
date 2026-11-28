@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import net.serlith.sakurabans.api.event.EventPriority;
 import net.serlith.sakurabans.api.event.PunishmentCreateEvent;
 import net.serlith.sakurabans.api.model.PlayerVictim;
@@ -23,6 +16,14 @@ import net.serlith.sakurabans.core.storage.repository.NewTemplateUse;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Concurrent applies of a ladder to one victim get consecutive steps. */
 class ConcurrentLadderTest extends ServiceTest {

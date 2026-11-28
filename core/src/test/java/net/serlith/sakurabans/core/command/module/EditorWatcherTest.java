@@ -1,10 +1,6 @@
 package net.serlith.sakurabans.core.command.module;
 
 import com.google.gson.JsonObject;
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PlayerOperator;
 import net.serlith.sakurabans.core.admin.EditorSocket;
 import net.serlith.sakurabans.core.admin.EditorWatcher;
@@ -15,6 +11,11 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 /** Live apply (protocol section 9) against the in-memory socket seam. */
 class EditorWatcherTest extends EditorTest {

@@ -1,15 +1,16 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.net.InetAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.stream.Stream;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
 /** The address hash key is never stored, exported, uploaded or logged. */
 class AddressHashKeySecrecyTest extends EditorTest {

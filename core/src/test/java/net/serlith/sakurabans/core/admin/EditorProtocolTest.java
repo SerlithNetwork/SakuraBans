@@ -3,6 +3,13 @@ package net.serlith.sakurabans.core.admin;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.serlith.sakurabans.core.configuration.SettingsSchema;
+import net.serlith.sakurabans.core.configuration.TemplateFiles;
+import net.serlith.sakurabans.core.util.Scopes;
+import org.assertj.core.api.Assertions;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,12 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import net.serlith.sakurabans.core.configuration.SettingsSchema;
-import net.serlith.sakurabans.core.configuration.TemplateFiles;
-import net.serlith.sakurabans.core.util.Scopes;
-import org.assertj.core.api.Assertions;
-import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.Test;
 
 /** The plugin side of {@code protocol/fixtures}: the contract with the web app. */
 class EditorProtocolTest {

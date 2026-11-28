@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -17,6 +13,11 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 /** {@code --template} and reason shortcuts in punish commands, and /sb templates. */
 class TemplateCommandsTest extends CommandTest {

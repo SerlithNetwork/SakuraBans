@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.command;
 
-import java.net.InetAddress;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.admin.EditorClient;
 import net.serlith.sakurabans.core.admin.EditorLines;
@@ -47,6 +42,12 @@ import net.serlith.sakurabans.core.storage.repository.PunishmentResetRepository;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+
+import java.net.InetAddress;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 /** The command layer of {@code CoreComponents}, installed on a {@link TestCommandManager}. */
 public abstract class CommandTest extends ServiceTest {

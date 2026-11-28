@@ -1,10 +1,6 @@
 package net.serlith.sakurabans.core.storage.repository;
 
 import com.google.common.base.Preconditions;
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Victim;
 import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.StorageService;
@@ -15,6 +11,11 @@ import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jooq.DSLContext;
 import org.jooq.Record2;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public final class VictimRepository {
 

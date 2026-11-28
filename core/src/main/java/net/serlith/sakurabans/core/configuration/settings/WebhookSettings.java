@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.configuration.settings;
 
+import org.jspecify.annotations.Nullable;
+
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 
 public record WebhookSettings(boolean enabled, @Nullable URI url, String username,
         @Nullable URI avatarUrl, boolean includeSilent, Map<String, Route> routes) {

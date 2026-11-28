@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 public record LoginAttempt(UUID uuid, String name, InetAddress address, @Nullable String server) {
 

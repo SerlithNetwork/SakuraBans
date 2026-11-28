@@ -1,15 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
 import com.google.common.base.Preconditions;
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.Driver;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Properties;
 import net.serlith.sakurabans.core.configuration.settings.ImportSettings;
 import org.jooq.Cursor;
 import org.jooq.DSLContext;
@@ -21,6 +12,16 @@ import org.jooq.SQLDialect;
 import org.jooq.Table;
 import org.jooq.conf.Settings;
 import org.jooq.impl.DSL;
+
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.Driver;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Properties;
 
 /**
  * The database an {@link ImportSource} reads, opened read-only (where the driver supports it)

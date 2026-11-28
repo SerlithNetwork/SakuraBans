@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.util.List;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.punish.RevokeResult;
+
+import java.util.List;
 
 public final class SakuraRevokeResult {
 

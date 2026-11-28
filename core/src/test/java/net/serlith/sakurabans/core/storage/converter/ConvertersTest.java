@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.core.storage.converter;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.core.storage.dbo.SbTypes;
+import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -12,9 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.core.storage.dbo.SbTypes;
-import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ConvertersTest {
 

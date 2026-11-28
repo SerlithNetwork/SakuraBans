@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.event.PunishmentsRolledBackEvent;
 import net.serlith.sakurabans.api.model.EndKind;
@@ -28,6 +24,11 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 /** /lockdown, /staffrollback, /prunehistory and /sb status|reload. */
 class AdminCommandsTest extends CommandTest {

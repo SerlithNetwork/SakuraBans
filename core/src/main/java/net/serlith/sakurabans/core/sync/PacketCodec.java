@@ -1,5 +1,9 @@
 package net.serlith.sakurabans.core.sync;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.core.model.SubjectType;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -10,9 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.serlith.sakurabans.api.model.Visibility;
-import net.serlith.sakurabans.core.model.SubjectType;
 
 public final class PacketCodec {
 

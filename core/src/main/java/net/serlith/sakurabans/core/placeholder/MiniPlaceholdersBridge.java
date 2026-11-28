@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.placeholder;
 
 import io.github.miniplaceholders.api.Expansion;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.serlith.sakurabans.core.util.BuildConstants;
+
+import java.util.Optional;
+import java.util.UUID;
 
 public final class MiniPlaceholdersBridge implements PlaceholderBridges.Registration {
 

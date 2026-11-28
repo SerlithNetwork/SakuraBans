@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.event;
 
 import com.google.common.base.Preconditions;
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.model.Punishment;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.UUID;
 
 public final class SakuraPlayerDenyEvent implements PlayerDenyEvent {
 

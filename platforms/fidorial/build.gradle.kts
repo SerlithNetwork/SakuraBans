@@ -4,11 +4,16 @@ plugins {
 
 dependencies {
     implementation(project(":core"))
+
     compileOnly(libs.fidorial.api)
+    compileOnly(libs.brigadier)
+    implementation(libs.cloud.brigadier)
+
     testImplementation(libs.fidorial.api)
+    testImplementation(libs.brigadier)
 }
 
-val shadedOnFidorial = setOf("com.google.guava", "com.google.code.gson")
+val shadedOnFidorial = setOf("com.google.guava", "com.google.code.gson", "org.spongepowered")
 val ownGroup = project.group.toString()
 
 tasks {

@@ -5,6 +5,7 @@ import fr.fidorial.plugin.PluginContext;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.bootstrap.CoreBootstrap;
 import net.serlith.sakurabans.core.bootstrap.CoreEnvironment;
+import org.incendo.cloud.execution.ExecutionCoordinator;
 
 final class SakuraBansFidorial implements Plugin {
 
@@ -21,6 +22,10 @@ final class SakuraBansFidorial implements Plugin {
     @Override
     public void onEnable() {
         final FidorialPlatform platform = new FidorialPlatform(this.ctx);
+        this.core.commands().install(new FidorialCommandManager<>(
+                this.ctx.meta().id(), this.ctx.server().commands(),
+                ExecutionCoordinator.simpleCoordinator(), new FidorialSenderMapper(),
+                this.ctx.logger()));
         this.core.start(platform);
     }
 

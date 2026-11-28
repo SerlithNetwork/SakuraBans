@@ -5,5 +5,12 @@
   "main": "net.serlith.sakurabans.fidorial.SakuraBansFidorial",
   "authors": [
     "Biquaternions"
-  ]
+  ],
+  "permissions": {
+    "sakurabans.*": {
+      "description": "SakuraBans permissions",
+      "regular": "NOT_SET",
+      "operator": "TRUE"
+    }
+  }
 }

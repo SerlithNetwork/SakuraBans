@@ -34,7 +34,8 @@ final class FidorialChatListener {
             case ChatDecision.ShadowMuted _ -> {
                 // TODO: No audiences to filter :(
                 event.setCancelled(true);
-                final String serialized = PlainTextComponentSerializer.plainText().serialize(event.message());
+                final String serialized = PlainTextComponentSerializer.plainText()
+                        .serialize(event.message());
                 player.sendMessage(this.gate.shadowEcho(player, serialized));
             }
         }

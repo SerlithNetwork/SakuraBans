@@ -25,7 +25,8 @@ final class FidorialLoginListener {
 
     @SuppressWarnings("resource")
     void subscribe(final EventBus bus) {
-        bus.subscribe(PlayerLoginAttemptEvent.class, EventPriority.NORMAL, this::onPlayerLoginAttempt);
+        bus.subscribe(PlayerLoginAttemptEvent.class,
+                EventPriority.NORMAL, this::onPlayerLoginAttempt);
         bus.subscribe(PlayerJoinEvent.class, EventPriority.MONITOR, this::onPlayerJoin);
         bus.subscribe(PlayerQuitEvent.class, EventPriority.MONITOR, this::onPlayerQuit);
     }
@@ -64,6 +65,5 @@ final class FidorialLoginListener {
         this.notices.remove(event.player().uuid());
         this.gate.quit(event.player().uuid());
     }
-
 
 }

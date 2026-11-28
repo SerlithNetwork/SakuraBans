@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.time.Duration;
-import java.util.List;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.PlayerVictim;
@@ -16,6 +14,9 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
 
 /** /sb import. */
 class ImportCommandsTest extends CommandTest {

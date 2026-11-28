@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.nio.file.Files;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import net.serlith.sakurabans.api.data.PlayerDataExport;
 import net.serlith.sakurabans.api.data.PlayerDataResult;
 import net.serlith.sakurabans.api.model.Actor;
@@ -36,6 +31,12 @@ import net.serlith.sakurabans.core.storage.repository.VictimRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * An audit entry for action-only ladder steps; a preset's node checked in the service.

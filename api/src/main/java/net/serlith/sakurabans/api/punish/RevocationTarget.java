@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.util.Objects;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.Victim;
 import net.serlith.sakurabans.api.validation.FieldError.Code;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Which punishments a {@link RevocationRequest} ends: one by id, or a victim's active ones.

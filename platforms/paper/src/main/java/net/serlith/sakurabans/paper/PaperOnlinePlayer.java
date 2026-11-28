@@ -5,6 +5,13 @@ import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.audience.ForwardingAudience;
+import net.kyori.adventure.text.Component;
+import net.serlith.sakurabans.core.platform.OnlinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerKickEvent;
+
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -12,12 +19,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.kyori.adventure.audience.Audience;
-import net.kyori.adventure.audience.ForwardingAudience;
-import net.kyori.adventure.text.Component;
-import net.serlith.sakurabans.core.platform.OnlinePlayer;
-import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerKickEvent;
 
 final class PaperOnlinePlayer implements OnlinePlayer, ForwardingAudience.Single {
 

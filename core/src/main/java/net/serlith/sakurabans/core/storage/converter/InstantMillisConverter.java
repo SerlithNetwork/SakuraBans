@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.storage.converter;
 
-import java.time.Instant;
 import org.jooq.Converter;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
 
 public final class InstantMillisConverter implements Converter<Long, Instant> {
 

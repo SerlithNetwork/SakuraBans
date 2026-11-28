@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.api.event;
 
+import net.kyori.adventure.text.Component;
+import net.serlith.sakurabans.api.model.Punishment;
+
 import java.net.InetAddress;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
-import net.serlith.sakurabans.api.model.Punishment;
 
 /**
  * Before SakuraBans denies a player something: joining, switching servers, chatting or running a

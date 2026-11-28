@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.EnumSet;
-import java.util.List;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
@@ -25,6 +23,9 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.EnumSet;
+import java.util.List;
 
 /** {@code /sb reset}, the console's bulk delete, deactivation and prune. */
 class ResetCommandsTest extends CommandTest {

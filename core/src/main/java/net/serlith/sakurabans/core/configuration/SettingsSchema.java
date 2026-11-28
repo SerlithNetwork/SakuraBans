@@ -1,5 +1,8 @@
 package net.serlith.sakurabans.core.configuration;
 
+import net.serlith.sakurabans.core.model.SettingType;
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -9,8 +12,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import net.serlith.sakurabans.core.model.SettingType;
-import org.jspecify.annotations.Nullable;
 
 public final class SettingsSchema {
 

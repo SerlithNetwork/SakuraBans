@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.time.Instant;
-import java.util.Optional;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.PunishmentEnd;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
 
 public record SakuraPunishmentEnd(
         EndKind kind, Instant at, @Nullable Actor actorOrNull, @Nullable String reasonOrNull)

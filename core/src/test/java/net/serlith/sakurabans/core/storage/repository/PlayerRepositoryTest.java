@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.net.InetAddress;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
@@ -15,6 +9,13 @@ import net.serlith.sakurabans.core.storage.DatabaseTest;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 class PlayerRepositoryTest extends DatabaseTest {
 

@@ -1,15 +1,16 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.time.Duration;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.IntStream;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.PlayerOperator;
 import net.serlith.sakurabans.core.storage.DatabaseTest;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.IntStream;
 
 class EditorSessionRepositoryTest extends DatabaseTest {
 

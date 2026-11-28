@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.model;
 
-import java.util.TreeMap;
 import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.util.Scopes;
+
+import java.util.TreeMap;
 
 public final class TemplateSummaries {
 

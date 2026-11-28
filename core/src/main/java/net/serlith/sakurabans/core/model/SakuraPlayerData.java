@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.model;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import net.serlith.sakurabans.api.allow.AllowEntry;
 import net.serlith.sakurabans.api.data.AuditRecord;
 import net.serlith.sakurabans.api.data.EraseResult;
@@ -15,6 +11,11 @@ import net.serlith.sakurabans.api.model.NameRecord;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.model.Punishment;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public final class SakuraPlayerData {
 

@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.data;
 
-import java.net.InetAddress;
-import java.time.Duration;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
 import net.serlith.sakurabans.api.data.EraseResult;
 import net.serlith.sakurabans.api.data.PlayerDataExport;
 import net.serlith.sakurabans.api.data.PlayerDataResult;
@@ -42,6 +37,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+
+import java.net.InetAddress;
+import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 /** Exporting and erasing a player's data. */
 class PlayerDataTest extends ServiceTest {

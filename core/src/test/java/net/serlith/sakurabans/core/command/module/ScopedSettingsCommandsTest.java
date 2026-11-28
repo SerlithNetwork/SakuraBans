@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.command.CommandTest;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** {@code /sb settings list|reset|publish} with scopes; no scope means global. */
 class ScopedSettingsCommandsTest extends CommandTest {

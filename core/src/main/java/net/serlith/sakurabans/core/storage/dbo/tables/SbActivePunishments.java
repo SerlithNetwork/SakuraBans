@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.storage.dbo.tables;
 
-import java.io.Serial;
-import java.time.Instant;
-import java.util.List;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.storage.dbo.Indexes;
 import net.serlith.sakurabans.core.storage.dbo.Keys;
@@ -19,6 +16,10 @@ import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Instant;
+import java.util.List;
 
 /**
  * Only active bans, mutes and warns; what enforcement reads.

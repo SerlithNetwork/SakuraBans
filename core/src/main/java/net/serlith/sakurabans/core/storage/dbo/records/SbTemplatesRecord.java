@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
-import java.time.Duration;
-import java.time.Instant;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.storage.dbo.DurationMode;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Duration;
+import java.time.Instant;
 
 public final class SbTemplatesRecord extends UpdatableRecordImpl<SbTemplatesRecord> {
 

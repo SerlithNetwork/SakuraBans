@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.storage;
 
 import com.zaxxer.hikari.HikariConfig;
-import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import net.serlith.sakurabans.core.configuration.settings.StorageSettings;
 import net.serlith.sakurabans.core.configuration.settings.StorageType;
 import org.jooq.SQLDialect;
+
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 final class HikariConfigs {
 

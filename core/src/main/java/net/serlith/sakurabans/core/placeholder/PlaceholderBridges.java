@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.placeholder;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 
 public final class PlaceholderBridges {
 

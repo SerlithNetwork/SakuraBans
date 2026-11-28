@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.event;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import net.serlith.sakurabans.api.event.Cancellable;
 import net.serlith.sakurabans.api.event.EventPriority;
 import net.serlith.sakurabans.api.event.PunishmentCreateEvent;
@@ -17,6 +14,10 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.RecordingLogger;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 class SakuraEventBusTest {
 

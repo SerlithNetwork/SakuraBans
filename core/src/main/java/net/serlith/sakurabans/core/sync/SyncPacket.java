@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.sync;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.model.SubjectType;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public sealed interface SyncPacket {
 

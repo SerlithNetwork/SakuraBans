@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.bootstrap;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+
 import java.nio.file.Path;
 import java.util.Map;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 
 public record CoreEnvironment(Path dataDirectory, ComponentLogger logger, boolean proxy,
         Map<String, String> environment) {

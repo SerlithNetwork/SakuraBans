@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.admin;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
@@ -16,6 +12,11 @@ import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
 import net.serlith.sakurabans.core.storage.repository.OverrideRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Protocol 5.1: settings resolve server, categories, global, file, default. */
 class ScopedSettingsTest extends ServiceTest {

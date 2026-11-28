@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.configuration.settings;
 
+import net.serlith.sakurabans.api.model.PunishmentType;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.serlith.sakurabans.api.model.PunishmentType;
 
 public record LimitSettings(boolean reduceToLimit, List<Group> groups,
         Duration consoleCooldown) {

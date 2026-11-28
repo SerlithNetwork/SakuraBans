@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.util.List;
 import net.serlith.sakurabans.api.model.Page;
+
+import java.util.List;
 
 public record SakuraPage<T>(List<T> items, long total, int page, int pageSize)
         implements Page<T> {

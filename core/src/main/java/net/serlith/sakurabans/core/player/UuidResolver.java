@@ -2,13 +2,6 @@ package net.serlith.sakurabans.core.player;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import java.time.Duration;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.integration.ProfileSource;
 import net.serlith.sakurabans.core.configuration.ConfigService;
@@ -16,6 +9,14 @@ import net.serlith.sakurabans.core.platform.Platform;
 import net.serlith.sakurabans.core.util.Futures;
 import net.serlith.sakurabans.core.util.Strings;
 import net.serlith.sakurabans.core.util.Uuids;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 public final class UuidResolver {
 

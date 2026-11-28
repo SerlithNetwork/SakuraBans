@@ -6,6 +6,17 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.stream.JsonReader;
+import net.serlith.sakurabans.api.model.AddressVictim;
+import net.serlith.sakurabans.api.model.ConsoleOperator;
+import net.serlith.sakurabans.api.model.GlobalScope;
+import net.serlith.sakurabans.api.model.Operator;
+import net.serlith.sakurabans.api.model.PlayerVictim;
+import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.Victim;
+import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.core.model.ImportedPlayer;
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,16 +31,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.GlobalScope;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PlayerVictim;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
-import net.serlith.sakurabans.core.model.ImportedPlayer;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The vanilla server's {@code banned-players.json} and {@code banned-ips.json}. They only hold

@@ -1,16 +1,6 @@
 package net.serlith.sakurabans.core.alts;
 
 import com.google.common.base.Preconditions;
-import java.net.InetAddress;
-import java.time.Duration;
-import java.time.InstantSource;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 import net.serlith.sakurabans.api.allow.AllowEntry;
 import net.serlith.sakurabans.api.allow.AllowListService;
 import net.serlith.sakurabans.api.allow.AllowedAddress;
@@ -23,6 +13,17 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.sync.SyncService;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.time.Duration;
+import java.time.InstantSource;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 public final class SakuraAllowListService implements AllowListService, AltPolicy {
 

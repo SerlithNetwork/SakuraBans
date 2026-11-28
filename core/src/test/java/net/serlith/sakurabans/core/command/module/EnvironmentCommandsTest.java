@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.nio.file.Files;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * What the environment sets is listed by name, and its secrets are in no payload, registry

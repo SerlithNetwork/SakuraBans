@@ -1,5 +1,9 @@
 package net.serlith.sakurabans.core.fake;
 
+import net.kyori.adventure.text.Component;
+import net.serlith.sakurabans.core.platform.OnlinePlayer;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.util.List;
 import java.util.Locale;
@@ -10,9 +14,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
-import net.kyori.adventure.text.Component;
-import net.serlith.sakurabans.core.platform.OnlinePlayer;
-import org.jspecify.annotations.Nullable;
 
 public final class FakeOnlinePlayer implements OnlinePlayer {
 

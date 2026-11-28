@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.CompositeVictim;
@@ -21,6 +18,10 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 public final class GeoIpCommands implements CommandModule {
 

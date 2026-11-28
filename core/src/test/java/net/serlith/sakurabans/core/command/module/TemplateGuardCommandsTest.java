@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -13,6 +12,8 @@ import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 /** The commands say why a guarded template's punishment can't be changed. */
 class TemplateGuardCommandsTest extends CommandTest {

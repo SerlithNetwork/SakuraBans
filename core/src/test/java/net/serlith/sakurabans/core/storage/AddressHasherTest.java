@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.storage;
 
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 class AddressHasherTest {
 

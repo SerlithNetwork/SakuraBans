@@ -1,5 +1,9 @@
 package net.serlith.sakurabans.core.geoip;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -9,9 +13,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.InstantSource;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
-import net.serlith.sakurabans.core.configuration.ConfigService;
 
 /** MaxMind's test database (test resources, geoip/README) and addresses it lists. */
 public final class GeoIpTestFiles {

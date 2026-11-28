@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.api.model.Lengths;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import net.serlith.sakurabans.api.model.Lengths;
-import org.jspecify.annotations.Nullable;
 
 final class ModelChecks {
 

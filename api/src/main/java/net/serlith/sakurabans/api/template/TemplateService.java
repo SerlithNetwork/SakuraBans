@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.api.template;
 
+import net.serlith.sakurabans.api.model.Scope;
+import net.serlith.sakurabans.api.model.Victim;
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.model.Victim;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The templates and the victims' progress on their ladders. Templates are stored in the database

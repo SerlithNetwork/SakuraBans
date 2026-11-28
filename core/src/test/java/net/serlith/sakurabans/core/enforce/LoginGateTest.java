@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.time.Duration;
-import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.model.AddressVictim;
@@ -22,6 +20,9 @@ import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.UUID;
 
 class LoginGateTest extends ServiceTest {
 

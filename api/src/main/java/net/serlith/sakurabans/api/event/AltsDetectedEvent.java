@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.event;
 
+import net.serlith.sakurabans.api.player.AltEntry;
+
 import java.util.List;
 import java.util.UUID;
-import net.serlith.sakurabans.api.player.AltEntry;
 
 /**
  * After the alt scan of a joining player finished on this instance, whether or not staff are

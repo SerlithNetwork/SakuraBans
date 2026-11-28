@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.api.scope;
 
-import java.util.Optional;
-import java.util.Set;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.ServerScope;
+
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Parses scopes and resolves them against the configured servers and categories. Implemented by

@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.platform;
 
+import net.kyori.adventure.audience.Audience;
+import org.jspecify.annotations.Nullable;
+
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-import net.kyori.adventure.audience.Audience;
-import org.jspecify.annotations.Nullable;
 
 public final class LatePlatform implements Platform {
 

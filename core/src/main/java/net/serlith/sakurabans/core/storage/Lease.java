@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.storage;
 
+import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
+import org.jooq.DSLContext;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
-import org.jooq.DSLContext;
 
 public final class Lease {
 

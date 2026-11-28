@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
@@ -23,6 +21,9 @@ import net.serlith.sakurabans.core.punish.Applicabilities;
 import net.serlith.sakurabans.core.punish.SakuraPunishmentService;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public final class CheckCommands implements CommandModule {
 

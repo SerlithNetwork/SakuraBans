@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.paper;
 
+import net.serlith.sakurabans.core.placeholder.MiniPlaceholdersBridge;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.serlith.sakurabans.core.placeholder.MiniPlaceholdersBridge;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 /**
  * A Paper start without PlaceholderAPI and MiniPlaceholders loads neither bridge class,

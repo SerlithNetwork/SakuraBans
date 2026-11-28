@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.punish;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.storage.repository.AuditRepository;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.concurrent.CompletableFuture;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 
 public final class AuditRetention {
 

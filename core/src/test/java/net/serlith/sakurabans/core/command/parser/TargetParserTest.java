@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.command.parser;
 
-import java.util.UUID;
 import net.serlith.sakurabans.core.model.TargetInput;
 import net.serlith.sakurabans.core.util.Cidrs;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 class TargetParserTest {
 

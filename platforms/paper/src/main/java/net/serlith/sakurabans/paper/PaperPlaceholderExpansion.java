@@ -1,17 +1,18 @@
 package net.serlith.sakurabans.paper;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.stream.Stream;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.serlith.sakurabans.core.placeholder.PlaceholderBridges;
 import net.serlith.sakurabans.core.placeholder.PlaceholderValues;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import org.bukkit.OfflinePlayer;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 public final class PaperPlaceholderExpansion extends PlaceholderExpansion {
 

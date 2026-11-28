@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.configuration.file;
 
-import java.util.ArrayList;
-import java.util.List;
 import lombok.Getter;
 import net.serlith.sakurabans.core.configuration.settings.AltAutoBan;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @ConfigSerializable

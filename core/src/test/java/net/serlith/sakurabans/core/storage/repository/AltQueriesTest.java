@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.net.InetAddress;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.GlobalScope;
@@ -17,6 +13,11 @@ import net.serlith.sakurabans.core.util.Cidrs;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /** The queries behind alts and ranges; the integration tests run them everywhere. */
 class AltQueriesTest extends DatabaseTest {

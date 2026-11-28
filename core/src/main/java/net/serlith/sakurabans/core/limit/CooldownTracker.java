@@ -2,13 +2,14 @@ package net.serlith.sakurabans.core.limit;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import net.serlith.sakurabans.api.model.PunishmentType;
+import org.jspecify.annotations.Nullable;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import org.jspecify.annotations.Nullable;
 
 public final class CooldownTracker {
 

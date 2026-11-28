@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import net.serlith.sakurabans.api.event.EventPriority;
 import net.serlith.sakurabans.api.event.PunishmentCreatedEvent;
 import net.serlith.sakurabans.api.event.TemplateAppliedEvent;
@@ -25,6 +21,11 @@ import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * {@code TemplateAppliedEvent} with its actor and reason, the actions run by the service

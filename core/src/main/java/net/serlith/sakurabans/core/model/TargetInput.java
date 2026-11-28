@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.api.model.AddressRangeVictim;
+
 import java.net.InetAddress;
 import java.util.UUID;
-import net.serlith.sakurabans.api.model.AddressRangeVictim;
 
 public sealed interface TargetInput {
 

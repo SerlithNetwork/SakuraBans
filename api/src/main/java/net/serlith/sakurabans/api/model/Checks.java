@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.api.model;
 
+import net.serlith.sakurabans.api.validation.FieldError.Code;
+import net.serlith.sakurabans.api.validation.Validator;
+
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
-import net.serlith.sakurabans.api.validation.FieldError.Code;
-import net.serlith.sakurabans.api.validation.Validator;
 
 final class Checks {
 

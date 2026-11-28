@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.core.sync;
 
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+
+import java.util.concurrent.CompletableFuture;
 
 public final class SyncService {
 

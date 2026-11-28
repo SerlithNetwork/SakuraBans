@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.api.model.Lengths;
+import net.serlith.sakurabans.api.model.PlayerProfileView;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-import net.serlith.sakurabans.api.model.Lengths;
-import net.serlith.sakurabans.api.model.PlayerProfileView;
-import org.jspecify.annotations.Nullable;
 
 public record SakuraPlayerProfileView(UUID uuid, String name, Instant firstSeen, Instant lastSeen,
         @Nullable InetAddress lastAddressOrNull) implements PlayerProfileView {

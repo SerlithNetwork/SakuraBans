@@ -1,5 +1,13 @@
 package net.serlith.sakurabans.core.sync;
 
+import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.core.storage.DatabaseClock;
+import net.serlith.sakurabans.core.storage.DatabaseTest;
+import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -8,13 +16,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.serlith.sakurabans.api.model.Visibility;
-import net.serlith.sakurabans.core.storage.DatabaseClock;
-import net.serlith.sakurabans.core.storage.DatabaseTest;
-import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
 /**
  * Instances on one database. The integration tests run it on MariaDB, MySQL, PostgreSQL. Every

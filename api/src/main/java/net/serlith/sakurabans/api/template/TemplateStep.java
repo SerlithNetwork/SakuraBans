@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.api.template;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.validation.FieldError.Code;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * One step of a {@link LadderTemplate}: a punishment of its own type, or none (only actions).

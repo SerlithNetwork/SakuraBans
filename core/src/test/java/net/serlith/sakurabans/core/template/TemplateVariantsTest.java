@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.PlayerVictim;
@@ -33,6 +28,12 @@ import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /** Template variants on a backend ("lobby", in the categories pvp and games, in that order). */
 class TemplateVariantsTest extends ServiceTest {

@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.fake;
 
+import net.serlith.sakurabans.core.platform.TaskScheduler;
+
 import java.util.UUID;
 import java.util.function.Predicate;
-import net.serlith.sakurabans.core.platform.TaskScheduler;
 
 /** Runs every hop on the calling thread; player hops only while the player is online. */
 public final class ImmediateTaskScheduler implements TaskScheduler {

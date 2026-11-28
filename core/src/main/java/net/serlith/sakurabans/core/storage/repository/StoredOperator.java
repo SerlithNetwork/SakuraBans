@@ -1,7 +1,6 @@
 package net.serlith.sakurabans.core.storage.repository;
 
 import com.google.common.base.Preconditions;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.CustomOperator;
@@ -11,6 +10,8 @@ import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 record StoredOperator(OperatorKind kind, @Nullable UUID uuid, String name) {
 

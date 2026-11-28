@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.util.List;
-import java.util.Set;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -14,6 +12,9 @@ import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * A proxy's {@code servers-without-login-check}. "gone" isn't a backend, so connecting

@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.time.Duration;
-import java.util.List;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.CompositeVictim;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
@@ -22,6 +20,9 @@ import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
 
 class PunishCommandsTest extends CommandTest {
 

@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.net.InetAddress;
-import java.sql.Blob;
-import java.sql.SQLException;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
@@ -26,6 +19,14 @@ import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
 import org.assertj.core.api.Assertions;
 import org.h2.api.ErrorCode;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.sql.Blob;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Regression: jOOQ bound {@code byte[]} on H2 as a temporary BLOB. H2 remembers the parameters

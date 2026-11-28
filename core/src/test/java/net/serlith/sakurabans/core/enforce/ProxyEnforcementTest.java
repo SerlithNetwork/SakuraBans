@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Set;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
@@ -21,6 +18,10 @@ import net.serlith.sakurabans.core.punish.MuteCache;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
 
 /** A proxy: server bans and mutes apply to the players on that backend. */
 class ProxyEnforcementTest extends ServiceTest {

@@ -1,10 +1,6 @@
 package net.serlith.sakurabans.core.importer;
 
 import com.google.common.net.InetAddresses;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.CompositeVictim;
@@ -22,6 +18,11 @@ import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 class LibertyBansSourceTest extends ImportTest {
 

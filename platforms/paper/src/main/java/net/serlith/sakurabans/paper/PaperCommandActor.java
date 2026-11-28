@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.paper;
 
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
 import net.serlith.sakurabans.core.command.CommandActor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 final class PaperCommandActor implements CommandActor {
 

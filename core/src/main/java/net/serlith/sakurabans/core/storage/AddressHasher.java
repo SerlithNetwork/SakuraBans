@@ -1,15 +1,16 @@
 package net.serlith.sakurabans.core.storage;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.core.util.InetAddresses;
+import org.jspecify.annotations.Nullable;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.HexFormat;
 import java.util.concurrent.atomic.AtomicReference;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import net.serlith.sakurabans.core.util.InetAddresses;
-import org.jspecify.annotations.Nullable;
 
 public final class AddressHasher {
 

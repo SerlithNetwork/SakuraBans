@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.scope;
 
-import java.net.InetAddress;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.ServerScope;
@@ -15,6 +10,12 @@ import net.serlith.sakurabans.core.fake.FakePlatform;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import java.net.InetAddress;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 class SakuraScopeServiceTest {
 

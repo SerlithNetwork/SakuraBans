@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.importer;
 
 import com.google.common.base.Preconditions;
+
 import java.util.Map;
 
 public sealed interface ImportOutcome {

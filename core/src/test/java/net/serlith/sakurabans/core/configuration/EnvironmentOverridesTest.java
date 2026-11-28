@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.configuration;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.spongepowered.configurate.ConfigurationNode;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Test;
-import org.spongepowered.configurate.ConfigurationNode;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Which variables exist, how values are read, and what is refused. */
 class EnvironmentOverridesTest {

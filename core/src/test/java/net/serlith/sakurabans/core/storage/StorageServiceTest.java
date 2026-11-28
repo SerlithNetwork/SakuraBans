@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.net.InetAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Duration;
-import java.util.UUID;
-import java.util.concurrent.CompletionException;
 import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.configuration.ConfigException;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
@@ -13,6 +7,13 @@ import net.serlith.sakurabans.core.storage.repository.MetaRepository;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.UUID;
+import java.util.concurrent.CompletionException;
 
 class StorageServiceTest extends DatabaseTest {
 

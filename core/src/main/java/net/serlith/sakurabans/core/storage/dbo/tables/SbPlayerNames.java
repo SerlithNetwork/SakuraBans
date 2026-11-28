@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.storage.dbo.tables;
 
-import java.io.Serial;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.core.storage.dbo.Indexes;
 import net.serlith.sakurabans.core.storage.dbo.Keys;
 import net.serlith.sakurabans.core.storage.dbo.SbTable;
@@ -18,6 +14,11 @@ import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 public final class SbPlayerNames extends SbTable<SbPlayerNamesRecord> {
 

@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.UUID;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.UUID;
 
 public final class SbAllowedAddressesRecord extends UpdatableRecordImpl<SbAllowedAddressesRecord> {
 

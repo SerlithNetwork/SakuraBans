@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.RecordingLogger;
@@ -23,6 +17,13 @@ import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 /** The storage service already prepared the schema once when each test starts. */
 class SchemaManagerTest extends DatabaseTest {

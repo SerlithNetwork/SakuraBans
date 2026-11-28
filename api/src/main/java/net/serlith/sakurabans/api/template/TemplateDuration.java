@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.api.template;
 
-import java.time.Duration;
-import java.util.Objects;
-import java.util.Optional;
 import net.serlith.sakurabans.api.validation.FieldError.Code;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * How long a punishment from a preset or a ladder step lasts.

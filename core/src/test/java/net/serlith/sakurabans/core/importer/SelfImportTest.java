@@ -1,14 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.net.InetAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.CompositeVictim;
@@ -48,6 +39,16 @@ import net.serlith.sakurabans.core.util.ReleaseChannel;
 import org.assertj.core.api.Assertions;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** {@code /sb import self}: another SakuraBans database (H2) into this empty one. */
 class SelfImportTest extends ImportTest {

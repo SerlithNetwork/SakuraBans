@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.api.allow;
 
+import net.serlith.sakurabans.api.model.Actor;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.serlith.sakurabans.api.model.Actor;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The allow list. It is small and kept in memory, so reads answer immediately on any thread;

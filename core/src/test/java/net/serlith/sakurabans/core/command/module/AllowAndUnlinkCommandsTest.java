@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.net.InetAddress;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
 
 class AllowAndUnlinkCommandsTest extends CommandTest {
 

@@ -1,16 +1,17 @@
 package net.serlith.sakurabans.core.enforce;
 
+import net.serlith.sakurabans.api.event.PlayerDenyEvent;
+import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.model.LoginAttempt;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import net.serlith.sakurabans.api.event.PlayerDenyEvent;
-import net.serlith.sakurabans.core.ServiceTest;
-import net.serlith.sakurabans.core.model.LoginAttempt;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 class LoginTimeoutTest extends ServiceTest {
 

@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.net.InetAddress;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -17,6 +14,10 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * With GeoIP off on this server the lists, even when set (they are global), change

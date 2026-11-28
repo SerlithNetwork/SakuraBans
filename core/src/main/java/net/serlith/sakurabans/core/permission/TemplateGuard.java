@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.permission;
 
+import net.serlith.sakurabans.api.model.TemplateRef;
+
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.serlith.sakurabans.api.model.TemplateRef;
 
 public interface TemplateGuard {
 

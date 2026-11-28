@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.paper;
 
+import org.assertj.core.api.Assertions;
+import org.bukkit.OfflinePlayer;
+import org.junit.jupiter.api.Test;
+
 import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.assertj.core.api.Assertions;
-import org.bukkit.OfflinePlayer;
-import org.junit.jupiter.api.Test;
 
 /** The PlaceholderAPI expansion passes its requests to the core's cached values. */
 class PaperPlaceholderExpansionTest {

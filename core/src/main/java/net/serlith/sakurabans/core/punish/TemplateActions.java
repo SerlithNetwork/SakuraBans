@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.punish;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.event.TemplateAppliedEvent;
 import net.serlith.sakurabans.api.model.TemplateRef;
@@ -11,6 +7,11 @@ import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.platform.Platform;
 import net.serlith.sakurabans.core.player.NameCache;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * A template's console actions. {@link SakuraPunishmentService} runs them after a use is stored,

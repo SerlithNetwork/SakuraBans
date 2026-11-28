@@ -1,5 +1,10 @@
 package net.serlith.sakurabans.core.geoip;
 
+import net.serlith.sakurabans.core.bootstrap.GeoIpOffProbe;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
@@ -7,10 +12,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import net.serlith.sakurabans.core.bootstrap.GeoIpOffProbe;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * With GeoIP off, no class of MaxMind's reader and not {@link MaxMindCountryDatabase} is

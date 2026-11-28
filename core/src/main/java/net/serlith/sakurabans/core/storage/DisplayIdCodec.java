@@ -1,6 +1,13 @@
 package net.serlith.sakurabans.core.storage;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.configuration.settings.IdStyle;
+import net.serlith.sakurabans.core.storage.repository.MetaRepository;
+import org.jspecify.annotations.Nullable;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -8,12 +15,6 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.configuration.settings.IdStyle;
-import net.serlith.sakurabans.core.storage.repository.MetaRepository;
-import org.jspecify.annotations.Nullable;
 
 public final class DisplayIdCodec {
 

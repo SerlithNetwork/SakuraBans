@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 public record ImportedPlayer(UUID uuid, @Nullable String name, @Nullable InetAddress address,
         Instant firstSeen, Instant lastSeen) {

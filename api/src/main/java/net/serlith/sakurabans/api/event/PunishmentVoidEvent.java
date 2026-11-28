@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.event;
 
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Punishment;
+
+import java.util.Optional;
 
 /**
  * Before a punishment is voided. Cancelling keeps it as it is ({@code CANCELLED}).

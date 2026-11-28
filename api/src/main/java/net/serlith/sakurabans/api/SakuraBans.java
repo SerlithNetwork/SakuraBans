@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.api;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Static access to the {@link SakuraBansApi}. It is available while SakuraBans is enabled:

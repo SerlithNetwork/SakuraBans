@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.time.Instant;
-import java.util.Objects;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * One change to an existing punishment, sent through an {@link EditRequest}. Every edit is

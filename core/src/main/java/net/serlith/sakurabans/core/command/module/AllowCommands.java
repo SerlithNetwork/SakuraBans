@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.serlith.sakurabans.api.allow.AllowEntry;
 import net.serlith.sakurabans.api.allow.AllowedAddress;
@@ -25,6 +23,9 @@ import net.serlith.sakurabans.core.player.TargetResolver;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.StringParser;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public final class AllowCommands implements CommandModule {
 

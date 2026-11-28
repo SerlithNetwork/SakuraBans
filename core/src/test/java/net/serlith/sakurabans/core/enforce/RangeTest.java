@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.net.InetAddress;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -17,6 +15,9 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.Cidrs;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.UUID;
 
 /** Address ranges at login, in the mute cache and online. */
 class RangeTest extends ServiceTest {

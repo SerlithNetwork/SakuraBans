@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.CompositeVictim;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
@@ -22,6 +19,10 @@ import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 /** Template commands: {@code -t} per type, {@code /punish}, {@code /sb templates reset}. */
 class LadderCommandsTest extends CommandTest {

@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import java.io.Serial;
-import java.time.Duration;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.storage.dbo.DurationMode;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Duration;
 
 public final class SbTemplateStepsRecord extends UpdatableRecordImpl<SbTemplateStepsRecord> {
 

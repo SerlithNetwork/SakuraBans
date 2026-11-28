@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.configuration.file;
 
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import lombok.Getter;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @ConfigSerializable

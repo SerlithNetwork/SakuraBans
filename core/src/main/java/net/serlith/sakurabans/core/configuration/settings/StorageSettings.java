@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.configuration.settings;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.Duration;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 
 public record StorageSettings(
         StorageType type,

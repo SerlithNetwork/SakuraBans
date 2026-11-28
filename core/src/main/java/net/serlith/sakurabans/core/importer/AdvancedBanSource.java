@@ -1,13 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.time.Instant;
-import java.time.InstantSource;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.GlobalScope;
@@ -24,6 +16,15 @@ import org.jooq.Field;
 import org.jooq.Record;
 import org.jooq.Table;
 import org.jooq.impl.DSL;
+
+import java.time.Instant;
+import java.time.InstantSource;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * AdvancedBan: {@code Punishments} (active) and {@code PunishmentHistory} (everything, also the

@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.bootstrap;
 
-import java.security.SecureRandom;
-import java.time.InstantSource;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.core.admin.EditorClient;
 import net.serlith.sakurabans.core.admin.EditorLines;
 import net.serlith.sakurabans.core.admin.EditorSeal;
@@ -126,6 +122,11 @@ import net.serlith.sakurabans.core.sync.SyncTransport;
 import net.serlith.sakurabans.core.template.SakuraTemplateService;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
+
+import java.security.SecureRandom;
+import java.time.InstantSource;
+import java.util.List;
+import java.util.UUID;
 
 final class CoreComponents {
 

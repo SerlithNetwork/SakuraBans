@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.api.template;
 
-import java.time.Duration;
-import java.util.List;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
 
 class TemplateStepTest {
 

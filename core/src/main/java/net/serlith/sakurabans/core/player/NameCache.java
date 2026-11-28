@@ -3,11 +3,12 @@ package net.serlith.sakurabans.core.player;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.core.util.Strings;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import net.serlith.sakurabans.core.util.Strings;
 
 public final class NameCache {
 

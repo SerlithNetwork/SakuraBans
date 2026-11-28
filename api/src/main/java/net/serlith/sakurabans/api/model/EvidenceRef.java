@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.api.model;
 
-import java.util.Objects;
 import net.serlith.sakurabans.api.validation.FieldError;
+
+import java.util.Objects;
 
 /**
  * A link to evidence for a punishment, such as a screenshot or a clip. SakuraBans stores the

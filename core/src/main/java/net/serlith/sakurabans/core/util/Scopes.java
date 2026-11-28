@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.util;
 
-import java.util.Locale;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.api.validation.Validator;
+
+import java.util.Locale;
+import java.util.Optional;
 
 public final class Scopes {
 

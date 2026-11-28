@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.storage;
 
-import java.sql.Blob;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
 import net.serlith.sakurabans.core.storage.converter.BytesBinding;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.SbTable;
@@ -17,6 +12,12 @@ import org.jooq.Field;
 import org.jooq.impl.DSL;
 import org.jooq.tools.jdbc.DefaultPreparedStatement;
 import org.junit.jupiter.api.Test;
+
+import java.sql.Blob;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Every binary column binds through {@link BytesBinding}, so H2 never gets a temporary LOB. */
 class BinaryColumnsTest {

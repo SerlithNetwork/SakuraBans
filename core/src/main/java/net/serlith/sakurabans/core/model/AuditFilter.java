@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.model;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 public record AuditFilter(@Nullable UUID actorUuid, boolean consoleActor,
         @Nullable UUID playerUuid, @Nullable Long punishmentId, @Nullable String template,

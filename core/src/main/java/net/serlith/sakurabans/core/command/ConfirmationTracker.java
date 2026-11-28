@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.command;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;

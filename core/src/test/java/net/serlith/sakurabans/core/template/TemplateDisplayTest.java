@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -21,6 +18,10 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 /** A template's mute notice and warning as chat or as a dialog. */
 class TemplateDisplayTest extends ServiceTest {

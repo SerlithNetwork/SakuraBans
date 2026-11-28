@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.command;
 
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -17,6 +14,10 @@ import net.serlith.sakurabans.core.storage.DisplayIdCodec;
 import net.serlith.sakurabans.core.util.AddressMasks;
 import net.serlith.sakurabans.core.util.Uuids;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 public final class AuditLines {
 

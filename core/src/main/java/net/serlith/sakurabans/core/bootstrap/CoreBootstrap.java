@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.bootstrap;
 
-import java.time.InstantSource;
 import net.serlith.sakurabans.core.SakuraApi;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.configuration.ConfigException;
 import net.serlith.sakurabans.core.player.SakuraPlayerService;
+
+import java.time.InstantSource;
 
 public final class CoreBootstrap {
 

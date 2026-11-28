@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.storage.converter;
 
-import java.time.Duration;
 import org.jooq.Converter;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Duration;
 
 public final class DurationMillisConverter implements Converter<Long, Duration> {
 

@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * How {@link PunishmentService#punish(DraftPunishment, PunishOptions)} behaves.

@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.admin;
 
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.List;
 import net.serlith.sakurabans.core.fake.FakePlatform;
 import net.serlith.sakurabans.core.storage.DatabaseTest;
 import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.List;
 
 class InstanceRegistryTest extends DatabaseTest {
 

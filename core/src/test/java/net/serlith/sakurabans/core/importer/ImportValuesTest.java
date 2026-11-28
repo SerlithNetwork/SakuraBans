@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.CompositeVictim;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
 import net.serlith.sakurabans.api.model.CustomOperator;
@@ -12,6 +9,10 @@ import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.util.Uuids;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.UUID;
 
 class ImportValuesTest {
 

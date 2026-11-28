@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.model;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Optional;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
 /**
  * An address victim, or a composite victim, whose address was cleared by a data erase

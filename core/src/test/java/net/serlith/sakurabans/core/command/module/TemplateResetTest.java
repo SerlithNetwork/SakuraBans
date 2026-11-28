@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.List;
-import java.util.Map;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -21,6 +19,9 @@ import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * {@code /sb templates reset <player|address> [template]} deletes what each ladder counts

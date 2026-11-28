@@ -1,11 +1,5 @@
 package net.serlith.sakurabans.core.player;
 
-import java.net.InetAddress;
-import java.time.InstantSource;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.AddressStrictness;
@@ -14,6 +8,13 @@ import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.api.player.PlayerService;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
+
+import java.net.InetAddress;
+import java.time.InstantSource;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public final class SakuraPlayerService implements PlayerService {
 

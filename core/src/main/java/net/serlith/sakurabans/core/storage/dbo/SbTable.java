@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
-import java.io.Serial;
-import java.util.List;
 import org.jooq.Condition;
 import org.jooq.Constraint;
 import org.jooq.Field;
@@ -14,6 +12,9 @@ import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.util.List;
 
 public abstract class SbTable<R extends UpdatableRecord<R>> extends TableImpl<R> {
 

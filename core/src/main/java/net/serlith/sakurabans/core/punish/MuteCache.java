@@ -3,6 +3,17 @@ package net.serlith.sakurabans.core.punish;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.api.model.AddressStrictness;
+import net.serlith.sakurabans.api.model.Punishment;
+import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.Scope;
+import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.platform.OnlinePlayer;
+import net.serlith.sakurabans.core.scope.SakuraScopeService;
+import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,16 +26,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Scope;
-import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
-import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.platform.OnlinePlayer;
-import net.serlith.sakurabans.core.scope.SakuraScopeService;
-import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
-import org.jspecify.annotations.Nullable;
 
 public final class MuteCache {
 

@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.net.InetAddress;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
@@ -14,6 +12,9 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.UUID;
 
 /** {@code alts.hidden-players} in /alts, /ipreport and the join notification. */
 class HiddenAltsTest extends CommandTest {

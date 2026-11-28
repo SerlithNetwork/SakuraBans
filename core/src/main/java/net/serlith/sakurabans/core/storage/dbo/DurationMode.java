@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
-import java.time.Duration;
-import java.util.Objects;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Duration;
+import java.util.Objects;
 
 /** A {@link TemplateDuration} in two columns: this mode and {@code duration_ms}. */
 public enum DurationMode {

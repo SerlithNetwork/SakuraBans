@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.command.parser;
 
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.Scope;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 public record ScopeFilter(@Nullable Scope scopeOrNull) {
 

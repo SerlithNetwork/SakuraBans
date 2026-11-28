@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.model;
 
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Optional;
 
 /** What a template is: a preset of one type, or a ladder. */
 public enum TemplateKind {

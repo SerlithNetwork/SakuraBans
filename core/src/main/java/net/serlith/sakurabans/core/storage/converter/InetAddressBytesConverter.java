@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.core.storage.converter;
 
-import java.net.InetAddress;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jooq.Converter;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
 
 public final class InetAddressBytesConverter implements Converter<byte[], InetAddress> {
 

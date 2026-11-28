@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.velocity;
 
 import com.velocitypowered.api.proxy.Player;
+import net.kyori.adventure.text.Component;
+import org.jspecify.annotations.Nullable;
+
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.kyori.adventure.text.Component;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The packetevents bridge behind a guard: its code never ran against a real proxy, so

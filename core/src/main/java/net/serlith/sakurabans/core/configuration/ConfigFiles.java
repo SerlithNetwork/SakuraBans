@@ -1,5 +1,9 @@
 package net.serlith.sakurabans.core.configuration;
 
+import net.serlith.sakurabans.core.configuration.serializer.DurationSerializer;
+import org.spongepowered.configurate.yaml.NodeStyle;
+import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -9,9 +13,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.time.Duration;
-import net.serlith.sakurabans.core.configuration.serializer.DurationSerializer;
-import org.spongepowered.configurate.yaml.NodeStyle;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 final class ConfigFiles {
 

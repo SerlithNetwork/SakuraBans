@@ -1,9 +1,6 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.Evidence;
 import net.serlith.sakurabans.api.model.Lengths;
@@ -18,6 +15,10 @@ import net.serlith.sakurabans.api.model.Victim;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 public record SakuraPunishment(
         long id,

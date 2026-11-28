@@ -3,6 +3,23 @@ package net.serlith.sakurabans.core.command.module;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.serlith.sakurabans.api.model.PlayerOperator;
+import net.serlith.sakurabans.core.admin.EditorClient;
+import net.serlith.sakurabans.core.admin.EditorSeal;
+import net.serlith.sakurabans.core.admin.EditorService;
+import net.serlith.sakurabans.core.admin.EditorSocket;
+import net.serlith.sakurabans.core.admin.EditorWatcher;
+import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.permission.Permissions;
+import net.serlith.sakurabans.core.storage.repository.EditorSessionRepository;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -20,22 +37,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.core.admin.EditorClient;
-import net.serlith.sakurabans.core.admin.EditorSeal;
-import net.serlith.sakurabans.core.admin.EditorService;
-import net.serlith.sakurabans.core.admin.EditorSocket;
-import net.serlith.sakurabans.core.admin.EditorWatcher;
-import net.serlith.sakurabans.core.command.CommandTest;
-import net.serlith.sakurabans.core.command.FakeCommandActor;
-import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
-import net.serlith.sakurabans.core.permission.Permissions;
-import net.serlith.sakurabans.core.storage.repository.EditorSessionRepository;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 /**
  * The real {@link net.serlith.sakurabans.core.admin.EditorClient}, seal, service and watcher

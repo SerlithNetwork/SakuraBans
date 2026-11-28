@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.configuration.file;
 
-import java.time.Duration;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import lombok.Getter;
 import net.serlith.sakurabans.core.configuration.settings.StorageType;
 import net.serlith.sakurabans.core.configuration.settings.SyncMode;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Getter
 @ConfigSerializable

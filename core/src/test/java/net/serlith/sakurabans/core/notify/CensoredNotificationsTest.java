@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.notify;
 
-import java.net.InetAddress;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
@@ -12,6 +10,9 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.util.UUID;
 
 class CensoredNotificationsTest extends ServiceTest {
 

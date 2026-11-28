@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.core.message;
 
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.serlith.sakurabans.api.model.Punishment;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.core.configuration.ConfigService;
 
 public final class Formats {
 

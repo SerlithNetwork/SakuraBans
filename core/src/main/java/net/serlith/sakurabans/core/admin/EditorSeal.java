@@ -1,5 +1,8 @@
 package net.serlith.sakurabans.core.admin;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,9 +14,6 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * {@code 0x01 | nonce (12) | AES-256-GCM(key, nonce, aad, gzip(utf8(json)))} (protocol

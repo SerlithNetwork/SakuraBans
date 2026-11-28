@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
+import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
+import org.jooq.impl.UpdatableRecordImpl;
+
 import java.io.Serial;
 import java.time.Instant;
 import java.util.UUID;
-import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
-import org.jooq.impl.UpdatableRecordImpl;
 
 public final class SbPlayerNamesRecord extends UpdatableRecordImpl<SbPlayerNamesRecord> {
 

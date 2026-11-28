@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.net.InetAddress;
-import java.util.HexFormat;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.CompositeVictim;
@@ -17,6 +14,10 @@ import net.serlith.sakurabans.core.util.Uuids;
 import org.jooq.Condition;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.util.HexFormat;
+import java.util.UUID;
 
 record StoredVictim(VictimKind kind, UUID uuid, byte @Nullable [] address, short prefixLength,
         byte[] addressHash) {

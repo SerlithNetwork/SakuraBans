@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.util.List;
-import java.util.Set;
 import net.serlith.sakurabans.api.event.PlayerDenyEvent;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
@@ -16,6 +14,9 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * On a proxy, GeoIP is checked at login to the proxy, also for a banned player that

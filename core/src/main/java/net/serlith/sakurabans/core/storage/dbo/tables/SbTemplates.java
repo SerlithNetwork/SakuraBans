@@ -1,9 +1,5 @@
 package net.serlith.sakurabans.core.storage.dbo.tables;
 
-import java.io.Serial;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.storage.dbo.DurationMode;
@@ -20,6 +16,11 @@ import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 
 public final class SbTemplates extends SbTable<SbTemplatesRecord> {
 

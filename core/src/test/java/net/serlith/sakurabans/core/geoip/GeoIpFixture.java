@@ -1,14 +1,15 @@
 package net.serlith.sakurabans.core.geoip;
 
+import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.TestConfig;
+import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.InstantSource;
 import java.util.List;
 import java.util.stream.Stream;
-import net.serlith.sakurabans.core.RecordingLogger;
-import net.serlith.sakurabans.core.TestConfig;
-import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
-import net.serlith.sakurabans.core.configuration.ConfigService;
 
 /** A GeoIP service on a test configuration, its log and its executors. */
 final class GeoIpFixture implements AutoCloseable {

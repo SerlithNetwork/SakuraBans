@@ -1,12 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
-import java.nio.ByteBuffer;
-import java.time.Instant;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.regex.Pattern;
 import net.serlith.sakurabans.api.model.AddressVictim;
 import net.serlith.sakurabans.api.model.CompositeVictim;
 import net.serlith.sakurabans.api.model.ConsoleOperator;
@@ -24,6 +17,14 @@ import net.serlith.sakurabans.core.util.InetAddresses;
 import net.serlith.sakurabans.core.util.Strings;
 import net.serlith.sakurabans.core.util.Uuids;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.nio.ByteBuffer;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 public final class ImportValues {
 

@@ -1,10 +1,5 @@
 package net.serlith.sakurabans.core.importer;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
@@ -15,6 +10,12 @@ import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
 import org.assertj.core.api.Assertions;
 import org.jooq.Record3;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 class BanManagerSourceTest extends ImportTest {
 

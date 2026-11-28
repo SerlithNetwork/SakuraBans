@@ -1,13 +1,14 @@
 package net.serlith.sakurabans.velocity;
 
 import com.velocitypowered.api.proxy.Player;
+import net.kyori.adventure.text.Component;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.kyori.adventure.text.Component;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 /** Whatever the packetevents bridge throws, the core gets {@code false} and uses chat. */
 class GuardedNoticesTest {

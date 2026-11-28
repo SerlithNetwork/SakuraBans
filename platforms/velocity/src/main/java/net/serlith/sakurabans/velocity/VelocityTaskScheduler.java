@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.velocity;
 
 import com.velocitypowered.api.proxy.ProxyServer;
-import java.util.UUID;
 import net.serlith.sakurabans.core.platform.TaskScheduler;
+
+import java.util.UUID;
 
 final class VelocityTaskScheduler implements TaskScheduler {
 

@@ -1,13 +1,5 @@
 package net.serlith.sakurabans.core.message;
 
-import java.net.InetAddress;
-import java.time.Instant;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.function.Function;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.Actor;
@@ -30,6 +22,15 @@ import net.serlith.sakurabans.api.model.Victim;
 import net.serlith.sakurabans.core.model.PlayerCounts;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jspecify.annotations.Nullable;
+
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 
 public final class Placeholders {
 

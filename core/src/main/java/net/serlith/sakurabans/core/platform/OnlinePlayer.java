@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core.platform;
 
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
+
 import java.net.InetAddress;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.kyori.adventure.audience.Audience;
-import net.kyori.adventure.text.Component;
 
 public interface OnlinePlayer extends Audience {
 

@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.paper;
 
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
 
 /** The generated library list Paper resolves at load. */
 class PaperLibrariesTest {

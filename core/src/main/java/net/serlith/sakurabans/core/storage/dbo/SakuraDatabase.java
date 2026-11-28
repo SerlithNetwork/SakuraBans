@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.storage.dbo;
 
-import java.io.Serial;
-import java.util.List;
 import org.jooq.Catalog;
 import org.jooq.Table;
 import org.jooq.impl.SchemaImpl;
+
+import java.io.Serial;
+import java.util.List;
 
 public final class SakuraDatabase extends SchemaImpl {
 

@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.api.punish;
 
-import java.util.List;
-import java.util.Objects;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.api.validation.FieldError.Code;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.api.validation.Validator;
+
+import java.util.List;
+import java.util.Objects;
 
 /**
  * A request to change one aspect of a punishment, for

@@ -1,8 +1,6 @@
 package net.serlith.sakurabans.core.placeholder;
 
 import io.github.miniplaceholders.api.MiniPlaceholders;
-import java.time.Duration;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.pointer.Pointers;
@@ -20,6 +18,9 @@ import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.UUID;
 
 /** The placeholder values and the MiniPlaceholders bridge, against the real API jar. */
 class PlaceholderValuesTest extends ServiceTest {

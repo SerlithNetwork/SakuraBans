@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.data;
 
+import net.serlith.sakurabans.api.model.Actor;
+
 import java.time.Instant;
 import java.util.Optional;
-import net.serlith.sakurabans.api.model.Actor;
 
 /**
  * One audit log entry in a {@link PlayerDataExport}. Implemented by SakuraBans; don't implement

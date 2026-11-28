@@ -1,8 +1,5 @@
 package net.serlith.sakurabans.core.command.parser;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Optional;
 import net.serlith.sakurabans.core.command.CommandActor;
 import net.serlith.sakurabans.core.command.SakuraCaptions;
 import net.serlith.sakurabans.core.util.Durations;
@@ -14,6 +11,10 @@ import org.incendo.cloud.parser.ArgumentParseResult;
 import org.incendo.cloud.parser.ArgumentParser;
 import org.incendo.cloud.parser.ParserDescriptor;
 import org.incendo.cloud.suggestion.BlockingSuggestionProvider;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 
 public final class DurationParser implements ArgumentParser<CommandActor, Duration>,
         BlockingSuggestionProvider.Strings<CommandActor> {

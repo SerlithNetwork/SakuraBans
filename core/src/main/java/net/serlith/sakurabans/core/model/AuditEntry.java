@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.time.Instant;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Lengths;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
 
 public record AuditEntry(long id, Instant at, Actor actor, AuditAction action,
         SubjectType subjectType, String subjectId, @Nullable String oldValue,

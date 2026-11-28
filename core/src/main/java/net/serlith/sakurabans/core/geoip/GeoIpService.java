@@ -1,5 +1,12 @@
 package net.serlith.sakurabans.core.geoip;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.configuration.settings.Settings;
+import net.serlith.sakurabans.core.util.InetAddresses;
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -16,12 +23,6 @@ import java.util.Optional;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
-import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.configuration.settings.Settings;
-import net.serlith.sakurabans.core.util.InetAddresses;
-import org.jspecify.annotations.Nullable;
 
 public final class GeoIpService implements CountryLookup {
 

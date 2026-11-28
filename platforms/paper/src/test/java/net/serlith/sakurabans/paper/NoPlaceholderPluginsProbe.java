@@ -1,7 +1,8 @@
 package net.serlith.sakurabans.paper;
 
-import java.lang.reflect.Proxy;
 import org.bukkit.plugin.PluginManager;
+
+import java.lang.reflect.Proxy;
 
 /** Starts the placeholder bridges as SakuraBansPaper does on a server with neither plugin. */
 public final class NoPlaceholderPluginsProbe implements Runnable {

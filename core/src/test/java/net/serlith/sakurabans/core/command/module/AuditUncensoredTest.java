@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.command.module;
 
-import java.util.UUID;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.model.AuditAction;
@@ -9,6 +8,8 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 /** With display.censor-ip-addresses off (the default), nobody's audit view is masked. */
 class AuditUncensoredTest extends CommandTest {

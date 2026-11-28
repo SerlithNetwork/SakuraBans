@@ -1,9 +1,10 @@
 package net.serlith.sakurabans.api.template;
 
+import net.serlith.sakurabans.api.model.Scope;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.serlith.sakurabans.api.model.Scope;
 
 /**
  * A template, as currently stored. Templates live in the database and are shared by every

@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.api.validation;
 
+import net.serlith.sakurabans.api.validation.FieldError.Code;
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import net.serlith.sakurabans.api.validation.FieldError.Code;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Collects {@link FieldError}s. The API's builders use it for their {@code validate()} methods,

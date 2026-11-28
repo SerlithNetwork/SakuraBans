@@ -4,6 +4,20 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.serlith.sakurabans.api.model.Actor;
+import net.serlith.sakurabans.api.model.ConsoleOperator;
+import net.serlith.sakurabans.api.model.Operator;
+import net.serlith.sakurabans.api.model.PlayerOperator;
+import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.configuration.settings.Settings;
+import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.permission.Permissions;
+import net.serlith.sakurabans.core.platform.OnlinePlayer;
+import net.serlith.sakurabans.core.platform.Platform;
+import org.jspecify.annotations.Nullable;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -19,19 +33,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.Operator;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
-import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.configuration.settings.Settings;
-import net.serlith.sakurabans.core.message.MessageKey;
-import net.serlith.sakurabans.core.permission.Permissions;
-import net.serlith.sakurabans.core.platform.OnlinePlayer;
-import net.serlith.sakurabans.core.platform.Platform;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Live apply (protocol section 9): the creating instance holds the session's socket and applies

@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core;
 
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 
 public final class RecordingLogger {
 

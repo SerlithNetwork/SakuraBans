@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbInstances;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 public final class InstanceRepository {
 

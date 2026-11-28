@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.model;
 
-import java.time.Duration;
-import java.time.Instant;
 import net.serlith.sakurabans.api.model.CompositeVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import org.jspecify.annotations.Nullable;
+
+import java.time.Duration;
+import java.time.Instant;
 
 public final class IpBanDecay {
 

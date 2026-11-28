@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core;
 
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.core.enforce.SakuraMessageFormatter;
 import net.serlith.sakurabans.core.message.Formats;
 import net.serlith.sakurabans.core.player.SakuraIntegrationRegistry;
@@ -9,6 +7,9 @@ import net.serlith.sakurabans.core.player.SakuraPlayerService;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 class SakuraApiTest extends ServiceTest {
 

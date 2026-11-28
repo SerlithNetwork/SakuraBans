@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import java.util.List;
 import net.serlith.sakurabans.api.validation.FieldError;
+
+import java.util.List;
 
 public sealed interface AdminResult<T> {
 

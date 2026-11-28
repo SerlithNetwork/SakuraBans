@@ -1,16 +1,17 @@
 package net.serlith.sakurabans.core.configuration;
 
+import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.configuration.settings.Settings;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import net.serlith.sakurabans.core.RecordingLogger;
-import net.serlith.sakurabans.core.configuration.settings.Settings;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /** The {@code geoip} section, its checks and its environment variables. */
 class GeoIpSettingsTest {

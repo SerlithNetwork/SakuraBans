@@ -1,10 +1,11 @@
 package net.serlith.sakurabans.core.importer;
 
 import com.google.common.base.Preconditions;
-import java.util.List;
-import java.util.Map;
 import net.serlith.sakurabans.api.validation.FieldError;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
 
 public record ImportReport(boolean dryRun, long imported, long skipped, List<Failure> failures,
         long failed, long players, long superseded, long truncated, Map<String, Long> tables) {

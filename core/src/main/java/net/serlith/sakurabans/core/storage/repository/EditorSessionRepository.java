@@ -1,15 +1,16 @@
 package net.serlith.sakurabans.core.storage.repository;
 
-import java.time.Instant;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.concurrent.CompletableFuture;
 import net.serlith.sakurabans.api.model.Operator;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.records.SbEditorSessionsRecord;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbEditorSessions;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
 
 public final class EditorSessionRepository {
 

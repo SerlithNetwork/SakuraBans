@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.enforce;
 
-import java.util.List;
 import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
@@ -11,6 +10,8 @@ import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 /** Wildcards in the mute blacklist, matched from the settings' compiled form. */
 class ChatGateWildcardTest extends ServiceTest {

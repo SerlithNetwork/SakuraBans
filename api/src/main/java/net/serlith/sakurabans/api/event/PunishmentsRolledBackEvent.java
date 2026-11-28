@@ -1,8 +1,9 @@
 package net.serlith.sakurabans.api.event;
 
-import java.util.List;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.punish.RollbackRequest;
+
+import java.util.List;
 
 /**
  * After a staff rollback ended punishments. Fired once for the whole rollback, not per

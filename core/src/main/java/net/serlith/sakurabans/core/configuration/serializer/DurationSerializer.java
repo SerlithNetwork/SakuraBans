@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.configuration.serializer;
 
-import java.lang.reflect.Type;
-import java.time.Duration;
-import java.util.function.Predicate;
 import net.serlith.sakurabans.core.util.Durations;
 import org.spongepowered.configurate.serialize.ScalarSerializer;
 import org.spongepowered.configurate.serialize.SerializationException;
+
+import java.lang.reflect.Type;
+import java.time.Duration;
+import java.util.function.Predicate;
 
 public final class DurationSerializer extends ScalarSerializer<Duration> {
 

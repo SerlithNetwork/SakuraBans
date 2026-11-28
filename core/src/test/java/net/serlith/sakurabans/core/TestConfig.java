@@ -1,12 +1,13 @@
 package net.serlith.sakurabans.core;
 
+import net.serlith.sakurabans.core.configuration.ConfigException;
+import net.serlith.sakurabans.core.configuration.ConfigService;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import net.serlith.sakurabans.core.configuration.ConfigException;
-import net.serlith.sakurabans.core.configuration.ConfigService;
 
 public final class TestConfig {
 

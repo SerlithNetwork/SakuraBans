@@ -16,7 +16,11 @@ final class FidorialTaskScheduler implements TaskScheduler {
 
     @Override
     public void runGlobal(Runnable task) {
-        throw new IllegalStateException("No global scheduler");
+        try {
+            task.run();
+        } catch (final Throwable throwable) {
+            this.ctx.logger().error("Failed to run global task", throwable);
+        }
     }
 
     @Override

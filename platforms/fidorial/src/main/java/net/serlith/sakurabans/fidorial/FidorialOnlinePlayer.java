@@ -14,7 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 @RequiredArgsConstructor
-public class FidorialOnlinePlayer implements OnlinePlayer, ForwardingAudience.Single {
+final class FidorialOnlinePlayer implements OnlinePlayer, ForwardingAudience.Single {
 
     private final Player player;
     private final FidorialTaskScheduler scheduler;

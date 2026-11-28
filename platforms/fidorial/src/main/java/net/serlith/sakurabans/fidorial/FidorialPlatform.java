@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-public class FidorialPlatform implements Platform {
+final class FidorialPlatform implements Platform {
 
     private final PluginContext ctx;
     private final FidorialTaskScheduler scheduler;

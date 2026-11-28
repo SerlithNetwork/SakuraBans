@@ -6,6 +6,9 @@
   "authors": [
     "Biquaternions"
   ],
+  "repositories": [
+    "https://maven-central.storage-download.googleapis.com/maven2"
+  ],
   "permissions": {
     "sakurabans.*": {
       "description": "SakuraBans permissions",

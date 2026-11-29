@@ -4,6 +4,8 @@ import fr.fidorial.entity.player.Player;
 import fr.fidorial.plugin.PluginContext;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.core.platform.*;
 
 import java.util.Collection;
@@ -45,7 +47,7 @@ final class FidorialPlatform implements Platform {
 
     @Override
     public Audience console() {
-        throw new IllegalStateException("No console :("); // TODO: Console audience not exposed
+        return new ConsoleAudience();
     }
 
     @Override
@@ -80,6 +82,17 @@ final class FidorialPlatform implements Platform {
 
     OnlinePlayer online(final Player player) {
         return new FidorialOnlinePlayer(player, this.scheduler);
+    }
+
+    private static class ConsoleAudience implements Audience {
+
+        private static final ComponentLogger LOGGER = ComponentLogger.logger();
+
+        @Override
+        public void sendMessage(Component message) {
+            LOGGER.info(message);
+        }
+
     }
 
 }

@@ -52,7 +52,8 @@ final class FidorialPlatform implements Platform {
 
     @Override
     public void dispatchConsoleCommand(String command) {
-        this.ctx.server().commands().dispatchAsync(this.ctx.server().console().commandSource(), command);
+        this.ctx.server().commands()
+                .dispatchAsync(this.ctx.server().console().commandSource(), command);
     }
 
     @Override

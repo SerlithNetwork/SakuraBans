@@ -40,6 +40,7 @@ public final class SakuraBansFidorial implements Plugin {
     @Override
     public void onDisable() {
         this.core.stop();
+        this.ctx.server().commands().unregisterNamespace(this.ctx.meta());
     }
 
 }

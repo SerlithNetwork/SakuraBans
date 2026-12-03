@@ -37,6 +37,7 @@ final class FidorialPluginRegistrationHandler<C extends CommandActor> implements
                 .createNode(component.name(), command,
                         new CloudBrigadierCommand<>(this.manager, this.manager.brigadierManager()));
         final Set<String> aliases = Set.copyOf(component.alternativeAliases());
+        this.registry.unregister(this.namespace, component.name());
         aliases.forEach(alias -> this.registry.unregister(this.namespace, alias));
         this.registry.register(this.namespace, node, aliases);
         return true;

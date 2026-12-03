@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Set;
 
 @RequiredArgsConstructor
-public final class FidorialPluginRegistrationHandler<C extends CommandActor> implements
+final class FidorialPluginRegistrationHandler<C extends CommandActor> implements
         CommandRegistrationHandler<C> {
 
     private final String namespace;

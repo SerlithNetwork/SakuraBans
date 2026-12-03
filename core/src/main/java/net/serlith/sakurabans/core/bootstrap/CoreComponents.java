@@ -337,7 +337,7 @@ final class CoreComponents {
                 new AuditCommands(registrar, runner, replies, auditLines, pager, targetParser,
                         targets, audit, this.displayIds, this.templates,
                         environment.dataDirectory(), this.executors.worker(), clock),
-                new GdprCommands(registrar, runner, targetParser, targets, this.playerData,
+                new PrivacyCommands(registrar, runner, targetParser, targets, this.playerData,
                         confirmations, environment.dataDirectory(), this.executors.worker(),
                         clock),
                 new AdminCommands(registrar, runner, replies, this.placeholders, this.formats,

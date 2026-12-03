@@ -138,7 +138,7 @@ public abstract class ServiceTest extends DatabaseTest {
     protected static String[] staffPermissions() {
         final List<String> nodes = new ArrayList<>(List.of(Permissions.PUNISH,
                 Permissions.ADMIN_TEMPLATES,
-                Permissions.ADMIN_SETTINGS, Permissions.ADMIN_MESSAGES, Permissions.ADMIN_GDPR,
+                Permissions.ADMIN_SETTINGS, Permissions.ADMIN_MESSAGES, Permissions.ADMIN_PRIVACY,
                 Permissions.ADMIN_STAFFROLLBACK));
         for (final PunishmentType type : PunishmentType.values()) {
             nodes.addAll(List.of(Permissions.punish(type), Permissions.revoke(type),

@@ -42,7 +42,7 @@ public final class Permissions {
     public static final String ADMIN_TEMPLATES = ROOT + "admin.templates";
     public static final String LIMITS_UNLIMITED = ROOT + "limits.unlimited";
     public static final String ADMIN_STAFFROLLBACK = ROOT + "admin.staffrollback";
-    public static final String ADMIN_GDPR = ROOT + "admin.gdpr";
+    public static final String ADMIN_PRIVACY = ROOT + "admin.privacy";
     public static final String ADMIN_SETTINGS = ROOT + "admin.settings";
     public static final String ADMIN_MESSAGES = ROOT + "admin.messages";
     public static final String ADMIN_IMPORT = ROOT + "admin.import";

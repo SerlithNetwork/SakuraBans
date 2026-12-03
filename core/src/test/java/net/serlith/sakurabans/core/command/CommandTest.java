@@ -114,7 +114,7 @@ public abstract class CommandTest extends ServiceTest {
                         new AuditRepository(this.storage),
                         this.displayIds, new ScopeParser(this.scopes),
                         new ConfirmationTracker(this.clock), this.clock),
-                new GdprCommands(registrar, runner, targetParser, targets, this.playerData,
+                new PrivacyCommands(registrar, runner, targetParser, targets, this.playerData,
                         new ConfirmationTracker(this.clock), this.dir, Runnable::run,
                         this.clock),
                 new AdminCommands(registrar, runner, replies, this.placeholders,

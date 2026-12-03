@@ -34,7 +34,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 
-public final class GdprCommands implements CommandModule {
+public final class PrivacyCommands implements CommandModule {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().serializeNulls()
             .disableHtmlEscaping().create();
@@ -51,7 +51,7 @@ public final class GdprCommands implements CommandModule {
     private final Executor worker;
     private final InstantSource clock;
 
-    public GdprCommands(final CommandRegistrar registrar, final CommandRunner runner,
+    public PrivacyCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final TargetParser targetParser, final TargetResolver targets,
             final SakuraPlayerDataService data, final ConfirmationTracker confirmations,
             final Path dataDirectory, final Executor worker, final InstantSource clock) {
@@ -68,14 +68,15 @@ public final class GdprCommands implements CommandModule {
 
     @Override
     public void register(final CommandManager<CommandActor> manager) {
-        this.registrar.builder(manager, SakuraCommands.ROOT, MessageKey.COMMAND_DESCRIPTION_GDPR)
+        this.registrar.builder(manager, SakuraCommands.ROOT, MessageKey.COMMAND_DESCRIPTION_PRIVACY)
                 .ifPresent(root -> {
-                    final var gdpr = root.literal("gdpr").permission(Permissions.ADMIN_GDPR);
-                    manager.command(gdpr.literal("export")
+                    final var privacy = root.literal("privacy")
+                            .permission(Permissions.ADMIN_PRIVACY);
+                    manager.command(privacy.literal("export")
                             .required("target", this.targetParser.descriptor())
                             .futureHandler(context -> this.runner.run(context.sender(),
                                     () -> this.export(context))));
-                    manager.command(gdpr.literal("erase")
+                    manager.command(privacy.literal("erase")
                             .required("target", this.targetParser.descriptor())
                             .flag(CommandFlag.builder("confirm").build())
                             .futureHandler(context -> this.runner.run(context.sender(),
@@ -102,11 +103,11 @@ public final class GdprCommands implements CommandModule {
                 ? CompletableFuture.completedFuture(null)
                 : this.data.export(player.uuid(), actor.asActor()).thenComposeAsync(result -> {
                     if (!(result instanceof PlayerDataResult.Success<PlayerDataExport> ok)) {
-                        this.runner.send(actor, MessageKey.GDPR_FAILURE_FORBIDDEN);
+                        this.runner.send(actor, MessageKey.PRIVACY_FAILURE_FORBIDDEN);
                         return CompletableFuture.completedFuture(null);
                     }
                     final Path file = this.write(ok.value());
-                    this.runner.send(actor, MessageKey.GDPR_EXPORTED,
+                    this.runner.send(actor, MessageKey.PRIVACY_EXPORTED,
                             Placeholder.unparsed("name", name(player)),
                             Placeholder.unparsed("file", "exports/" + file.getFileName()),
                             Placeholder.unparsed("received",
@@ -123,22 +124,22 @@ public final class GdprCommands implements CommandModule {
             if (player == null) {
                 return CompletableFuture.completedFuture(null);
             }
-            final String command = "gdpr erase " + player.uuid();
+            final String command = "privacy erase " + player.uuid();
             if (!context.flags().isPresent("confirm")
                     || !this.confirmations.confirm(actor.name(), command)) {
                 this.confirmations.request(actor.name(), command);
-                this.runner.send(actor, MessageKey.GDPR_ERASE_CONFIRM,
+                this.runner.send(actor, MessageKey.PRIVACY_ERASE_CONFIRM,
                         Placeholder.unparsed("name", name(player)),
                         Placeholder.unparsed("uuid", player.uuid().toString()));
                 return CompletableFuture.completedFuture(null);
             }
             return this.data.erase(player.uuid(), actor.asActor()).thenAccept(result -> {
                 if (!(result instanceof PlayerDataResult.Success<EraseResult> ok)) {
-                    this.runner.send(actor, MessageKey.GDPR_FAILURE_FORBIDDEN);
+                    this.runner.send(actor, MessageKey.PRIVACY_FAILURE_FORBIDDEN);
                     return;
                 }
                 final EraseResult erased = ok.value();
-                this.runner.send(actor, MessageKey.GDPR_ERASED,
+                this.runner.send(actor, MessageKey.PRIVACY_ERASED,
                         Placeholder.unparsed("name", name(player)),
                         Placeholder.unparsed("names", Long.toString(erased.namesRemoved())),
                         Placeholder.unparsed("addresses",
@@ -184,8 +185,8 @@ public final class GdprCommands implements CommandModule {
             object.addProperty("lastServer", address.lastServer().orElse(null));
             return object;
         }));
-        json.add("received", array(export.received(), GdprCommands::punishment));
-        json.add("issued", array(export.issued(), GdprCommands::punishment));
+        json.add("received", array(export.received(), PrivacyCommands::punishment));
+        json.add("issued", array(export.issued(), PrivacyCommands::punishment));
         json.add("allowList", array(export.allowEntries(), entry -> {
             final JsonObject object = new JsonObject();
             object.addProperty("addedAt", entry.addedAt().toString());

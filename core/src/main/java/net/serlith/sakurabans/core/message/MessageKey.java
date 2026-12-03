@@ -647,13 +647,13 @@ public record MessageKey(String key) {
     public static final MessageKey AUDIT_SUBJECT_VICTIM = new MessageKey("audit.subject.victim");
     public static final MessageKey AUDIT_EXPORTED = new MessageKey("audit.exported");
     public static final MessageKey AUDIT_UNKNOWN_ACTION = new MessageKey("audit.unknown_action");
-    public static final MessageKey COMMAND_DESCRIPTION_GDPR =
-            new MessageKey("command.description.gdpr");
-    public static final MessageKey GDPR_EXPORTED = new MessageKey("gdpr.exported");
-    public static final MessageKey GDPR_ERASE_CONFIRM = new MessageKey("gdpr.erase.confirm");
-    public static final MessageKey GDPR_ERASED = new MessageKey("gdpr.erased");
-    public static final MessageKey GDPR_FAILURE_FORBIDDEN =
-            new MessageKey("gdpr.failure.forbidden");
+    public static final MessageKey COMMAND_DESCRIPTION_PRIVACY =
+            new MessageKey("command.description.privacy");
+    public static final MessageKey PRIVACY_EXPORTED = new MessageKey("privacy.exported");
+    public static final MessageKey PRIVACY_ERASE_CONFIRM = new MessageKey("privacy.erase.confirm");
+    public static final MessageKey PRIVACY_ERASED = new MessageKey("privacy.erased");
+    public static final MessageKey PRIVACY_FAILURE_FORBIDDEN =
+            new MessageKey("privacy.failure.forbidden");
 
     public static final MessageKey COMMAND_DESCRIPTION_IMPORT =
             new MessageKey("command.description.import");

@@ -180,7 +180,7 @@ screen:
 # squares with an exclamation mark drawn in a second colour (a space is narrower than a square
 # in Minecraft's font, so the mark can't be left blank), and the text to its right.
 victim:
-  # How a punishment names an address removed by /sb gdpr erase.
+  # How a punishment names an address removed by /sb privacy erase.
   erased_address: erased address
   # A banned player on a server that lets banned players in (enforcement.servers-without-login-check
   # on a proxy, enforcement.login-check: false on a backend): when they join, and when a ban is
@@ -388,7 +388,7 @@ command:
     reset: 'Delete, end or prune punishments in bulk (console only)'
     accept_alts: 'Accept automatic alt bans (alts.auto-ban; console only)'
     addlogin: 'Record a login as if the player had joined'
-    gdpr: 'Export or erase a player''s data'
+    privacy: 'Export or erase a player''s data'
     audit: 'Show or export the audit log'
     import: 'Import punishments from another plugin or database'
   invalid: '<prefix><danger>That doesn''t work: <details></danger>'
@@ -735,7 +735,7 @@ editor:
     replayed: '<prefix><highlight>These changes were already applied; save again in the editor to send new ones.</highlight>'
     summary: '<prefix><main>Applied <applied>, unchanged <unchanged>, conflicts <conflicts>.</main>'
     conflict_hint: '<prefix><highlight>Open a new session with /sb editor to see what changed meanwhile.</highlight>'
-gdpr:
+privacy:
   exported: '<prefix><main>Exported the data of <accent><name></accent> to <file>: <received> punishments received, <issued> issued.</main>'
   erase:
     confirm: '<prefix><highlight>This erases the names and addresses SakuraBans knows of <name> (<uuid>). Punishments stay in force; banned addresses are kept only as hashes. It can''t be undone. Run it again with --confirm within 30 seconds.</highlight>'

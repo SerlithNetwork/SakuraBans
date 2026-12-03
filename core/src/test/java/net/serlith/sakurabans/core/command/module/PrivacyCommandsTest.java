@@ -11,13 +11,13 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** /sb gdpr. */
-class GdprCommandsTest extends CommandTest {
+/** /sb privacy. */
+class PrivacyCommandsTest extends CommandTest {
 
     @Test
     void exportsAreWrittenAndErasesConfirmed() throws Exception {
         this.known(STEVE, "Steve");
-        this.run(this.console, "sb gdpr export Steve");
+        this.run(this.console, "sb privacy export Steve");
         Assertions.assertThat(this.console.last()).contains("Exported the data of Steve");
         final List<Path> files;
         try (Stream<Path> listing = Files.list(this.dir.resolve("exports"))) {
@@ -33,10 +33,10 @@ class GdprCommandsTest extends CommandTest {
             Assertions.assertThat(json.getAsJsonArray("received")).isEmpty();
         });
 
-        this.run(this.console, "sb gdpr erase Steve");
+        this.run(this.console, "sb privacy erase Steve");
         Assertions.assertThat(this.console.last()).contains("--confirm");
         Assertions.assertThat(this.players.profile(STEVE).join()).isPresent();
-        this.run(this.console, "sb gdpr erase Steve --confirm");
+        this.run(this.console, "sb privacy erase Steve --confirm");
         Assertions.assertThat(this.console.last()).contains("Erased", "1 names");
         Assertions.assertThat(this.players.profile(STEVE).join()).isEmpty();
     }

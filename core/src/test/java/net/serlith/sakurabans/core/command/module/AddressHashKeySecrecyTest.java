@@ -25,7 +25,7 @@ class AddressHashKeySecrecyTest extends EditorTest {
         this.run(this.console, "ban 203.0.113.7 -r spam");
         Assertions.assertThat(this.count(SakuraTables.ACTIVE_PUNISHMENTS)).isOne();
 
-        this.run(this.console, "sb gdpr export Steve");
+        this.run(this.console, "sb privacy export Steve");
         final List<Path> exports;
         try (Stream<Path> listing = Files.list(this.dir.resolve("exports"))) {
             exports = listing.toList();

@@ -1,7 +1,7 @@
 package net.serlith.sakurabans.fidorial;
 
 import fr.fidorial.command.CommandSource;
-import fr.fidorial.entity.Entity;
+import fr.fidorial.command.ConsoleCommandSender;
 import fr.fidorial.entity.player.Player;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +39,7 @@ final class FidorialCommandActor implements CommandActor {
 
     @Override
     public boolean console() {
-        return !(this.source.sender() instanceof Entity);
+        return this.source.sender() instanceof ConsoleCommandSender;
     }
 
     @Override

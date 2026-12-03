@@ -26,7 +26,7 @@ maxmind-db = "4.2.0"
 
 paper = "26.3.build.+"
 velocity = "4.3.1"
-fidorial = "26.4-pre-1-build.+"
+fidorial = "26.4-pre-3-build.+"
 # Velocity only, compile-only: dialogs where the proxy has the packetevents plugin.
 packetevents = "2.14.0"
 # Soft dependencies, compile-only, never shaded: placeholders where the plugin is installed.

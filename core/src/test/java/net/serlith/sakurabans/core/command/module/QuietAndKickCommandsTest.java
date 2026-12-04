@@ -218,7 +218,7 @@ class QuietAndKickCommandsTest extends CommandTest {
 
     @Test
     void anUnrecordedKickRefusesWhatItCouldNotKeep() {
-        this.run(this.console, "kick Steve --no-record --server lobby2 -r x");
+        this.run(this.console, "kick Steve --no-record --server lobby -r x");
         Assertions.assertThat(this.console.last()).contains("can't take a scope");
         this.run(this.console, "kick 203.0.113.9 --no-record -r x");
         Assertions.assertThat(this.console.last()).contains("needs a player name or UUID");
@@ -227,6 +227,7 @@ class QuietAndKickCommandsTest extends CommandTest {
 
     @Test
     void theApiAlwaysRecordsKicksWhateverTheirReason() {
+        this.platform.join(STEVE, "Steve", this.home);
         final PunishResult result = this.service.punish(DraftPunishment.builder(
                 PunishmentType.KICK, PlayerVictim.of(STEVE), MODERATOR).reason("afk").build(),
                 PunishOptions.defaults()).join();

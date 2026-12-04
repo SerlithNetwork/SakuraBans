@@ -19,6 +19,7 @@ import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.permission.PermissionService;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.NameCache;
+import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.punish.ActiveRangeCache;
 import net.serlith.sakurabans.core.punish.Applicabilities;
 import net.serlith.sakurabans.core.punish.MuteCache;
@@ -34,9 +35,11 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 public final class LoginGate {
 
@@ -60,7 +63,11 @@ public final class LoginGate {
     private final CountryLookup countries;
     private final SakuraAllowListService allowList;
     private final PermissionService permissions;
+    private final OnlinePresence presence;
     private final ComponentLogger logger;
+    // The bans the login check found and still let the player in with (login-check: false, a
+    // listed server, a cancelled deny event): the join's second look leaves those alone.
+    private final Map<UUID, Set<Long>> admittedBans = new ConcurrentHashMap<>();
 
     public LoginGate(final Lifecycle lifecycle, final ConfigService config,
             final SakuraScopeService scopes, final PunishmentRepository punishments,
@@ -71,7 +78,8 @@ public final class LoginGate {
             final LockdownService lockdowns,
             final AltAutoBans autoBans, final PunishmentCounts counts,
             final CountryLookup countries, final SakuraAllowListService allowList,
-            final PermissionService permissions, final ComponentLogger logger) {
+            final PermissionService permissions, final OnlinePresence presence,
+            final ComponentLogger logger) {
         this.lifecycle = lifecycle;
         this.config = config;
         this.scopes = scopes;
@@ -92,6 +100,7 @@ public final class LoginGate {
         this.countries = countries;
         this.allowList = allowList;
         this.permissions = permissions;
+        this.presence = presence;
         this.logger = logger;
     }
 
@@ -104,6 +113,7 @@ public final class LoginGate {
         final AtomicReference<CompletableFuture<?>> recorded =
                 new AtomicReference<>(CompletableFuture.completedFuture(null));
         this.names.put(attempt.uuid(), attempt.name());
+        this.admittedBans.remove(attempt.uuid());
         Futures.logged(this.mutes.load(attempt.uuid(), attempt.address()), this.logger,
                 "load the mutes of " + attempt.name());
         Futures.logged(this.counts.load(attempt.uuid()), this.logger,
@@ -117,19 +127,24 @@ public final class LoginGate {
                     // A proxy records the address when the player reaches a server.
                     recorded.set(this.record(attempt, settings, !this.scopes.proxy()));
                     return this.bans(attempt, settings, this.scopes.localScopes())
-                            .thenApply(bans -> this.admitted(bans, settings)
-                                    .orElseGet(() -> {
-                                        final LoginDecision decision = this.decide(attempt,
-                                                bans, Denial.LOGIN_BANNED, null, true);
-                                        if (decision instanceof LoginDecision.Denied) {
-                                            this.autoBans.joined(attempt, bans);
-                                        }
-                                        return decision;
-                                    }))
+                            .thenApply(bans -> {
+                                final LoginDecision decision = this.admitted(bans, settings)
+                                        .orElseGet(() -> this.decide(attempt, bans,
+                                                Denial.LOGIN_BANNED, null, true));
+                                if (decision instanceof LoginDecision.Denied) {
+                                    this.autoBans.joined(attempt, bans);
+                                } else if (!bans.isEmpty()) {
+                                    this.admittedBans.put(attempt.uuid(), bans.stream()
+                                            .map(Punishment::id)
+                                            .collect(Collectors.toUnmodifiableSet()));
+                                }
+                                return decision;
+                            })
                             .thenCompose(decision -> this.geoip(attempt, decision));
                 }))
                 .whenComplete((decision, ignored) -> {
                     if (decision instanceof LoginDecision.Denied) {
+                        this.admittedBans.remove(attempt.uuid());
                         this.mutes.invalidate(attempt.uuid());
                         this.counts.forget(attempt.uuid());
                     } else if (decision != null) {
@@ -352,13 +367,38 @@ public final class LoginGate {
         return bans.stream().filter(ban -> scopes.contains(ban.scope())).toList();
     }
 
+    /**
+     * The player is listed as online now. A ban issued between their login check and this
+     * moment found nobody to disconnect, so the bans are looked up once more (off the calling
+     * thread) and enforced as for an online player.
+     */
     public void joined(final UUID uuid) {
-        if (this.lifecycle.running()) {
-            this.enforcer.joined(uuid);
+        this.presence.joined(uuid);
+        if (!this.lifecycle.running()) {
+            return;
         }
+        this.enforcer.joined(uuid);
+        final Settings settings = this.config.settings();
+        final Settings.Enforcement enforcement = settings.enforcement();
+        final Set<Long> admitted = this.admittedBans.remove(uuid);
+        // A proxy that checks server connections looked again when the player, listed by
+        // then, connected to this first server.
+        if (this.scopes.proxy() && (enforcement.enforceServerSwitch()
+                || !enforcement.serversWithoutLoginCheck().isEmpty())) {
+            return;
+        }
+        // Only what the login check did not see: what it saw and let through stays decided.
+        this.enforcer.joinedBanned(uuid, player -> this.bans(new LoginAttempt(player.uuid(),
+                player.name(), player.address(), player.currentServer().orElse(null)), settings,
+                this.scopes.localScopes())
+                .thenApply(bans -> admitted == null ? bans : bans.stream()
+                        .filter(ban -> !admitted.contains(ban.id()))
+                        .toList()));
     }
 
     public void quit(final UUID uuid) {
+        this.presence.quit(uuid);
+        this.admittedBans.remove(uuid);
         this.mutes.invalidate(uuid);
         this.counts.forget(uuid);
     }
@@ -404,7 +444,7 @@ public final class LoginGate {
         final Punishment ban = bans.getFirst();
         final SakuraPlayerDenyEvent event = this.events.post(new SakuraPlayerDenyEvent(
                 attempt.uuid(), attempt.name(), attempt.address(), denial, ban,
-                this.messages.banScreen(ban, this.messages.defaultLocale())));
+                this.messages.banScreen(ban, attempt.uuid(), this.messages.defaultLocale())));
         if (event.cancelled()) {
             return new LoginDecision.Allowed();
         }

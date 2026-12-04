@@ -38,6 +38,7 @@ class CheckAndAltCommandsTest extends CommandTest {
 
     @Test
     void checkByIdShowsAnyPunishment() {
+        this.platform.join(STEVE, "Steve2", this.home);
         this.run(this.console, "kick Steve2 -r bye");
         final Punishment kick = this.service.query(PunishmentQuery.builder().build()).join()
                 .items().getFirst();
@@ -53,7 +54,7 @@ class CheckAndAltCommandsTest extends CommandTest {
         this.run(this.console, "alts Alex");
 
         Assertions.assertThat(this.console.texts().getFirst())
-                .contains("Alex has 1 known alts (normal)");
+                .contains("Alex has 1 known alts (normal, page 1/1)");
         Assertions.assertThat(this.console.texts().get(1)).contains("Steve2");
     }
 

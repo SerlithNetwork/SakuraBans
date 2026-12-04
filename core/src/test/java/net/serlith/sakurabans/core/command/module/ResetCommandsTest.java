@@ -39,6 +39,8 @@ class ResetCommandsTest extends CommandTest {
         this.run(this.console, "mute Steve -r b");
         this.run(this.console, "warn Steve -r c");
         this.run(this.console, "warn Steve -r d");
+        // A kick needs them online.
+        this.platform.join(STEVE, "Steve", this.home);
         this.run(this.console, "kick Steve -r e");
         this.run(this.console, "ban Alex -r f");
         this.run(this.console, "unban Alex");
@@ -148,6 +150,7 @@ class ResetCommandsTest extends CommandTest {
 
     @Test
     void scopesLimitIt() {
+        this.network("lobby2");
         this.run(this.console, "ban Alex --server lobby2 -r g");
 
         this.reset("--mode delete --scope server:lobby2");

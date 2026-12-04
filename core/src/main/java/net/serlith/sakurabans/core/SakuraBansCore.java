@@ -21,6 +21,7 @@ import net.serlith.sakurabans.core.placeholder.PlaceholderBridges;
 import net.serlith.sakurabans.core.placeholder.PlaceholderValues;
 import net.serlith.sakurabans.core.platform.LatePlatform;
 import net.serlith.sakurabans.core.platform.Platform;
+import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.punish.*;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import net.serlith.sakurabans.core.storage.DatabaseClock;
@@ -33,10 +34,16 @@ import net.serlith.sakurabans.core.util.Futures;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
 
 import java.time.Duration;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public final class SakuraBansCore {
 
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(10);
+    private static final Duration PRESENCE_TIMEOUT = Duration.ofSeconds(5);
+    public static final String NOT_RUNNING =
+            "SakuraBans is not running on this server; fix the problem and restart.";
 
     private final ComponentLogger logger;
     private final Lifecycle lifecycle;
@@ -58,7 +65,8 @@ public final class SakuraBansCore {
             DisplayIdCodec displayIds, LockdownService lockdowns, WebhookService webhooks,
             SakuraSettingsService settings, SakuraMessageTemplateService messageTemplates,
             EditorClient editorClient, EditorWatcher editorWatcher, InstanceRegistry registry,
-            SakuraApi api, AltAutoBans altAutoBans, PunishmentCounts counts,
+            OnlinePresence presence, SakuraApi api, AltAutoBans altAutoBans,
+            PunishmentCounts counts,
             PlaceholderValues placeholders, PlaceholderBridges placeholderBridges,
             GeoIpService geoip, PermissionService permissions) {
     }
@@ -77,6 +85,26 @@ public final class SakuraBansCore {
         this.storage = storage;
         this.databaseClock = databaseClock;
         this.services = services;
+    }
+
+    /**
+     * {@link #start}, but a failure is logged instead of thrown, and false: the platform's
+     * plugin stays loaded without its listeners, and every command answers that the start
+     * failed. A plugin that throws while it is enabled is unloaded with its commands still
+     * registered, which crashes Paper at the first use of one.
+     */
+    public boolean startOrReport(final Platform platform) {
+        try {
+            this.start(platform);
+            return true;
+        } catch (final RuntimeException | LinkageError e) {
+            this.logger.error("SakuraBans could not start", e);
+            final String message = e.getMessage();
+            this.logger.error("SakuraBans failed to start: {}",
+                    message == null ? e.getClass().getSimpleName() : message);
+            this.logger.error(NOT_RUNNING);
+            return false;
+        }
     }
 
     public void start(final Platform platform) {
@@ -107,9 +135,12 @@ public final class SakuraBansCore {
             this.services.geoip().start();
             this.services.editorWatcher().start();
             this.services.registry().start().join();
+            // After the registry: the rows carry its id. Logs its own failure.
+            this.services.presence().start().join();
             SakuraBans.register(this.services.api());
             this.services.scopes().checkServerName();
         } catch (final RuntimeException | Error e) {
+            this.lifecycle.failStart();
             this.stop();
             throw e;
         }
@@ -161,6 +192,7 @@ public final class SakuraBansCore {
         this.services.webhooks().stop();
         this.services.editorWatcher().stop();
         this.services.registry().stop();
+        this.forgetOnlinePlayers();
         this.services.editorClient().stop();
         this.services.warningActions().stop();
         if (!this.executors.shutdown(SHUTDOWN_TIMEOUT)) {
@@ -171,6 +203,21 @@ public final class SakuraBansCore {
         this.storage.stop();
         this.lifecycle.advance(LifecycleState.STOPPING, LifecycleState.STOPPED);
         this.logger.info("SakuraBans {} disabled", BuildConstants.VERSION);
+    }
+
+    // Waited for: the worker takes no new task once it shuts down, and the next start of
+    // this server may be far away.
+    private void forgetOnlinePlayers() {
+        try {
+            this.services.presence().stop().get(PRESENCE_TIMEOUT.toMillis(),
+                    TimeUnit.MILLISECONDS);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (final ExecutionException | TimeoutException e) {
+            this.logger.warn("Couldn't remove this server's players from the list of online"
+                    + " players; the other servers ignore them once it has been down for {}"
+                    + " min: {}", InstanceRegistry.ALIVE.toMinutes(), e.toString());
+        }
     }
 
     public LifecycleState state() {

@@ -16,6 +16,7 @@ public final class Formats {
     private static final long HOUR = 60 * MINUTE;
     private static final long DAY = 24 * HOUR;
     private static final long YEAR = 365 * DAY;
+    private static final int APPROXIMATE_UNITS = 2;
 
     private record Unit(long seconds, MessageKey one, MessageKey many) {
     }
@@ -39,8 +40,25 @@ public final class Formats {
         return this.units(duration, locale, UNITS.size());
     }
 
+    /**
+     * The two largest units, rounded up to the smaller of them: what is left of a 1-year ban a
+     * few seconds in is "1 year", not "364 days and 23 hours".
+     */
     public String approximate(final Duration duration, final Locale locale) {
-        return this.units(duration, locale, 2);
+        final long seconds = Math.max(0, duration.toSeconds());
+        int first = UNITS.size() - 1;
+        for (int i = 0; i < UNITS.size(); i++) {
+            if (seconds >= UNITS.get(i).seconds()) {
+                first = i;
+                break;
+            }
+        }
+        final long smallest =
+                UNITS.get(Math.min(first + APPROXIMATE_UNITS - 1, UNITS.size() - 1)).seconds();
+        final long rounded = seconds % smallest == 0 || seconds > Long.MAX_VALUE - smallest
+                ? seconds
+                : seconds - seconds % smallest + smallest;
+        return this.units(Duration.ofSeconds(rounded), locale, APPROXIMATE_UNITS);
     }
 
     private String units(final Duration duration, final Locale locale, final int precision) {

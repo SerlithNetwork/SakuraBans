@@ -28,6 +28,7 @@ import java.util.*;
 public final class TargetParser implements ArgumentParser<CommandActor, TargetInput> {
 
     private static final int SUGGESTIONS = 30;
+    private static final String DASH = "-";
 
     private final Platform platform;
     private final NameCache names;
@@ -50,6 +51,12 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
     public ArgumentParseResult<TargetInput> parse(final CommandContext<CommandActor> context,
             final CommandInput input) {
         final String raw = input.peekString();
+        // Cloud gives a token that starts with '-' to this parser when it stands where the
+        // target does, and to the flags after it: a name like that is only taken in quotes,
+        // so the same text never means a player in one place and a flag in another.
+        if (raw.startsWith(DASH)) {
+            return ArgumentParseResult.failure(new DashException(context, raw));
+        }
         final Optional<String> token = QuotedTokens.unquote(raw);
         if (token.isEmpty()) {
             return QuotedTokens.failure(context, raw);
@@ -119,8 +126,18 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
             }
         }
         suggestions.addAll(this.names.suggestions(prefix, SUGGESTIONS));
-        return QuotedTokens.suggestions(suggestions.stream().limit(SUGGESTIONS).toList(),
-                input);
+        final List<String> shown = new ArrayList<>(QuotedTokens.suggestions(
+                suggestions.stream().limit(SUGGESTIONS).toList(), input));
+        shown.replaceAll(name -> name.startsWith(DASH) ? QuotedTokens.quote(name) : name);
+        return shown;
+    }
+
+    public static final class DashException extends ParserException {
+
+        DashException(final CommandContext<?> context, final String input) {
+            super(TargetParser.class, context, SakuraCaptions.TARGET_DASH,
+                    CaptionVariable.of("input", input));
+        }
     }
 
     public static final class TargetException extends ParserException {

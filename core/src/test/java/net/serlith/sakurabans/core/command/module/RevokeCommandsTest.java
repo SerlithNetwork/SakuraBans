@@ -25,6 +25,7 @@ class RevokeCommandsTest extends CommandTest {
 
     @Test
     void unbanEndsPlayerAndAddressBansOfTheAccount() {
+        this.network("survival");
         this.run(this.console, "ban Steve -r one");
         this.run(this.console, "ipban Steve --server survival -r two");
 

@@ -66,4 +66,16 @@ class ScopedSettingsCommandsTest extends CommandTest {
         Assertions.assertThat(this.lines("sb settings publish reasons.default"))
                 .containsExactly("The files of lobby give the same values as the global layer.");
     }
+
+    @Test
+    void publishWithoutKeysPublishesEveryDifferenceOnConfirm() {
+        Assertions.assertThat(this.lines("sb settings publish")).contains(
+                " - reasons.default: No reason specified → From the file",
+                "Run it again with --confirm within 30 seconds to publish these.");
+
+        Assertions.assertThat(this.lines("sb settings publish --confirm"))
+                .last().asString().startsWith("Published ").endsWith(" as global overrides.");
+        Assertions.assertThat(this.settingsService.overrides(GlobalScope.INSTANCE))
+                .containsKey("reasons.default");
+    }
 }

@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.storage;
 import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.storage.dbo.*;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
 import net.serlith.sakurabans.core.util.InetAddresses;
@@ -13,14 +14,22 @@ import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** The storage service already prepared the schema once when each test starts. */
 class SchemaManagerTest extends DatabaseTest {
@@ -51,6 +60,54 @@ class SchemaManagerTest extends DatabaseTest {
         Assertions.assertThat(this.count(SakuraTables.META)).isEqualTo(3);
         Assertions.assertThat(this.log.entries("info").stream().map(RecordingLogger.Entry::format)
                 .filter(line -> line.startsWith("Created the database schema"))).hasSize(1);
+    }
+
+    @Test
+    void serversStartingTogetherOnAnEmptyDatabaseAllSucceed() throws Exception {
+        // The lock is the database server's; H2 is one server's file.
+        Assumptions.assumeFalse(this.onH2());
+        final String storageYaml = this.database().freshStorageYaml().orElseThrow();
+        final int servers = 6;
+        final List<StorageService> starting = new ArrayList<>();
+        for (int i = 0; i < servers; i++) {
+            final Path files = this.dir.resolve("server" + i);
+            Files.createDirectories(files);
+            Files.writeString(files.resolve("storage.yml"), storageYaml);
+            starting.add(new StorageService(files, TestConfig.load(files, "", this.log),
+                    new SchemaManager(this.log.logger(), ReleaseChannel.current()),
+                    new AddressHasher(), this.executors, this.log.logger()));
+        }
+        final CountDownLatch together = new CountDownLatch(1);
+        final List<CompletableFuture<Void>> started = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(servers)) {
+            for (final StorageService server : starting) {
+                started.add(CompletableFuture.runAsync(() -> {
+                    try {
+                        together.await();
+                    } catch (final InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    server.start();
+                }, threads));
+            }
+            together.countDown();
+            try {
+                for (final CompletableFuture<Void> start : started) {
+                    Assertions.assertThatCode(start::join).doesNotThrowAnyException();
+                }
+                final StorageService any = starting.getFirst();
+                Assertions.assertThat(any.read(this.manager::version).join())
+                        .contains(SakuraTables.SCHEMA_VERSION);
+                Assertions.assertThat(any.read(dsl -> dsl.fetchCount(SakuraTables.SCOPES)).join())
+                        .isOne();
+                Assertions.assertThat(any.read(dsl -> dsl.fetchCount(SakuraTables.META)).join())
+                        .isEqualTo(3);
+            } finally {
+                CompletableFuture.allOf(started.toArray(CompletableFuture[]::new))
+                        .exceptionally(failure -> null).join();
+                starting.forEach(StorageService::stop);
+            }
+        }
     }
 
     @Test

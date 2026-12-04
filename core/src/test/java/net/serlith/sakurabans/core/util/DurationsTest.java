@@ -47,6 +47,25 @@ class DurationsTest {
         assertThat(Durations.parse(text)).isEmpty();
     }
 
+    @Test
+    void nothingLongerThanThousandYears() {
+        assertThat(Durations.parse("1000y")).contains(Durations.MAX);
+        assertThat(Durations.parse("365000d")).contains(Durations.MAX);
+        assertThat(Durations.parse("1000y1s")).isEmpty();
+        assertThat(Durations.parse("1001y")).isEmpty();
+        assertThat(Durations.parse("100000000d")).isEmpty();
+        assertThat(Durations.parse("106751991166d")).isEmpty();
+    }
+
+    @Test
+    void tellsTooLongFromInvalid() {
+        assertThat(Durations.exceedsMaximum("1001y")).isTrue();
+        assertThat(Durations.exceedsMaximum("106751991166d")).isTrue();
+        assertThat(Durations.exceedsMaximum("1000y")).isFalse();
+        assertThat(Durations.exceedsMaximum("soon")).isFalse();
+        assertThat(Durations.exceedsMaximum("0s")).isFalse();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"perm", "PERMANENT", "forever"})
     void knowsPermanentTokens(final String token) {

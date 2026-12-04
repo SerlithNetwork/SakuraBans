@@ -187,6 +187,11 @@ class AuditCommandsTest extends CommandTest {
 
         Assertions.assertThat(this.output(this.console, "sb audit 9")).contains("only 3 pages");
         Assertions.assertThat(this.output(this.console, "sb audit 3")).contains("page 3/3");
+        for (final String page : new String[] {"0", "abc", "2147483648"}) {
+            Assertions.assertThat(this.output(this.console, "sb audit " + page)).as(page)
+                    .contains("'" + page + "' is not a page of the audit log")
+                    .doesNotContain("That doesn't work");
+        }
     }
 
     @Test

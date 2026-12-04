@@ -228,6 +228,7 @@ class SakuraTemplateServiceTest extends ServiceTest {
         Assertions.assertThat(length(warning)).as("warnings.expire-after")
                 .isEqualTo(this.config.settings().warnings().expireAfter());
         this.create(template("rename", PunishmentType.KICK).reason("Change your name").build());
+        this.platform.join(ALEX, "Alex", this.home);
         final Punishment kick = ((PunishResult.Success) this.service.punish(DraftPunishment
                 .builder(PunishmentType.KICK, PlayerVictim.of(ALEX), MODERATOR)
                 .template("rename").build(), PunishOptions.defaults()).join()).punishment();

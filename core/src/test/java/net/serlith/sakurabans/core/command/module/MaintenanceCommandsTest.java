@@ -46,7 +46,10 @@ class MaintenanceCommandsTest extends CommandTest {
 
     @Test
     void addLoginTakesValidNamesAndAddressesAndNeedsItsPermission() {
-        this.run(this.console, "sb addlogin bad-name! " + NEW_PLAYER + " 198.51.100.77");
+        this.run(this.console, "sb addlogin seventeen_letters " + NEW_PLAYER
+                + " 198.51.100.77");
+        Assertions.assertThat(this.console.last()).contains("is not a player name");
+        this.run(this.console, "sb addlogin nämé " + NEW_PLAYER + " 198.51.100.77");
         Assertions.assertThat(this.console.last()).contains("is not a player name");
         this.run(this.console, "sb addlogin Newbie " + NEW_PLAYER + " nowhere");
         Assertions.assertThat(this.console.last()).contains("is not an IP address");
@@ -79,5 +82,18 @@ class MaintenanceCommandsTest extends CommandTest {
         this.run(this.console, "warnings Steve");
         Assertions.assertThat(this.console.texts()).isNotEmpty().isEqualTo(viaWarns);
         Assertions.assertThat(String.join("\n", viaWarns)).contains("first");
+    }
+
+    @Test
+    void addLoginTakesEveryVanillaName() {
+        this.run(this.console, "sb addlogin .D_dot " + NEW_PLAYER + " 198.51.100.77");
+        Assertions.assertThat(this.console.last()).contains("Recorded a login of .D_dot");
+        Assertions.assertThat(this.players.profile(".d_dot").join()).isPresent();
+
+        // In quotes the quotes aren't part of the name.
+        final UUID dashed = UUID.fromString("11111111-2222-3333-4444-666666666666");
+        this.run(this.console, "sb addlogin \"-D!dash\" " + dashed + " 198.51.100.78");
+        Assertions.assertThat(this.players.profile(dashed).join().orElseThrow().name())
+                .isEqualTo("-D!dash");
     }
 }

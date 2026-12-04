@@ -230,6 +230,7 @@ class SakuraPunishmentServiceTest extends ServiceTest {
             seen.add(event.draft());
             event.cancelled(event.draft().type() == PunishmentType.KICK);
         });
+        this.platform.join(STEVE, "Steve", this.home);
 
         Assertions.assertThat(failure(this.punish(this.draft(PunishmentType.KICK))))
                 .isEqualTo(PunishResult.Failure.Reason.CANCELLED);

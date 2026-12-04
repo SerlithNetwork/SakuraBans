@@ -27,6 +27,7 @@ class ScopeCommandsTest extends CommandTest {
     @BeforeEach
     void steve() {
         this.known(STEVE, "Steve");
+        this.network("survival", "creative");
     }
 
     private List<Punishment> active() {

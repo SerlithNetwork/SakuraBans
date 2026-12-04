@@ -38,6 +38,7 @@ import net.serlith.sakurabans.core.placeholder.PlaceholderValues;
 import net.serlith.sakurabans.core.platform.LatePlatform;
 import net.serlith.sakurabans.core.player.NameCache;
 import net.serlith.sakurabans.core.player.NameLookup;
+import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.player.SakuraIntegrationRegistry;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.player.UuidResolver;
@@ -95,6 +96,7 @@ final class CoreComponents {
     private final NameCache names;
     private final UuidResolver uuids;
     private final SakuraScopeService scopeService;
+    private final OnlinePresence presence;
 
     // Layer 3
     private final PermissionService permissions;
@@ -140,7 +142,7 @@ final class CoreComponents {
                 failure -> environment.logger().error("A background task failed", failure));
 
         this.config = new ConfigService(environment.dataDirectory(), environment.logger(),
-                environment.environment());
+                clock, environment.environment());
         final NetworkTotals totals = new NetworkTotals();
         this.messages = new MessageService(environment.dataDirectory(), this.config,
                 environment.logger(), totals);
@@ -189,6 +191,10 @@ final class CoreComponents {
                 new TargetResolver(this.platform, this.names, this.players, this.uuids);
         this.scopeService = new SakuraScopeService(this.config, this.platform,
                 environment.proxy(), environment.logger());
+        // The registry (layer 3) is built below; its id is read when a row is written.
+        this.presence = new OnlinePresence(this.platform,
+                new OnlinePlayerRepository(this.storage), () -> this.registry().id(),
+                InstanceRegistry.ALIVE, clock, environment.logger());
 
         this.altService = new AltService(this.players, this.punishments, this.allowList,
                 clock);
@@ -211,8 +217,8 @@ final class CoreComponents {
                 this.platform, environment.logger());
         final TemplateActions templateActions = new TemplateActions(this.platform, this.names,
                 environment.logger());
-        this.warningActions = new WarningActions(this.events, this.punishments, this.config,
-                this.platform, this.names, clock, environment.logger());
+        this.warningActions = new WarningActions(this.events, this.config, this.platform,
+                this.names, environment.logger());
         this.webhooks = new WebhookService(this.events, this.config, this.messages,
                 this.placeholders, this.formats, this.scopeService, this.names, this.executors,
                 clock, environment.logger());
@@ -256,7 +262,8 @@ final class CoreComponents {
                         clock, this.templates),
                 mutes, this.enforcer, authorization, this.limits, this.exemption,
                 this.events, this.sync, this.displayIds, this.templates,
-                this.templateRepository, templateActions, environment.logger());
+                this.templateRepository, templateActions, this.presence,
+                environment.logger());
         this.playerData = new SakuraPlayerDataService(new PlayerDataRepository(this.storage,
                 new PunishmentMapper(this.displayIds::display)), this.players, audit,
                 this.allowList, mutes, this.counts, this.names, authorization, this.sync,
@@ -282,7 +289,7 @@ final class CoreComponents {
                 this.punishments, this.players, this.names, mutes, this.enforcementMessages,
                 this.notifications, this.events, clock, this.altService, this.ranges,
                 this.enforcer, this.lockdowns, this.altAutoBans, this.counts, this.geoip,
-                this.allowList, this.permissions, environment.logger());
+                this.allowList, this.permissions, this.presence, environment.logger());
         this.chatGate = new ChatGate(mutes, new CommandBlacklist(this.config),
                 this.enforcementMessages, this.notifications, this.events, clock,
                 environment.logger());
@@ -316,17 +323,18 @@ final class CoreComponents {
         this.commands = new SakuraCommands(List.of(
                 new PunishCommands(registrar, runner, replies, flags, targetParser,
                         targets, this.punishmentService, this.names, this.config,
-                        this.scopeService, scopeAccess, this.templates, this.altAutoBans),
+                        this.scopeService, scopeAccess, this.templates, this.altAutoBans,
+                        this.registry),
                 new LadderCommands(registrar, runner, replies, flags, targetParser,
                         targets, this.punishmentService, this.names, this.scopeService,
-                        scopeAccess, this.templates),
+                        scopeAccess, this.templates, this.registry),
                 new RevokeCommands(registrar, runner, replies, flags, targetParser,
                         targets, this.punishmentService, this.scopeService, scopeAccess),
                 new CheckCommands(registrar, runner, replies, pager, targetParser,
                         targets, this.punishmentService, this.config),
                 new HistoryCommands(registrar, runner, pager, targetParser, targets,
                         this.punishmentService),
-                new AltCommands(registrar, runner, replies, this.formats, targetParser,
+                new AltCommands(registrar, runner, pager, replies, this.formats, targetParser,
                         targets, this.players, clock, this.altService, this.platform,
                         this.config, this.geoip),
                 new GeoIpCommands(registrar, runner, replies, targetParser, targets,
@@ -472,6 +480,10 @@ final class CoreComponents {
 
     InstanceRegistry registry() {
         return this.registry;
+    }
+
+    OnlinePresence presence() {
+        return this.presence;
     }
 
     EditorClient editorClient() {

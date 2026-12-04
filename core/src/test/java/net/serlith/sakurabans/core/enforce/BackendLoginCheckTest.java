@@ -56,6 +56,42 @@ class BackendLoginCheckTest extends ServiceTest {
         Assertions.assertThat(steve.networkKicked()).as("login-check false wins").isFalse();
     }
 
+    private static long tellings(final FakeOnlinePlayer player) {
+        return player.messages().stream()
+                .filter(message -> plain(message).contains("You are banned from this network"))
+                .count();
+    }
+
+    @Test
+    void banIssuedBetweenTheLoginCheckAndTheJoinIsToldAtTheJoin() {
+        Assertions.assertThat(this.loginGate.check(
+                        new LoginAttempt(STEVE, "Steve", this.home, null)).join())
+                .isInstanceOfSatisfying(LoginDecision.Allowed.class, allowed ->
+                        Assertions.assertThat(allowed.notice()).isEmpty());
+        this.ban();
+        final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", this.home);
+
+        this.loginGate.joined(STEVE);
+
+        eventually(() -> tellings(steve) == 1);
+        Assertions.assertThat(steve.disconnectReason()).isEmpty();
+    }
+
+    @Test
+    void bannedPlayerToldAtTheLoginCheckIsNotToldAgainAtTheJoin() {
+        this.ban();
+        this.loginGate.check(new LoginAttempt(STEVE, "Steve", this.home, null)).join();
+        final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", this.home);
+
+        // The listener shows the login check's notice; this join leaves that ban alone.
+        this.loginGate.joined(STEVE);
+        // Only a second call tells (the first used up the record), and once.
+        this.loginGate.joined(STEVE);
+
+        eventually(() -> tellings(steve) == 1);
+        Assertions.assertThat(tellings(steve)).isEqualTo(1);
+    }
+
     @Test
     void mutesStillApply() {
         final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", this.home);

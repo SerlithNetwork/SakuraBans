@@ -11,6 +11,7 @@ import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.api.validation.ValidationException;
+import net.serlith.sakurabans.core.admin.InstanceRegistry;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -56,7 +57,8 @@ public final class LadderCommands implements CommandModule {
             final Replies replies, final PunishFlags flags, final TargetParser targetParser,
             final TargetResolver targets, final SakuraPunishmentService punishments,
             final NameCache names, final SakuraScopeService scopes,
-            final ScopeAccess scopeAccess, final SakuraTemplateService templates) {
+            final ScopeAccess scopeAccess, final SakuraTemplateService templates,
+            final InstanceRegistry registry) {
         this.registrar = registrar;
         this.runner = runner;
         this.flags = flags;
@@ -64,7 +66,8 @@ public final class LadderCommands implements CommandModule {
         this.targets = targets;
         this.punishments = punishments;
         this.templates = templates;
-        this.support = new PunishSupport(registrar, runner, replies, names, scopes, scopeAccess);
+        this.support = new PunishSupport(registrar, runner, replies, names, scopes, scopeAccess,
+                registry);
     }
 
     @Override
@@ -108,9 +111,16 @@ public final class LadderCommands implements CommandModule {
         final FlagContext flags = context.flags();
         final TargetInput input = context.get("target");
         final String name = context.<String>get("ladder").strip().toLowerCase(Locale.ROOT);
+        if (!this.support.scopeKnown(actor, flags)) {
+            return CompletableFuture.completedFuture(null);
+        }
         final Optional<Scope> scope = PunishSupport.scope(flags);
         if (PunishSupport.visibilityConflict(flags)) {
             this.runner.send(actor, MessageKey.COMMAND_VISIBILITY_CONFLICT);
+            return CompletableFuture.completedFuture(null);
+        }
+        if (PunishSupport.overrideConflict(flags)) {
+            this.runner.send(actor, MessageKey.COMMAND_OVERRIDE_CONFLICT);
             return CompletableFuture.completedFuture(null);
         }
         final Visibility visibility = PunishSupport.visibility(flags).orElse(null);
@@ -176,7 +186,7 @@ public final class LadderCommands implements CommandModule {
                         if (result instanceof LadderResult.Failure failure
                                 && failure.reason() == Reason.TEMPLATE_VICTIM_MISMATCH
                                 && template instanceof LadderTemplate ladder) {
-                            return this.stepMismatch(actor, ladder, victim);
+                            return this.stepMismatch(actor, ladder, victim, shown);
                         }
                         this.reply(actor, template.name(), shown, result,
                                 PunishSupport.options(flags, visibility).override());
@@ -191,11 +201,11 @@ public final class LadderCommands implements CommandModule {
      * with an address. Nothing was stored, so the victim's step is still the one refused.
      */
     private CompletableFuture<Void> stepMismatch(final CommandActor actor,
-            final LadderTemplate ladder, final Victim victim) {
+            final LadderTemplate ladder, final Victim victim, final String shown) {
         return this.templates.step(ladder, victim).thenAccept(step -> {
             final Optional<TemplateType> type = ladder.step(step).type();
             if (type.isEmpty()) {
-                this.support.replyFailure(actor, Reason.TEMPLATE_VICTIM_MISMATCH);
+                this.support.replyFailure(actor, Reason.TEMPLATE_VICTIM_MISMATCH, shown);
                 return;
             }
             this.runner.send(actor, MessageKey.PUNISH_FAILURE_LADDER_STEP_ACCOUNT,
@@ -210,7 +220,7 @@ public final class LadderCommands implements CommandModule {
         switch (result) {
             case LadderResult.Punished punished -> this.support.reply(actor,
                     new SakuraPunishResult.Success(punished.punishment(),
-                            punished.superseded().orElse(null)), policy);
+                            punished.superseded().orElse(null)), policy, victim);
             case LadderResult.ActionsOnly only -> this.runner.send(actor,
                     MessageKey.PUNISH_ACTIONS_ONLY, Placeholder.unparsed("name", ladder),
                     Placeholder.unparsed("victim", victim),
@@ -218,7 +228,7 @@ public final class LadderCommands implements CommandModule {
             case LadderResult.Failure failure -> this.support.reply(actor,
                     new SakuraPunishResult.Failure(failure.reason(),
                             failure.conflicting().orElse(null),
-                            failure.retryAfter().orElse(null)), policy);
+                            failure.retryAfter().orElse(null)), policy, victim);
         }
     }
 

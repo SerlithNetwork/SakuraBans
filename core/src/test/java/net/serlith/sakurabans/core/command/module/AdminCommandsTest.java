@@ -16,10 +16,13 @@ import net.serlith.sakurabans.core.util.BuildConstants;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** /lockdown, /staffrollback, /prunehistory and /sb status|reload. */
 class AdminCommandsTest extends CommandTest {
@@ -147,6 +150,28 @@ class AdminCommandsTest extends CommandTest {
         final FakeCommandActor player = FakeCommandActor.player(ALEX, "Alex");
         this.run(player, "sb reload");
         Assertions.assertThat(player.texts()).noneMatch(text -> text.contains("Reloaded"));
+    }
+
+    @Test
+    void reloadTellsTheSenderWhatIsWrongWithTheLanguageFiles() throws Exception {
+        final Path english = this.dir.resolve("lang/en_US.yml");
+        final String shipped = Files.readString(english);
+        Files.writeString(english, shipped + "operator: [unclosed\n");
+
+        this.run(this.console, "sb reload");
+
+        final List<String> texts = this.console.texts();
+        final int done = IntStream.range(0, texts.size())
+                .filter(i -> texts.get(i).contains("Reloaded")).findFirst().orElseThrow();
+        Assertions.assertThat(texts.subList(done + 1, texts.size()))
+                .as("after the Reloaded line").anyMatch(text -> text.contains("Messages:")
+                        && text.contains("lang/en_US.yml") && text.contains("line ")
+                        && text.contains("the file is ignored"));
+
+        Files.writeString(english, shipped);
+        this.console.clear();
+        this.run(this.console, "sb reload");
+        Assertions.assertThat(this.console.texts()).noneMatch(text -> text.contains("Messages:"));
     }
 
     @Test

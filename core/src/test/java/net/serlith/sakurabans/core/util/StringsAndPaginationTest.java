@@ -25,13 +25,15 @@ class StringsAndPaginationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Notch", "a", "jeb_", "ABCDEFGHIJKLMNOP"})
+    @ValueSource(strings = {"Notch", "a", "jeb_", "ABCDEFGHIJKLMNOP", "dash-name", ".D_dot",
+        "-D_dash", "D.dot", "!", "~", "a!b#c$d%e&f*g/h"})
     void acceptsJavaNames(final String name) {
         assertThat(Strings.isValidPlayerName(name)).isTrue();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "ABCDEFGHIJKLMNOPQ", "with space", "dash-name", "ünicode"})
+    @ValueSource(strings = {"", "ABCDEFGHIJKLMNOPQ", "with space", " ", "tab\tname", "ünicode",
+        "D_名", "del\u007f"})
     void rejectsOtherNames(final String name) {
         assertThat(Strings.isValidPlayerName(name)).isFalse();
     }
@@ -42,7 +44,9 @@ class StringsAndPaginationTest {
         assertThat(Strings.isValidPlayerName("." + "a".repeat(31), ".")).isTrue();
         assertThat(Strings.isValidPlayerName("." + "a".repeat(32), ".")).isFalse();
         assertThat(Strings.isValidPlayerName(".Bedrock Player", ".")).isFalse();
-        assertThat(Strings.isValidPlayerName(".Bedrock_Player", "")).isFalse();
+        // 16 characters is the Java limit; a Bedrock name is longer only with its prefix.
+        assertThat(Strings.isValidPlayerName("." + "a".repeat(16), "")).isFalse();
+        assertThat(Strings.isValidPlayerName("*" + "a".repeat(16), ".")).isFalse();
     }
 
     @Test

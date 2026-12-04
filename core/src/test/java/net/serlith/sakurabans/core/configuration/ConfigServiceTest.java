@@ -17,9 +17,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -223,9 +226,9 @@ class ConfigServiceTest {
                   network-kick: true
                 alts:
                   hidden-players: [Notch, 069a79f4-44e9-4726-a5be-fca90e38aaf5, 203.0.113.7,
-                    10.0.0.0/8]
+                    10.0.0.0/8, .D_dot, "-D!dash"]
                 exemption:
-                  players: [Steve:mute, 069a79f444e94726a5befca90e38aaf5]
+                  players: [Steve:mute, 069a79f444e94726a5befca90e38aaf5, D-dash:ban, D.dot]
                   groups: [Admin]
                 """);
         final ConfigService service = this.service();
@@ -237,12 +240,16 @@ class ConfigServiceTest {
         assertThat(settings.enforcement().networkKick()).isTrue();
         final Settings.HiddenPlayers hidden = settings.alts().hiddenPlayers();
         assertThat(hidden.hidesPlayer(java.util.UUID.randomUUID(), "notch")).isTrue();
+        // Any name a vanilla server lets join: printable ASCII without spaces.
+        assertThat(hidden.hidesPlayer(java.util.UUID.randomUUID(), ".d_dot")).isTrue();
+        assertThat(hidden.hidesPlayer(java.util.UUID.randomUUID(), "-d!dash")).isTrue();
+        assertThat(hidden.hidesPlayer(java.util.UUID.randomUUID(), "10.0.0.0/8")).isFalse();
         assertThat(hidden.hidesPlayer(java.util.UUID.fromString(
                 "069a79f4-44e9-4726-a5be-fca90e38aaf5"), "x")).isTrue();
         assertThat(hidden.hidesAddress(java.net.InetAddress.getByName("10.1.2.3"))).isTrue();
         assertThat(hidden.hidesAddress(java.net.InetAddress.getByName("203.0.113.7"))).isTrue();
         assertThat(hidden.hidesAddress(java.net.InetAddress.getByName("203.0.113.8"))).isFalse();
-        assertThat(settings.exemption().players()).hasSize(2);
+        assertThat(settings.exemption().players()).hasSize(4);
         assertThat(settings.exemption().groups()).containsExactly("admin");
 
         this.write(ConfigFiles.CONFIG,
@@ -573,6 +580,115 @@ class ConfigServiceTest {
         // Removed on 2026-11-27 (the user's decision): no updates.* keys of any kind.
         assertThat(SettingsSchema.ENTRIES).extracting(SettingsSchema.Entry::key)
                 .noneMatch(key -> key.startsWith("updates."));
+    }
+
+    @Test
+    void yamlSyntaxErrorsNameTheirLine() throws Exception {
+        this.service().load();
+        final String shipped = Files.readString(this.dir.resolve(ConfigFiles.CONFIG));
+        this.write(ConfigFiles.CONFIG, "server:\n  name: lobby\nnotifications:\n"
+                + "  public: [ban, mute\n" + shipped);
+
+        assertThatThrownBy(this.service()::load)
+                .isInstanceOfSatisfying(ConfigException.class, e -> assertThat(e.errors())
+                        .singleElement().satisfies(issue -> {
+                            assertThat(issue.file()).isEqualTo(ConfigFiles.CONFIG);
+                            assertThat(issue.message()).contains("line ", "column ")
+                                    .doesNotContain("\n");
+                        }));
+        final ConfigService running = this.service();
+        this.write(ConfigFiles.CONFIG, shipped);
+        running.load();
+        this.write(ConfigFiles.CONFIG, "enforcement:\n  address-strictness: NORMAL: x\n");
+        assertThat(running.reload()).isInstanceOfSatisfying(ReloadResult.Failed.class,
+                failed -> assertThat(failed.errors()).singleElement()
+                        .satisfies(issue -> assertThat(issue.message()).contains("line 2")));
+    }
+
+    @Test
+    void theOptionalKeysOfLimitsGroupsAreNotReportedAsMissing() throws Exception {
+        this.write(ConfigFiles.LIMITS,
+                """
+                reduce-to-limit: true
+                groups:
+                  helper:
+                    permission: sakurabans.group.helper
+                    max-duration: {ban: 3d}
+                """);
+
+        final ConfigService service = this.service();
+        service.load();
+
+        assertThat(service.limits().groups()).singleElement()
+                .satisfies(group -> assertThat(group.requireTemplate()).isFalse());
+        // A key of the file itself still is.
+        assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
+                .singleElement().asString()
+                .contains("limits.yml", "missing keys use their defaults: console-cooldown")
+                .doesNotContain("groups.");
+        assertThat(service.reload()).isInstanceOfSatisfying(ReloadResult.Reloaded.class,
+                reloaded -> assertThat(reloaded.warnings()).extracting(ConfigIssue::toString)
+                        .noneMatch(warning -> warning.contains("groups.")));
+    }
+
+    @Test
+    void brokenConfigsAreSetAsideForTheDefaultsAtStartOnly() throws Exception {
+        final String broken = "server:\n  name: lobby\nenforcement:\n"
+                + "  address-strictness: NOPE\n  login-check-timeout: 99s\n";
+        this.write(ConfigFiles.CONFIG, broken);
+        final ConfigService service = new ConfigService(this.dir, this.log.logger(),
+                () -> Instant.parse("2026-12-04T10:15:30Z"), Map.of());
+
+        service.loadForStart();
+
+        final Path aside = this.dir.resolve("config.yml.broken-20261204-101530");
+        assertThat(aside).hasContent(broken);
+        try (InputStream shipped = ConfigFiles.defaultResource(ConfigFiles.CONFIG)) {
+            assertThat(this.dir.resolve(ConfigFiles.CONFIG)).hasBinaryContent(
+                    shipped.readAllBytes());
+        }
+        assertThat(service.settings().server().name()).as("the defaults").isNull();
+        final List<String> errors = this.log.entries("error").stream()
+                .map(RecordingLogger.Entry::format).toList();
+        assertThat(errors).anyMatch(line -> line.contains("enforcement.address-strictness"));
+        assertThat(errors).anyMatch(line -> line.contains("config.yml.broken-20261204-101530")
+                && line.contains("renamed") && line.contains("default config.yml"));
+        assertThat(errors).anyMatch(line -> line.contains("DEFAULT settings")
+                && line.contains("server.name is empty"));
+
+        // A second broken file in the same second keeps the first.
+        this.write(ConfigFiles.CONFIG, broken);
+        new ConfigService(this.dir, this.log.logger(),
+                () -> Instant.parse("2026-12-04T10:15:30Z"), Map.of()).loadForStart();
+        assertThat(this.dir.resolve("config.yml.broken-20261204-101530-2")).hasContent(broken);
+
+        // A reload keeps the old settings and leaves the file alone.
+        this.write(ConfigFiles.CONFIG, broken);
+        assertThat(service.reload()).isInstanceOf(ReloadResult.Failed.class);
+        assertThat(this.dir.resolve(ConfigFiles.CONFIG)).hasContent(broken);
+    }
+
+    @Test
+    void onlyConfigYmlIsSetAsideAndOnlyForItsOwnErrors() throws Exception {
+        this.service().load();
+        final String config = Files.readString(this.dir.resolve(ConfigFiles.CONFIG));
+        this.write(ConfigFiles.LIMITS,
+                "reduce-to-limit: true\nconsole-cooldown: soon\ngroups: {}\n");
+
+        assertThatThrownBy(this.service()::loadForStart)
+                .isInstanceOfSatisfying(ConfigException.class, e -> assertThat(e.errors())
+                        .extracting(ConfigIssue::file).containsExactly(ConfigFiles.LIMITS));
+
+        // A value from the environment is not the file's fault.
+        this.write(ConfigFiles.LIMITS, "reduce-to-limit: true\ngroups: {}\n");
+        assertThatThrownBy(new ConfigService(this.dir, this.log.logger(),
+                Map.of("SAKURABANS_SERVER_NAME", "NOT A NAME"))::loadForStart)
+                .isInstanceOf(ConfigException.class);
+        assertThat(this.dir.resolve(ConfigFiles.CONFIG)).hasContent(config);
+        try (Stream<Path> files = Files.list(this.dir)) {
+            assertThat(files.map(file -> file.getFileName().toString()))
+                    .noneMatch(name -> name.contains("broken"));
+        }
     }
 
     @Test

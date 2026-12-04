@@ -84,6 +84,7 @@ class PunishmentCountsTest extends ServiceTest {
         this.punish(PunishmentType.WARN);
         final Punishment voided = this.punish(PunishmentType.WARN);
         this.service.voidPunishment(voided.id(), MODERATOR, "mistake").join();
+        this.platform.join(ALEX, "Alex", this.home);
         this.punish(PunishmentType.KICK, false,
                 DraftPunishment.builder(PunishmentType.KICK, PlayerVictim.of(ALEX), MODERATOR));
 

@@ -251,8 +251,10 @@ public final class OverrideCommands implements CommandModule {
             return CompletableFuture.completedFuture(null);
         }
         final Set<String> keys = new LinkedHashSet<>();
-        context.<String>optional("keys").ifPresent(text ->
-                keys.addAll(List.of(text.strip().split("\\s+"))));
+        // With only --confirm after "publish" the text is there but empty: no key was named.
+        context.<String>optional("keys").ifPresent(text -> Arrays.stream(text.split("\\s+"))
+                .filter(key -> !key.isBlank())
+                .forEach(keys::add));
         final SortedMap<String, List<@Nullable Object>> diff =
                 this.settings.publishable(self, keys);
         if (diff.isEmpty()) {

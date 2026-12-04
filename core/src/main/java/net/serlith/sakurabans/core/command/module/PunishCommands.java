@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.validation.ValidationException;
+import net.serlith.sakurabans.core.admin.InstanceRegistry;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.DurationParser;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
@@ -77,7 +78,8 @@ public final class PunishCommands implements CommandModule {
             final TargetResolver targets, final SakuraPunishmentService punishments,
             final NameCache names, final ConfigService config,
             final SakuraScopeService scopes, final ScopeAccess scopeAccess,
-            final SakuraTemplateService templates, final AltAutoBans autoBans) {
+            final SakuraTemplateService templates, final AltAutoBans autoBans,
+            final InstanceRegistry registry) {
         this.autoBans = autoBans;
         this.registrar = registrar;
         this.runner = runner;
@@ -87,7 +89,8 @@ public final class PunishCommands implements CommandModule {
         this.punishments = punishments;
         this.config = config;
         this.templates = templates;
-        this.support = new PunishSupport(registrar, runner, replies, names, scopes, scopeAccess);
+        this.support = new PunishSupport(registrar, runner, replies, names, scopes, scopeAccess,
+                registry);
     }
 
     @Override
@@ -170,6 +173,9 @@ public final class PunishCommands implements CommandModule {
                 : flags.<Duration>getValue(PunishFlags.DURATION).orElse(null);
         final String reason = PunishSupport.reason(flags);
         final TargetInput input = context.get("target");
+        if (!this.support.scopeKnown(actor, flags)) {
+            return CompletableFuture.completedFuture(null);
+        }
         final Optional<Scope> scope = PunishSupport.scope(flags);
         final Actor issuer = PunishSupport.issuer(actor, flags);
         if (issuer == null) {
@@ -178,6 +184,10 @@ public final class PunishCommands implements CommandModule {
         }
         if (PunishSupport.visibilityConflict(flags)) {
             this.runner.send(actor, MessageKey.COMMAND_VISIBILITY_CONFLICT);
+            return CompletableFuture.completedFuture(null);
+        }
+        if (PunishSupport.overrideConflict(flags)) {
+            this.runner.send(actor, MessageKey.COMMAND_OVERRIDE_CONFLICT);
             return CompletableFuture.completedFuture(null);
         }
         final Visibility visibility = PunishSupport.visibility(flags).orElse(null);
@@ -236,11 +246,13 @@ public final class PunishCommands implements CommandModule {
                 this.support.invalid(actor, e);
                 return CompletableFuture.completedFuture(null);
             }
+            final String shown = target instanceof ResolvedTarget.Player player
+                    ? displayName(player) : inputText(input);
             return this.confirmed(actor, flags, type, victim).thenCompose(confirmed -> !confirmed
                     ? CompletableFuture.completedFuture(null)
                     : this.punishments.punish(draft, PunishSupport.options(flags, visibility))
                             .thenAccept(result -> this.support.reply(actor, result,
-                                    PunishSupport.options(flags, visibility).override()))
+                                    PunishSupport.options(flags, visibility).override(), shown))
                             .exceptionally(failure -> this.support.invalidOrRethrow(actor,
                                     failure)));
         });
@@ -302,7 +314,7 @@ public final class PunishCommands implements CommandModule {
         return this.punishments.kickUnrecorded(issuer, player.uuid(), reason)
                 .thenAccept(failure -> {
                     if (failure.isPresent()) {
-                        this.support.replyFailure(actor, failure.get());
+                        this.support.replyFailure(actor, failure.get(), displayName(player));
                         return;
                     }
                     this.runner.send(actor, MessageKey.PUNISH_KICK_UNRECORDED,

@@ -13,11 +13,24 @@ public final class SakuraPunishResult {
     private SakuraPunishResult() {
     }
 
-    public record Success(Punishment punishment, @Nullable Punishment supersededOrNull)
-            implements PunishResult.Success {
+    /**
+     * What the staff member asked for when their limit shortened the punishment
+     * ({@code reduce-to-limit}); {@code askedOrNull} is null for a permanent one.
+     */
+    public record Shortened(@Nullable Duration askedOrNull) {
+    }
+
+    /** {@code shortenedOrNull}: set when the limit of the staff member shortened it. */
+    public record Success(Punishment punishment, @Nullable Punishment supersededOrNull,
+            @Nullable Shortened shortenedOrNull) implements PunishResult.Success {
 
         public Success {
             Preconditions.checkNotNull(punishment, "punishment");
+        }
+
+        public Success(final Punishment punishment,
+                final @Nullable Punishment supersededOrNull) {
+            this(punishment, supersededOrNull, null);
         }
 
         @Override

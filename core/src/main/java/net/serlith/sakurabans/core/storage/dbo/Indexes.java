@@ -149,6 +149,11 @@ public final class Indexes {
                     SakuraTables.SYNC_MESSAGES,
                     new OrderField<?>[] {SakuraTables.SYNC_MESSAGES.CREATED_AT}, false);
 
+    public static final Index ONLINE_PLAYERS_INSTANCE_IX =
+            Internal.createIndex(DSL.name(SakuraTables.prefix() + "online_players_instance_ix"),
+                    SakuraTables.ONLINE_PLAYERS,
+                    new OrderField<?>[] {SakuraTables.ONLINE_PLAYERS.INSTANCE_ID}, false);
+
     private Indexes() {
     }
 }

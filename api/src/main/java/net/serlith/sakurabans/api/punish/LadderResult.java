@@ -62,8 +62,8 @@ public sealed interface LadderResult
          * {@code TEMPLATE_TYPE_MISMATCH} for a preset, {@code TEMPLATE_VICTIM_MISMATCH} for a
          * ban or mute step that isn't of an IP type and a victim with an address, or why the
          * step's punishment wasn't
-         * created ({@code FORBIDDEN}, {@code EXEMPT}, {@code COOLDOWN}, {@code CANCELLED},
-         * {@code ALREADY_PUNISHED}, …).
+         * created ({@code FORBIDDEN}, {@code EXEMPT}, {@code NOT_ONLINE} for a kick step,
+         * {@code COOLDOWN}, {@code CANCELLED}, {@code ALREADY_PUNISHED}, …).
          *
          * @return the reason
          */

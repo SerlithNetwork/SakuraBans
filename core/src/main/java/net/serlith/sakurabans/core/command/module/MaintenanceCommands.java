@@ -81,7 +81,7 @@ public final class MaintenanceCommands implements CommandModule {
                         MessageKey.COMMAND_DESCRIPTION_ADDLOGIN)
                 .ifPresent(root -> manager.command(root.literal("addlogin")
                         .permission(Permissions.ADMIN_ADDLOGIN)
-                        .required("name", StringParser.stringParser())
+                        .required("name", TokenParser.descriptor())
                         .required("uuid", UUIDParser.uuidParser())
                         .required("address", TokenParser.descriptor())
                         .futureHandler(context -> this.runner.run(context.sender(),

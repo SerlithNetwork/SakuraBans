@@ -50,10 +50,20 @@ public final class AuthorizationService {
     }
 
     private CompletableFuture<Decision> punish(final Actor actor, final Action.Punish punish) {
-        final CompletableFuture<Decision> decision = punish.requiredTemplate() == null
-                ? this.all(actor, Permissions.punish(punish.type()))
-                : this.all(actor, Permissions.punish(punish.type()),
-                        Permissions.template(punish.requiredTemplate()));
+        final PunishmentType type = punish.type();
+        CompletableFuture<Decision> decision = this.all(actor, Permissions.punish(type));
+        // Only bans and mutes have a temporary node.
+        if (punish.temporary() && (type == PunishmentType.BAN || type == PunishmentType.MUTE)) {
+            decision = decision.thenCompose(plain -> plain.allowed()
+                    ? CompletableFuture.completedFuture(plain)
+                    : this.all(actor, Permissions.temporary(type)));
+        }
+        final String template = punish.requiredTemplate();
+        if (template != null) {
+            decision = decision.thenCompose(typed -> typed.allowed()
+                    ? this.all(actor, Permissions.template(template))
+                    : CompletableFuture.completedFuture(typed));
+        }
         return decision.thenCompose(first -> this.scoped(actor, first, punish.scope()));
     }
 

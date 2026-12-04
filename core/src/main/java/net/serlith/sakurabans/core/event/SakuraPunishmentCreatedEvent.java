@@ -7,8 +7,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
+/** {@code activeWarnings}: see {@code InsertOutcome.Inserted}; not part of the API's event. */
 public record SakuraPunishmentCreatedEvent(Punishment punishment,
-        @Nullable Punishment supersededOrNull, Visibility visibility)
+        @Nullable Punishment supersededOrNull, Visibility visibility,
+        @Nullable Long activeWarnings)
         implements PunishmentCreatedEvent {
 
     @Override

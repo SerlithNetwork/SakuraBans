@@ -1,11 +1,23 @@
 package net.serlith.sakurabans.core.concurrent;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class Lifecycle {
 
     private final AtomicReference<LifecycleState> state =
             new AtomicReference<>(LifecycleState.NEW);
+
+    private final AtomicBoolean startFailed = new AtomicBoolean();
+
+    /** The start gave up: it stays stopped until the server restarts. */
+    public void failStart() {
+        this.startFailed.set(true);
+    }
+
+    public boolean startFailed() {
+        return this.startFailed.get();
+    }
 
     public LifecycleState state() {
         return this.state.get();

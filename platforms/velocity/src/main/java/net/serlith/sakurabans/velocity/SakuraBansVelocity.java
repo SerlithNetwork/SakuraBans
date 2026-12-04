@@ -19,6 +19,7 @@ import net.serlith.sakurabans.core.placeholder.MiniPlaceholdersBridge;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.velocity.VelocityCommandManager;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 
@@ -44,7 +45,8 @@ public final class SakuraBansVelocity {
     private final ProxyServer proxy;
     private final ComponentLogger logger;
     private final PluginContainer container;
-    private final SakuraBansCore core;
+    /** Null when the core couldn't be created (it logged why): the plugin does nothing. */
+    private final @Nullable SakuraBansCore core;
 
     @Inject
     public SakuraBansVelocity(final ProxyServer proxy, final ComponentLogger logger,
@@ -52,36 +54,46 @@ public final class SakuraBansVelocity {
         this.proxy = proxy;
         this.logger = logger;
         this.container = container;
-        this.core = CoreBootstrap.create(
-                new CoreEnvironment(dataDirectory, logger, true, System.getenv()));
+        this.core = CoreBootstrap.createOrReport(
+                new CoreEnvironment(dataDirectory, logger, true, System.getenv())).orElse(null);
     }
 
     @Subscribe
     public void onProxyInitialization(final ProxyInitializeEvent event) {
+        final SakuraBansCore core = this.core;
+        if (core == null) {
+            this.logger.error(SakuraBansCore.NOT_RUNNING);
+            return;
+        }
         final VelocityCommandManager<CommandActor> commands = new VelocityCommandManager<>(
                 this.container, this.proxy, ExecutionCoordinator.simpleCoordinator(),
                 new VelocitySenderMapper());
         VelocityTokenArgument.register(commands.brigadierManager());
-        this.core.commands().install(commands);
+        core.commands().install(commands);
         final VelocityPlatform platform = new VelocityPlatform(this.proxy, this.logger,
                 VelocityNotices.create(
                         this.proxy.getPluginManager().isLoaded(PACKET_EVENTS), this.logger));
-        this.core.start(platform);
+        // The commands stay registered and answer that the start failed.
+        if (!core.startOrReport(platform)) {
+            return;
+        }
         final SignedChatPolicy signedChat = new SignedChatPolicy(
                 this.proxy.getPluginManager().isLoaded(SIGNED_VELOCITY));
         signedChat.warnIfMissing(this.logger);
         this.proxy.getEventManager().register(this,
-                new VelocityLoginListener(this.proxy, this.core.loginGate()));
+                new VelocityLoginListener(this.proxy, core.loginGate()));
         this.proxy.getEventManager().register(this,
-                new VelocityChatListener(this.core.chatGate(), platform, signedChat));
+                new VelocityChatListener(core.chatGate(), platform, signedChat));
         // A lambda, so the bridge class is resolved only when MiniPlaceholders is there.
-        this.core.placeholderBridges().start("MiniPlaceholders",
+        core.placeholderBridges().start("MiniPlaceholders",
                 this.proxy.getPluginManager().isLoaded(MINI_PLACEHOLDERS),
-                () -> MiniPlaceholdersBridge.register(this.core.placeholders()));
+                () -> MiniPlaceholdersBridge.register(core.placeholders()));
     }
 
     @Subscribe
     public void onProxyShutdown(final ProxyShutdownEvent event) {
-        this.core.stop();
+        if (this.core != null) {
+            this.core.stop();
+        }
     }
 }

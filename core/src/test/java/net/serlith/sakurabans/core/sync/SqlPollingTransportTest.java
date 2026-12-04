@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.sync;
 
 import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.storage.DatabaseClock;
 import net.serlith.sakurabans.core.storage.DatabaseTest;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
@@ -63,6 +64,39 @@ class SqlPollingTransportTest extends DatabaseTest {
         this.second = this.transport(SKEW.negated());
         this.first.open(this.recorder(this.receivedByFirst));
         this.second.open(this.recorder(this.received));
+    }
+
+    @Test
+    void anOutageIsOneWarningAndOneLineWhenItIsOver() {
+        Assertions.assertThat(this.second.pollReporting().join()).isZero();
+        Assertions.assertThat(this.pollingLines("warn")).isEmpty();
+
+        this.storage.stop();
+        for (int i = 0; i < 3; i++) {
+            Assertions.assertThat(this.second.pollReporting().join()).isZero();
+        }
+
+        Assertions.assertThat(this.log.entries("error")).isEmpty();
+        Assertions.assertThat(this.pollingLines("warn")).singleElement().satisfies(entry -> {
+            Assertions.assertThat(entry.format()).contains("Sync polling is failing",
+                    "the storage isn't running");
+            Assertions.assertThat(entry.arguments()).as("no stack trace")
+                    .noneMatch(argument -> argument instanceof Throwable);
+        });
+
+        this.storage.start();
+        this.second.pollReporting().join();
+        this.second.pollReporting().join();
+
+        Assertions.assertThat(this.pollingLines("warn")).hasSize(1);
+        Assertions.assertThat(this.pollingLines("info")).singleElement().satisfies(entry ->
+                Assertions.assertThat(entry.format()).contains("Sync polling works again"));
+    }
+
+    /** The other lines are the hosts' clocks, which these tests set minutes off. */
+    private List<RecordingLogger.Entry> pollingLines(final String level) {
+        return this.log.entries(level).stream()
+                .filter(entry -> entry.format().contains("Sync polling")).toList();
     }
 
     private void send(final SqlPollingTransport from, final SyncPacket packet) {

@@ -99,10 +99,17 @@ public final class PunishmentRepository {
     private InsertOutcome insert(final DSLContext dsl, final NewPunishment punishment,
             final OverridePolicy policy, final Predicate<Punishment> replaceable) {
         final SbActivePunishments active = SakuraTables.ACTIVE_PUNISHMENTS;
+        final PunishmentType type = punishment.type();
+        final UUID warned = type == PunishmentType.WARN ? account(punishment.victim()) : null;
+        if (warned != null) {
+            // One row for every warning of the account, whichever of its victims it names:
+            // they are stored one after the other, so each one counts those before it.
+            VictimRepository.lock(dsl, this.hasher, PlayerVictim.of(warned),
+                    punishment.createdAt());
+        }
         final long victimId = VictimRepository.resolve(dsl, this.hasher, punishment.victim(),
                 punishment.createdAt());
         final int scopeId = ScopeRepository.resolve(dsl, punishment.scope());
-        final PunishmentType type = punishment.type();
         Punishment superseded = null;
         if (!type.instant() && !type.stacks()) {
             final SbActivePunishmentsRecord occupant = dsl.selectFrom(active)
@@ -126,8 +133,11 @@ public final class PunishmentRepository {
                     if (!replaceable.test(existing)) {
                         return new InsertOutcome.Protected(existing);
                     }
-                    endInTransaction(dsl, occupant.punishmentId(), EndKind.SUPERSEDED,
-                            punishment.createdAt(), null, null);
+                    // Another server's clock may have created it after this one's timestamp.
+                    final Instant end = existing.createdAt().isAfter(punishment.createdAt())
+                            ? existing.createdAt() : punishment.createdAt();
+                    endInTransaction(dsl, occupant.punishmentId(), EndKind.SUPERSEDED, end,
+                            null, null);
                     superseded = this.fetch(dsl, occupant.punishmentId()).orElseThrow();
                 }
             }
@@ -162,7 +172,16 @@ public final class PunishmentRepository {
         AuditRepository.append(dsl, punishment.createdAt(), punishment.actor(), AuditAction.CREATE,
                 SubjectType.PUNISHMENT, Long.toString(id), null,
                 AuditValues.summary(this.hasher, inserted));
-        return new InsertOutcome.Inserted(inserted, superseded);
+        return new InsertOutcome.Inserted(inserted, superseded, warned == null ? null
+                : activeWarnings(dsl, warned, id, punishment.createdAt()));
+    }
+
+    private static @Nullable UUID account(final Victim victim) {
+        return switch (victim) {
+            case PlayerVictim player -> player.uuid();
+            case CompositeVictim composite -> composite.uuid();
+            default -> null;
+        };
     }
 
     /**
@@ -176,11 +195,7 @@ public final class PunishmentRepository {
             return DSL.val(AddressRepository.upsert(dsl, this.hasher, online,
                     punishment.createdAt()), SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
         }
-        final UUID uuid = switch (punishment.victim()) {
-            case PlayerVictim player -> player.uuid();
-            case CompositeVictim composite -> composite.uuid();
-            default -> null;
-        };
+        final UUID uuid = account(punishment.victim());
         if (uuid == null) {
             return DSL.val((byte[]) null, SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
         }
@@ -515,15 +530,20 @@ public final class PunishmentRepository {
 
     public CompletableFuture<Long> activeWarnings(final UUID uuid, final long upToId,
             final Instant now) {
+        return this.storage.read(dsl -> activeWarnings(dsl, uuid, upToId, now));
+    }
+
+    private static long activeWarnings(final DSLContext dsl, final UUID uuid, final long upToId,
+            final Instant now) {
         final SbActivePunishments active = SakuraTables.ACTIVE_PUNISHMENTS;
         final SbVictims victims = SakuraTables.VICTIMS;
-        return this.storage.read(dsl -> (long) dsl.fetchCount(DSL.selectOne().from(active)
+        return dsl.fetchCount(DSL.selectOne().from(active)
                 .join(victims).on(victims.ID.eq(active.VICTIM_ID))
                 .where(active.TYPE.eq(PunishmentType.WARN))
                 .and(victims.UUID.eq(uuid))
                 .and(victims.KIND.in(VictimKind.PLAYER, VictimKind.COMPOSITE))
                 .and(active.PUNISHMENT_ID.le(upToId))
-                .and(unexpired(now))));
+                .and(unexpired(now)));
     }
 
     public CompletableFuture<PunishmentTotals> totals(final Instant now) {

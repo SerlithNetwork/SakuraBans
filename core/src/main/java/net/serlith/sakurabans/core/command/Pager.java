@@ -26,8 +26,10 @@ public final class Pager {
 
     public void punishments(final CommandActor actor, final MessageKey header,
             final TagResolver headerTags, final Page<Punishment> page, final String command) {
+        // A kick is over the moment it is issued: its line has no length.
         this.send(actor, header, headerTags, page, command, punishment -> this.runner.render(
-                actor, MessageKey.LIST_ENTRY, this.replies.punishment(actor, punishment),
+                actor, punishment.type().instant() ? MessageKey.LIST_ENTRY_INSTANT
+                        : MessageKey.LIST_ENTRY, this.replies.punishment(actor, punishment),
                 Placeholder.component("status", this.status(actor, punishment))));
     }
 

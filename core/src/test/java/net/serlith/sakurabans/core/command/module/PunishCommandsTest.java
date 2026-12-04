@@ -154,6 +154,7 @@ class PunishCommandsTest extends CommandTest {
     @Test
     void reasonsAreRequiredWhenConfigured() {
         // The default config requires none; PunishmentRulesTest covers REASON_REQUIRED itself.
+        this.platform.join(STEVE, "Steve", this.home);
         this.run(this.console, "kick Steve");
 
         Assertions.assertThat(this.only().reason()).isEqualTo("No reason specified");
@@ -175,6 +176,7 @@ class PunishCommandsTest extends CommandTest {
 
     @Test
     void scopesComeFromFlagsAndConflictsAreReported() {
+        this.network("survival");
         this.run(this.console, "ban Steve --server survival -r hacking");
         Assertions.assertThat(this.only().scope()).isEqualTo(ServerScope.of("survival"));
 
@@ -240,6 +242,7 @@ class PunishCommandsTest extends CommandTest {
 
     @Test
     void kickShowsItsIdLikeTheOtherReplies() {
+        this.platform.join(STEVE, "Steve", this.home);
         this.run(this.console, "kick Steve -r being rude");
 
         Assertions.assertThat(this.console.last()).contains("Kicked Steve: being rude #"
@@ -298,5 +301,223 @@ class PunishCommandsTest extends CommandTest {
         mod.grant(Permissions.flag(PunishmentType.BAN, PunishFlags.EVIDENCE));
         this.run(mod, "ban Steve -e https://example.com/clip -r xray");
         Assertions.assertThat(this.only().evidence()).hasSize(1);
+    }
+
+    @Test
+    void temporaryPermissionAloneAllowsTheTempCommands() {
+        // Not the moderator of the fixture, who is online with every staff permission.
+        final java.util.UUID uuid =
+                java.util.UUID.fromString("7c1f3f0e-6f0c-4f5e-9f43-2b1d7b0a9c11");
+        final FakeCommandActor helper = FakeCommandActor.player(uuid, "Helper",
+                Permissions.temporary(PunishmentType.BAN),
+                Permissions.temporary(PunishmentType.MUTE));
+
+        this.run(helper, "tempban Steve 1h -r spam");
+        Assertions.assertThat(helper.last()).contains("Banned Steve");
+        this.run(helper, "tempmute Steve 1h -r spam");
+        Assertions.assertThat(helper.last()).contains("Muted Steve");
+        Assertions.assertThat(this.all()).hasSize(2).allSatisfy(punishment ->
+                Assertions.assertThat(punishment.expiresAt()).isPresent());
+
+        this.known(ALEX, "Alex");
+        this.run(helper, "ban Alex -d 1h -r spam");
+        Assertions.assertThat(helper.last()).contains("don't have permission");
+        Assertions.assertThat(this.all()).hasSize(2);
+    }
+
+    @Test
+    void durationsOverThousandYearsAreRefused() {
+        this.run(this.console, "tempban Steve 106751991166d -r x");
+        Assertions.assertThat(this.console.last())
+                .contains("'106751991166d' is not a duration");
+        this.run(this.console, "tempban Steve 100000000d -r x");
+        Assertions.assertThat(this.console.last()).contains("'100000000d' is not a duration");
+        this.run(this.console, "ban Steve -d 1001y -r x");
+        Assertions.assertThat(this.console.last()).contains("'1001y' is not a duration");
+        Assertions.assertThat(this.all()).isEmpty();
+
+        this.run(this.console, "tempban Steve 1000y -r x");
+        Assertions.assertThat(this.only().expiresAt())
+                .contains(this.now.get().plus(Duration.ofDays(365_000)));
+    }
+
+    @Test
+    void malformedOrUnknownScopesPunishNobody() {
+        for (final String flag : new String[] {"--server \"a:b\"", "--server " + "x".repeat(65),
+                "--category \"a:b\"", "--server \"\""}) {
+            this.console.clear();
+            this.run(this.console, "ban Steve " + flag + " -r x");
+            Assertions.assertThat(this.console.last()).as(flag)
+                    .contains("is not a server or category name");
+        }
+        this.run(this.console, "ban Steve --server \"a:b\" -r x");
+        Assertions.assertThat(this.console.last()).contains("'a:b' is not a server");
+        // In quotes a good name is still that name.
+        this.platform.join(STEVE, "Steve", this.home);
+        this.run(this.console, "kick Steve --server \"lobby\" -r x");
+        Assertions.assertThat(this.only().scope()).isEqualTo(ServerScope.of("lobby"));
+        this.run(this.console, "sb delete " + this.only().id() + " --confirm");
+        this.run(this.console, "sb delete " + this.only().id() + " --confirm");
+
+        this.run(this.console, "ban Steve --server nowhere -r x");
+        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.run(this.console, "ban Steve --category nothing -r x");
+        Assertions.assertThat(this.console.last()).contains("No category is called nothing");
+        this.run(this.console, "ban Steve --scope server:nowhere -r x");
+        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.run(this.console, "ban Steve --scope category:nothing -r x");
+        Assertions.assertThat(this.console.last()).contains("No category is called nothing");
+        this.run(this.console, "tempmute Steve 1h --server nowhere -r x");
+        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.run(this.console, "warn Steve -g --server nowhere -r x");
+        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        Assertions.assertThat(this.all()).isEmpty();
+    }
+
+    @Test
+    void scopesAreKnownFromThisServerOrTheRegistry() {
+        // This server's own name (server.name: lobby), in any case.
+        this.run(this.console, "ban Steve --server LOBBY -r x");
+        Assertions.assertThat(this.only().scope()).isEqualTo(ServerScope.of("lobby"));
+        this.run(this.console, "mute Steve --scope local -r x");
+        Assertions.assertThat(this.all()).hasSize(2);
+
+        this.run(this.console, "warn Steve --server survival -r x");
+        Assertions.assertThat(this.console.last()).contains("No server is called survival");
+        this.network("survival");
+        this.run(this.console, "warn Steve --server survival -r x");
+        this.run(this.console, "warn Steve --scope server:survival -r y");
+        this.run(this.console, "warn Steve --category survival-games -r z");
+        this.run(this.console, "warn Steve --scope category:survival-games -r z");
+        Assertions.assertThat(this.all()).hasSize(6);
+
+        // Lifting keeps taking what no server has: old punishments stay reachable.
+        this.console.clear();
+        this.run(this.console, "unban Steve --scope server:nowhere");
+        Assertions.assertThat(String.join("\n", this.console.texts()))
+                .doesNotContain("No server is called");
+    }
+
+    @Test
+    void rangesOfOneAddressAreRefused() {
+        this.run(this.console, "ban 203.0.113.9/32 -r x");
+        Assertions.assertThat(this.console.last())
+                .contains("203.0.113.9/32 is a single address", "punish 203.0.113.9 instead");
+        this.run(this.console, "ipmute \"2001:db8::1/128\" -r x");
+        Assertions.assertThat(this.console.last())
+                .contains("is a single address", "punish 2001:db8:0:0:0:0:0:1 instead");
+        Assertions.assertThat(this.all()).isEmpty();
+
+        this.run(this.console, "ban 203.0.113.0/31 -r x");
+        Assertions.assertThat(this.only().victim()).isInstanceOf(AddressRangeVictim.class);
+        // Looking up and lifting still take the form.
+        this.console.clear();
+        this.run(this.console, "unban 203.0.113.9/32");
+        Assertions.assertThat(String.join("\n", this.console.texts()))
+                .doesNotContain("is a single address");
+    }
+
+    @Test
+    void overrideAndIfLongerTogetherAreRefused() {
+        this.run(this.console, "ban Steve -d 1d -r first");
+        for (final String flags : new String[] {"-o -N", "-N -o", "--override --if-longer",
+                "--if-longer -o"}) {
+            this.console.clear();
+            this.run(this.console, "ban Steve -d 7d " + flags + " -r second");
+            Assertions.assertThat(this.console.last()).as(flags)
+                    .contains("Give only one of -o", "-N");
+        }
+        Assertions.assertThat(this.only().reason()).isEqualTo("first");
+    }
+
+    @Test
+    void anEmptyQuotedReasonIsNoReason() throws IOException {
+        this.run(this.console, "ban Steve -r \"\"");
+        Assertions.assertThat(this.only().reason())
+                .isEqualTo(this.config.settings().reasons().defaultReason())
+                .doesNotContain("\"");
+
+        Files.writeString(this.dir.resolve("config.yml"),
+                "server:\n  name: lobby\nreasons:\n  require:\n    mute: true\n");
+        Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
+        this.run(this.console, "mute Steve -r \"\"");
+        Assertions.assertThat(this.console.last()).contains("Give a reason");
+        // Quotes around words are still part of the text.
+        this.run(this.console, "mute Steve -r \"said\" this");
+        Assertions.assertThat(this.all()).filteredOn(p -> p.type() == PunishmentType.MUTE)
+                .singleElement().extracting(Punishment::reason).isEqualTo("\"said\" this");
+    }
+
+    @Test
+    void namesStartingWithDashNeedQuotes() {
+        final java.util.UUID dashed =
+                java.util.UUID.fromString("5d2b7a44-0a52-4f0b-b1f8-0c7a6d3e2f10");
+        this.known(dashed, "-D_dash");
+
+        for (final String line : new String[] {"ban -D_dash -r x", "ban -D_dash",
+                "tempban -D_dash 1h -r x", "mute -D_dash -s -r x", "unban -D_dash",
+                "checkban -D_dash", "punish -D_dash misconduct"}) {
+            this.console.clear();
+            this.run(this.console, line);
+            Assertions.assertThat(this.console.last()).as(line)
+                    .contains("'-D_dash' starts with -", "in double quotes: \"-D_dash\"");
+        }
+        // A flag's short name where the target belongs is the same refusal, never a flag.
+        this.run(this.console, "ban -s Steve -r x");
+        Assertions.assertThat(this.console.last()).contains("'-s' starts with -");
+        Assertions.assertThat(this.all()).isEmpty();
+
+        this.run(this.console, "ban \"-D_dash\" -r x");
+        Assertions.assertThat(this.console.last()).contains("Banned -D_dash");
+        Assertions.assertThat(this.only().victim()).isEqualTo(PlayerVictim.of(dashed));
+        this.run(this.console, "unban \"-D_dash\"");
+        Assertions.assertThat(this.console.last()).contains("Unbanned -D_dash");
+    }
+
+    @Test
+    void namesWithDotsAndDashesAreTargets() {
+        final java.util.UUID dotted =
+                java.util.UUID.fromString("5d2b7a44-0a52-4f0b-b1f8-0c7a6d3e2f11");
+        this.known(dotted, ".D_dot");
+        this.known(ALEX, "D-dash");
+
+        this.run(this.console, "ban .D_dot -r x");
+        Assertions.assertThat(this.console.last()).contains("Banned .D_dot");
+        this.run(this.console, "mute D-dash -r x");
+        Assertions.assertThat(this.console.last()).contains("Muted D-dash");
+        this.run(this.console, "unban .D_dot");
+        Assertions.assertThat(this.console.last()).contains("Unbanned .D_dot");
+    }
+
+    @Test
+    void shortenedBansSayWhatWasAsked() throws IOException {
+        Files.writeString(this.dir.resolve("limits.yml"),
+                """
+                reduce-to-limit: true
+                groups:
+                  helper:
+                    permission: sakurabans.group.helper
+                    max-duration: {ban: 1h}
+                """);
+        Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
+        final java.util.UUID uuid =
+                java.util.UUID.fromString("7c1f3f0e-6f0c-4f5e-9f43-2b1d7b0a9c12");
+        final FakeCommandActor helper = FakeCommandActor.player(uuid, "Helper",
+                Permissions.punish(PunishmentType.BAN), Permissions.flag(PunishmentType.BAN,
+                        PunishFlags.OVERRIDE), "sakurabans.group.helper");
+
+        this.run(helper, "ban Steve -d 2h -r x");
+        Assertions.assertThat(helper.last()).contains("Banned Steve (1 hour",
+                "(you asked for 2 hours; your limit shortened it to 1 hour)");
+        this.run(helper, "ban Steve -o -r x");
+        Assertions.assertThat(helper.last())
+                .contains("(you asked for permanent; your limit shortened it to 1 hour)");
+        this.run(helper, "ban Steve -d 30m -o -r x");
+        Assertions.assertThat(helper.last()).contains("Banned Steve (30 minutes")
+                .doesNotContain("you asked for");
+        // The console has no limit.
+        this.run(this.console, "ban Steve -d 2h -o -r x");
+        Assertions.assertThat(this.console.last()).contains("Banned Steve (2 hours")
+                .doesNotContain("you asked for");
     }
 }

@@ -129,6 +129,86 @@ class PunishmentRepositoryTest extends DatabaseTest {
     }
 
     @Test
+    void replacingAnOccupantCreatedAfterTheNewTimestampEndsItAtItsOwn() {
+        // Two servers replace at once, or their clocks differ: the occupant is the younger.
+        final Punishment later = this.inserted(this.ban(PlayerVictim.of(STEVE), null));
+        this.now.set(this.now.get().minus(Duration.ofSeconds(3)));
+
+        final InsertOutcome outcome = this.punishments.insert(
+                this.ban(PlayerVictim.of(STEVE), Duration.ofDays(1)), OverridePolicy.REPLACE)
+                .join();
+
+        final InsertOutcome.Inserted inserted = (InsertOutcome.Inserted) outcome;
+        Assertions.assertThat(inserted.superseded()).isNotNull();
+        Assertions.assertThat(inserted.superseded().end()).hasValueSatisfying(end -> {
+            Assertions.assertThat(end.kind()).isEqualTo(EndKind.SUPERSEDED);
+            Assertions.assertThat(end.at()).isEqualTo(later.createdAt());
+        });
+        Assertions.assertThat(this.punishments.byId(later.id()).join().orElseThrow().end())
+                .isPresent();
+        Assertions.assertThat(this.count(SakuraTables.ACTIVE_PUNISHMENTS)).isOne();
+    }
+
+    @Test
+    void replaceIfLongerKeepsAnOccupantThatExpiresAtTheSameInstant() {
+        final Victim steve = PlayerVictim.of(STEVE);
+        final Punishment first = this.inserted(this.ban(steve, Duration.ofDays(2)));
+
+        Assertions.assertThat(this.punishments.insert(this.ban(steve, Duration.ofDays(2)),
+                OverridePolicy.REPLACE_IF_LONGER).join())
+                .as("the same expiry").isEqualTo(new InsertOutcome.Rejected(first));
+
+        final Victim alex = PlayerVictim.of(ALEX);
+        final Punishment permanent = this.inserted(this.ban(alex, null));
+        Assertions.assertThat(this.punishments.insert(this.ban(alex, null),
+                OverridePolicy.REPLACE_IF_LONGER).join())
+                .as("two permanent ones").isEqualTo(new InsertOutcome.Rejected(permanent));
+    }
+
+    @Test
+    void simultaneousWarningsOfOneAccountCountOneAfterTheOther() {
+        final UUID account = UUID.randomUUID();
+        // Under both of the account's victims: they are counted together.
+        final List<CompletableFuture<InsertOutcome>> racing = IntStream.range(0, 8)
+                .mapToObj(i -> this.punishments.insert(this.punishment(PunishmentType.WARN,
+                        i % 2 == 0 ? PlayerVictim.of(account)
+                                : CompositeVictim.of(account, this.home),
+                        GlobalScope.INSTANCE, null, MODERATOR), OverridePolicy.REJECT))
+                .toList();
+
+        final List<Long> counts = new ArrayList<>();
+        final Map<Long, Long> countById = new HashMap<>();
+        for (final CompletableFuture<InsertOutcome> outcome : racing) {
+            final InsertOutcome.Inserted inserted = (InsertOutcome.Inserted) outcome.join();
+            counts.add(inserted.activeWarnings());
+            countById.put(inserted.punishment().id(), inserted.activeWarnings());
+        }
+        Assertions.assertThat(counts).as("no number twice, none left out")
+                .containsExactlyInAnyOrder(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        // In the order they were stored.
+        final List<Long> ids = countById.keySet().stream().sorted().toList();
+        for (int i = 0; i < ids.size(); i++) {
+            Assertions.assertThat(countById.get(ids.get(i))).isEqualTo(i + 1L);
+        }
+    }
+
+    @Test
+    void onlyWarningsOfAccountsCarryTheirCount() {
+        final InsertOutcome.Inserted warned = (InsertOutcome.Inserted) this.punishments.insert(
+                this.punishment(PunishmentType.WARN, PlayerVictim.of(STEVE),
+                        GlobalScope.INSTANCE, null, MODERATOR), OverridePolicy.REJECT).join();
+        final InsertOutcome.Inserted address = (InsertOutcome.Inserted) this.punishments.insert(
+                this.punishment(PunishmentType.WARN, AddressVictim.of(this.home),
+                        GlobalScope.INSTANCE, null, MODERATOR), OverridePolicy.REJECT).join();
+        final InsertOutcome.Inserted banned = (InsertOutcome.Inserted) this.punishments.insert(
+                this.ban(PlayerVictim.of(STEVE), null), OverridePolicy.REJECT).join();
+
+        Assertions.assertThat(warned.activeWarnings()).isEqualTo(1L);
+        Assertions.assertThat(address.activeWarnings()).isNull();
+        Assertions.assertThat(banned.activeWarnings()).isNull();
+    }
+
+    @Test
     void replaceIfLongerReplacesOnlyWithLongerPunishments() {
         final Victim steve = PlayerVictim.of(STEVE);
         this.inserted(this.ban(steve, Duration.ofDays(2)));

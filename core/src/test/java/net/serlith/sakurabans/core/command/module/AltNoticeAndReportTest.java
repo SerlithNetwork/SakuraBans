@@ -40,13 +40,13 @@ class AltNoticeAndReportTest extends CommandTest {
     void altsTakeOptionalStrictness() {
         this.run(this.console, "alts Steve");
         Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("1 known alts (normal)"));
+                Assertions.assertThat(line).contains("1 known alts (normal, page 1/1)"));
         Assertions.assertThat(this.console.last()).contains("Alex", "203.0.113.7");
 
         this.console.clear();
         this.run(this.console, "alts Steve STERN");
         Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("2 known alts (stern)"));
+                Assertions.assertThat(line).contains("2 known alts (stern, page 1/1)"));
         Assertions.assertThat(this.console.texts())
                 .anySatisfy(line -> Assertions.assertThat(line).contains("Bob"));
 

@@ -20,6 +20,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -83,6 +84,14 @@ public final class Replies {
         return Placeholder.unparsed("remaining", left == null ? ""
                 : this.placeholders.duration(Duration.ofSeconds(left.plusMillis(999).toSeconds()),
                         this.runner.locale(actor)));
+    }
+
+    /** {@code <asked>}: the length that was asked for; none is a permanent one. */
+    public TagResolver asked(final CommandActor actor, final @Nullable Duration asked) {
+        final Locale locale = this.runner.locale(actor);
+        return Placeholder.unparsed("asked", asked == null
+                ? this.messages.renderPlain(MessageKey.TIME_PERMANENT, locale)
+                : this.placeholders.duration(asked, locale));
     }
 
     public TagResolver victimCountry(final Punishment punishment) {

@@ -156,6 +156,14 @@ public final class Keys {
             Internal.createUniqueKey(SakuraTables.INSTANCES, name("instances_pk"),
                     new TableField[] {SakuraTables.INSTANCES.ID}, true);
 
+    // A player switching servers is on both for a moment.
+    public static final UniqueKey<SbOnlinePlayersRecord> ONLINE_PLAYERS_PK =
+            Internal.createUniqueKey(SakuraTables.ONLINE_PLAYERS, name("online_players_pk"),
+                    new TableField[] {
+                            SakuraTables.ONLINE_PLAYERS.UUID,
+                            SakuraTables.ONLINE_PLAYERS.INSTANCE_ID
+                    }, true);
+
     public static final UniqueKey<SbSyncMessagesRecord> SYNC_MESSAGES_PK =
             Internal.createUniqueKey(SakuraTables.SYNC_MESSAGES, name("sync_messages_pk"),
                     new TableField[] {SakuraTables.SYNC_MESSAGES.ID}, true);

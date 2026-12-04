@@ -15,10 +15,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.InstantSource;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -100,13 +103,97 @@ class CoreBootstrapTest {
     }
 
     @Test
-    void anInvalidConfigurationRefusesPhaseOne() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
-                "enforcement:\n  address-strictness: NOPE\n");
+    void anInvalidConfigYmlIsSetAsideAndTheCoreStartsOnTheDefaults() throws Exception {
+        final String broken = "server:\n  name: lobby\nenforcement:\n"
+                + "  address-strictness: NOPE\n";
+        Files.writeString(this.dir.resolve("config.yml"), broken);
+        final CoreComponents components = this.components();
+
+        final SakuraBansCore core = CoreBootstrap.create(components);
+
+        assertThat(core.state()).isEqualTo(LifecycleState.CREATED);
+        assertThat(components.config().settings().server().name()).isNull();
+        try (Stream<Path> files = Files.list(this.dir)) {
+            assertThat(files.filter(file -> file.getFileName().toString()
+                    .startsWith("config.yml.broken-"))).singleElement()
+                    .satisfies(aside -> assertThat(aside).hasContent(broken));
+        }
+        assertThat(this.errors())
+                .anyMatch(line -> line.contains("enforcement.address-strictness"))
+                .anyMatch(line -> line.contains("config.yml.broken-"))
+                .anyMatch(line -> line.contains("DEFAULT settings"));
+        core.start(new FakePlatform());
+        assertThat(core.state()).isEqualTo(LifecycleState.RUNNING);
+        core.stop();
+    }
+
+    @Test
+    void anInvalidOtherFileRefusesPhaseOneAndIsReportedNotThrown() throws Exception {
+        Files.writeString(this.dir.resolve("limits.yml"),
+                "reduce-to-limit: true\nconsole-cooldown: soon\ngroups: {}\n");
 
         assertThatThrownBy(() -> CoreBootstrap.create(this.components()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(this.log.entries("error")).isNotEmpty();
+
+        final RecordingLogger reported = new RecordingLogger();
+        assertThat(CoreBootstrap.createOrReport(
+                new CoreEnvironment(this.dir, reported.logger(), false))).isEmpty();
+        final List<RecordingLogger.Entry> errors = reported.entries("error");
+        assertThat(errors).extracting(RecordingLogger.Entry::format)
+                .anyMatch(line -> line.contains("limits.yml: console-cooldown"))
+                .last().asString().isEqualTo(SakuraBansCore.NOT_RUNNING);
+        assertThat(errors).as("the key path is the message; no stack trace")
+                .noneMatch(entry -> Arrays.stream(entry.arguments())
+                        .anyMatch(argument -> argument instanceof Throwable));
+        assertThat(this.dir.resolve("limits.yml")).content().contains("console-cooldown: soon");
+    }
+
+    @Test
+    void failedStartsAreReportedOnceAndLeaveTheCoreStopped() throws Exception {
+        // Another address-hash-key than the one the database was set up with.
+        final SakuraBansCore first = CoreBootstrap.create(this.components());
+        first.start(new FakePlatform());
+        first.stop();
+        final Path storage = this.dir.resolve("storage.yml");
+        Files.writeString(storage, Files.readString(storage).replaceAll(
+                "(?m)^address-hash-key:.*$",
+                "address-hash-key: 'another-address-hash-key-0123456789-abcdef'"));
+        final RecordingLogger reported = new RecordingLogger();
+        final CoreComponents components = new CoreComponents(
+                new CoreEnvironment(this.dir, reported.logger(), false), InstantSource.system());
+        final SakuraBansCore core = CoreBootstrap.create(components);
+
+        assertThat(core.startOrReport(new FakePlatform())).isFalse();
+
+        assertThat(core.state()).isEqualTo(LifecycleState.STOPPED);
+        assertThat(components.lifecycle().startFailed()).isTrue();
+        assertThat(components.executors().terminated()).isTrue();
+        final List<RecordingLogger.Entry> errors = reported.entries("error");
+        assertThat(errors).extracting(RecordingLogger.Entry::format)
+                .anyMatch(line -> line.startsWith("SakuraBans failed to start: storage.yml:"
+                        + " address-hash-key is not the key this database was set up with"))
+                .last().asString().isEqualTo(SakuraBansCore.NOT_RUNNING);
+        assertThat(errors.stream().filter(entry -> Arrays.stream(entry.arguments())
+                .anyMatch(argument -> argument instanceof Throwable)))
+                .as("the stack trace, once").hasSize(1);
+        assertThatThrownBy(core::reload).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void startsThatWorkAreNotReported() {
+        final CoreComponents components = this.components();
+        final SakuraBansCore core = CoreBootstrap.create(components);
+
+        assertThat(core.startOrReport(new FakePlatform())).isTrue();
+
+        assertThat(core.state()).isEqualTo(LifecycleState.RUNNING);
+        assertThat(components.lifecycle().startFailed()).isFalse();
+        assertThat(this.log.entries("error")).isEmpty();
+        core.stop();
+    }
+
+    private List<String> errors() {
+        return this.log.entries("error").stream().map(RecordingLogger.Entry::format).toList();
     }
 
     @Test

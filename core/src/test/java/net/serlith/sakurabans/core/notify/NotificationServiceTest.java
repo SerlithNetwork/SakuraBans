@@ -397,6 +397,7 @@ class NotificationServiceTest extends ServiceTest {
     @Test
     void warningsAndKicksHaveTheirOwnPublicLines() {
         this.punish(PunishmentType.WARN, Visibility.NORMAL);
+        this.platform.join(STEVE, "Steve", this.home);
         this.punish(PunishmentType.KICK, Visibility.NORMAL);
 
         Assertions.assertThat(texts(this.player)).hasSize(2)

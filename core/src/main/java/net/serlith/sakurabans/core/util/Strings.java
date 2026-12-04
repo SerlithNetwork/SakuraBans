@@ -7,9 +7,10 @@ import java.util.regex.Pattern;
 
 public final class Strings {
 
-    // Mojang allows 1-16 characters of letters, digits and '_' (older accounts may be shorter
-    // than the 3 characters new names need).
-    private static final Pattern JAVA_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
+    // What a vanilla server lets join (StringUtil.isValidPlayerName): 1-16 printable ASCII
+    // characters other than the space. Mojang's own accounts only have letters, digits and
+    // '_', but an offline-mode server takes the rest.
+    private static final Pattern JAVA_NAME = Pattern.compile("[\\x21-\\x7E]{1,16}");
     private static final Pattern BEDROCK_NAME = Pattern.compile("[A-Za-z0-9_]{1,31}");
 
     private Strings() {

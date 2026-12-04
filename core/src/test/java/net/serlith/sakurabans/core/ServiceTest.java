@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.event.EventPriority;
 import net.serlith.sakurabans.api.event.PunishmentCreatedEvent;
 import net.serlith.sakurabans.api.event.SakuraEvent;
 import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.core.admin.InstanceRegistry;
 import net.serlith.sakurabans.core.admin.SakuraMessageTemplateService;
 import net.serlith.sakurabans.core.admin.SakuraSettingsService;
 import net.serlith.sakurabans.core.alts.AltService;
@@ -35,6 +36,7 @@ import net.serlith.sakurabans.core.notify.Throttle;
 import net.serlith.sakurabans.core.permission.*;
 import net.serlith.sakurabans.core.player.NameCache;
 import net.serlith.sakurabans.core.player.NameLookup;
+import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.player.SakuraIntegrationRegistry;
 import net.serlith.sakurabans.core.punish.*;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
@@ -65,6 +67,8 @@ public abstract class ServiceTest extends DatabaseTest {
     protected static final UUID MOD = UUID.fromString("0f6b8d6a-1d34-4b2e-9c1e-5b7a1e1d2c3b");
     protected static final Actor MODERATOR = Actor.of(PlayerOperator.of(MOD, "Mod"), "in-game");
     protected static final Actor CONSOLE = Actor.of(ConsoleOperator.INSTANCE, "console");
+    /** This server's id in the instance registry, as far as {@link #presence} knows. */
+    protected static final String INSTANCE = "5e1f0000-0000-4000-8000-000000000001";
 
     protected final FakePlatform platform;
     protected final Lifecycle lifecycle = new Lifecycle();
@@ -111,6 +115,8 @@ public abstract class ServiceTest extends DatabaseTest {
     protected SakuraTemplateService templates;
     protected TemplateActions templateActions;
     protected WarningActions warningActions;
+    protected OnlinePlayerRepository onlinePlayers;
+    protected OnlinePresence presence;
     protected final SakuraIntegrationRegistry integrations = new SakuraIntegrationRegistry();
     protected InetAddress home;
 
@@ -220,16 +226,20 @@ public abstract class ServiceTest extends DatabaseTest {
         this.templates.reload().join();
         this.templateActions = new TemplateActions(this.platform, this.names,
                 this.log.logger());
-        this.warningActions = new WarningActions(this.bus, this.punishments, this.config,
-                this.platform, this.names, this.clock, this.log.logger());
+        this.warningActions = new WarningActions(this.bus, this.config, this.platform,
+                this.names, this.log.logger());
         this.warningActions.start();
+        this.onlinePlayers = new OnlinePlayerRepository(this.storage);
+        this.presence = new OnlinePresence(this.platform, this.onlinePlayers,
+                () -> Optional.of(INSTANCE), InstanceRegistry.ALIVE, this.clock,
+                this.log.logger());
         this.service = new SakuraPunishmentService(this.lifecycle, this.executors.worker(),
                 this.clock, this.config, this.scopes, this.punishments,
                 new PunishmentFactory(this.scopes, this.config, this.players, this.platform,
                         this.clock, this.templates),
                 this.mutes, this.enforcer, this.authorization,
                 this.limits, this.exemption, this.bus, this.syncService, this.displayIds,
-                this.templates, this.templateRepository, this.templateActions,
+                this.templates, this.templateRepository, this.templateActions, this.presence,
                 this.log.logger());
         this.playerData = new SakuraPlayerDataService(new PlayerDataRepository(this.storage,
                 new PunishmentMapper(this.displayIds::display)), this.players,
@@ -246,7 +256,7 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.enforcementMessages, this.notifications, this.bus, this.clock,
                 this.altService, this.ranges, this.enforcer, this.lockdowns,
                 this.autoBans, this.counts, new DelegatingCountries(), this.allowList,
-                this.permissions, this.log.logger());
+                this.permissions, this.presence, this.log.logger());
         this.chatGate = new ChatGate(this.mutes, new CommandBlacklist(this.config),
                 this.enforcementMessages, this.notifications, this.bus, this.clock,
                 this.log.logger());

@@ -88,6 +88,7 @@ class HistoryCommandsTest extends CommandTest {
     void listsShowActivePunishmentsOfEveryone() {
         this.run(this.console, "ban Steve -r one");
         this.run(this.console, "ban Alex -r two 1h");
+        this.platform.join(ALEX, "Alex", this.home);
         this.run(this.console, "kick Alex -r three");
         this.console.clear();
 
@@ -98,10 +99,30 @@ class HistoryCommandsTest extends CommandTest {
     }
 
     @Test
+    void kicksAreInstantEndedEntriesWithNoLength() {
+        this.platform.join(STEVE, "Steve", this.home);
+        this.run(this.console, "ban Steve -r stays");
+        // The ban sent them away; a kick needs them online.
+        this.platform.join(STEVE, "Steve", this.home);
+        this.run(this.console, "kick Steve -r bye");
+        this.console.clear();
+
+        this.run(this.console, "history Steve");
+
+        final List<String> texts = this.console.texts();
+        Assertions.assertThat(texts).hasSize(3);
+        Assertions.assertThat(texts.get(1)).contains("○ kick Steve by Console (", "bye")
+                .doesNotContain("permanent", "●");
+        Assertions.assertThat(texts.get(2)).contains("● ban Steve by Console (permanent, ");
+    }
+
+    @Test
     void staffHistoryByOperatorAndConsole() {
         final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod",
                 Permissions.punish(PunishmentType.KICK));
         this.known(MOD, "Mod");
+        this.platform.join(STEVE, "Steve", this.home);
+        this.platform.join(ALEX, "Alex", this.home);
         this.run(mod, "kick Steve -r spam");
         this.run(this.console, "kick Alex -r spam");
         this.console.clear();

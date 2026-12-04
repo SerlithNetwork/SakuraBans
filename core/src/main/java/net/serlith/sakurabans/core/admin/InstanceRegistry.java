@@ -31,6 +31,8 @@ import java.util.regex.Pattern;
 public final class InstanceRegistry {
 
     public static final Duration HEARTBEAT = Duration.ofMinutes(1);
+    /** A server whose row is older missed its heartbeats: it is taken to be down. */
+    public static final Duration ALIVE = HEARTBEAT.multipliedBy(3);
     public static final Duration STALE = Duration.ofDays(7);
     static final String ID_FILE = "instance-id";
     private static final Pattern ID = Pattern.compile("[0-9a-f-]{36}");

@@ -94,4 +94,58 @@ class EditCommandsTest extends CommandTest {
         this.run(this.console, "sb evidence " + this.ban.id() + " add not a uri");
         Assertions.assertThat(this.current().evidence()).isEmpty();
     }
+
+    @Test
+    void editsNeverLastLongerThanThousandYears() {
+        this.run(this.console, "sb edit " + this.ban.id() + " duration 1001y");
+        Assertions.assertThat(this.console.last()).contains("longer than 1000 years");
+        this.run(this.console, "sb edit " + this.ban.id() + " extend 1000y");
+        Assertions.assertThat(this.console.last()).contains("longer than 1000 years");
+        this.run(this.console, "sb edit " + this.ban.id() + " extend 1001y");
+        Assertions.assertThat(this.console.last()).contains("'1001y' is not a duration");
+        Assertions.assertThat(this.current().expiresAt())
+                .contains(this.ban.createdAt().plus(Duration.ofDays(1)));
+        this.run(this.console, "sb edit " + this.ban.id() + " duration nonsense");
+        Assertions.assertThat(this.console.last()).contains("That doesn't work: nonsense");
+
+        this.run(this.console, "sb edit " + this.ban.id() + " duration 1000y");
+        Assertions.assertThat(this.current().expiresAt())
+                .contains(this.ban.createdAt().plus(Duration.ofDays(365_000)));
+        this.run(this.console, "sb edit " + this.ban.id() + " extend 1s");
+        Assertions.assertThat(this.console.last()).contains("longer than 1000 years");
+    }
+
+    @Test
+    void extendingAnEndedPermanentBanSaysItHasEnded() {
+        this.run(this.console, "sb edit " + this.ban.id() + " duration perm");
+        this.run(this.console, "unban Steve");
+        Assertions.assertThat(this.current().end()).isPresent();
+
+        this.console.clear();
+        this.run(this.console, "sb edit " + this.ban.id() + " extend 1h");
+        Assertions.assertThat(this.console.last()).contains("isn't active any more")
+                .doesNotContain("is permanent");
+    }
+
+    @Test
+    void infoOfReplacedBanNamesNoRevoker() {
+        this.run(this.console, "ban Steve -o -r again");
+        this.console.clear();
+        this.run(this.console, "sb info " + this.ban.id());
+        final String ended = this.console.texts().stream()
+                .filter(line -> line.startsWith("Ended:")).findFirst().orElseThrow();
+        Assertions.assertThat(ended).startsWith("Ended: superseded (").endsWith(")")
+                .doesNotContain(", )");
+
+        this.run(this.console, "unban Steve -r appealed");
+        final long second = this.service.query(net.serlith.sakurabans.api.punish.PunishmentQuery
+                .builder().build()).join().items().stream()
+                .filter(punishment -> punishment.id() != this.ban.id()).findFirst()
+                .orElseThrow().id();
+        this.console.clear();
+        this.run(this.console, "sb info " + second);
+        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
+                Assertions.assertThat(line).startsWith("Ended: revoked (")
+                        .contains(", Console)", "appealed"));
+    }
 }

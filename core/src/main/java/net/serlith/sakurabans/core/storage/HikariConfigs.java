@@ -45,6 +45,12 @@ final class HikariConfigs {
             properties.put("prepStmtCacheSqlLimit", "2048");
             properties.put("useServerPrepStmts", "true");
         }
+        if (settings.type() == StorageType.POSTGRESQL) {
+            // The driver's own default waits without limit for a server that accepts the
+            // connection and never answers, and ignores the timeout Hikari sets.
+            properties.put("loginTimeout",
+                    Long.toString(Math.max(1, settings.pool().connectionTimeout().toSeconds())));
+        }
         // The owner's properties win over our defaults.
         properties.putAll(settings.properties());
         properties.forEach(config::addDataSourceProperty);

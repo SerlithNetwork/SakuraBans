@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import io.leangen.geantyref.TypeToken;
 import net.serlith.sakurabans.core.command.parser.QuotedTokens;
+import net.serlith.sakurabans.core.command.parser.StrictnessOrPageParser;
 import net.serlith.sakurabans.core.command.parser.TokenParsers;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.Command;
@@ -58,7 +59,8 @@ class BrigadierTreeTest extends CommandTest {
             "history Steve", "history Steve 2", "staffhistory Steve", "staffhistory Steve 2",
             "warns", "warns Steve", "warns Steve 2", "banlist", "banlist 2", "mutelist",
             "warnlist 3",
-            "alts Steve", "alts 203.0.113.7", "alts Steve strict", "ipreport",
+            "alts Steve", "alts 203.0.113.7", "alts Steve strict", "alts Steve 2",
+            "alts Steve strict 2", "ipreport",
             "iphistory Steve", "iphistory 203.0.113.7", "namehistory Steve", "lastuuid Steve",
             "geoip Steve", "geoip 203.0.113.7",
             "lockdown", "lockdown -r Maintenance", "lockdown end", "lockdown status",
@@ -151,7 +153,8 @@ class BrigadierTreeTest extends CommandTest {
 
     private static final Set<Class<?>> STANDARD_PARSERS = Set.of(LiteralParser.class,
             CommandFlagParser.class, StringParser.class, IntegerParser.class, EnumParser.class,
-            UUIDParser.class);
+            UUIDParser.class,
+            StrictnessOrPageParser.class);
 
     /** What Paper parses the token parsers with: {@code PaperTokenArgument}. */
     private static final class Token implements ArgumentType<String> {

@@ -14,7 +14,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.time.Duration;
 
-final class ConfigFiles {
+public final class ConfigFiles {
 
     static final String CONFIG = "config.yml";
     static final String STORAGE = "storage.yml";
@@ -64,6 +64,24 @@ final class ConfigFiles {
             }
         }
         return file;
+    }
+
+    /**
+     * An exception's message, followed by its cause's: a YAML syntax error has its line and
+     * column only in the parser's exception, which the loader wraps.
+     */
+    public static String describe(final Exception e) {
+        final String message = e.getMessage();
+        final String own = message == null ? e.getClass().getSimpleName() : flat(message);
+        final Throwable cause = e.getCause();
+        final String parser = cause == null || cause.getMessage() == null ? ""
+                : flat(cause.getMessage());
+        return parser.isEmpty() || own.contains(parser) ? own : own + ": " + parser;
+    }
+
+    /** On one line: the parser's message spans several, with a snippet of the file. */
+    private static String flat(final String text) {
+        return text.strip().replaceAll("\\s+", " ");
     }
 
     static InputStream defaultResource(final String name) {

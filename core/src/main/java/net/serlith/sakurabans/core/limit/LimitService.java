@@ -90,8 +90,7 @@ public final class LimitService implements PunishLimits {
         if (!limits.reduceToLimit()) {
             return new Prepared.Refused(Reason.LIMIT_EXCEEDED);
         }
-        final Instant reduced = punishment.createdAt().plus(max.get());
-        return ready.withPunishment(punishment.withExpiry(reduced));
+        return ready.shortenedTo(punishment.createdAt().plus(max.get()));
     }
 
     private Prepared consoleCooldown(final Prepared.Ready ready, final LimitSettings limits) {

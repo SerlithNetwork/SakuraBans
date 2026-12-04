@@ -90,7 +90,7 @@ class QuotedArgumentsTest extends CommandTest {
 
     @Test
     void wrongValuesFailAsTheirOwnKind() {
-        Assertions.assertThat(this.parse(this.parsers().get("target"), "\"not-a-name\" rest")
+        Assertions.assertThat(this.parse(this.parsers().get("target"), "\"seventeen_letters\" rest")
                 .failure().orElseThrow()).isInstanceOf(TargetParser.TargetException.class);
         Assertions.assertThat(this.parse(this.parsers().get("duration"), "\"soon\" rest")
                 .failure()).get().isInstanceOf(DurationParser.DurationException.class);
@@ -100,8 +100,9 @@ class QuotedArgumentsTest extends CommandTest {
 
     @Test
     void wrongValuesAreShownWithoutTheirQuotes() {
-        this.run(this.console, "ban \"not-a-name\" -r x");
-        Assertions.assertThat(this.console.last()).contains(" 'not-a-name' is not a player");
+        this.run(this.console, "ban \"seventeen_letters\" -r x");
+        Assertions.assertThat(this.console.last())
+                .contains(" 'seventeen_letters' is not a player");
     }
 
     @Test
@@ -182,6 +183,11 @@ class QuotedArgumentsTest extends CommandTest {
                 .contains("global", "\"server:kitpvp\"").doesNotContain("local");
         Assertions.assertThat(this.suggest("ban ")).contains("Steve", "\"*Alex\"");
         Assertions.assertThat(this.suggest("ban St")).containsExactly("Steve");
+        // A name that starts with '-' is only taken in quotes, so it is suggested in them.
+        this.names.put(MOD, "-Dash");
+        Assertions.assertThat(this.suggest("ban ")).contains("\"-Dash\"")
+                .doesNotContain("-Dash");
+        Assertions.assertThat(this.suggest("ban \"-D")).containsExactly("\"-Dash\"");
         Assertions.assertThat(this.suggest("ban \"St")).containsExactly("\"Steve\"");
         Assertions.assertThat(this.suggest("tempban Steve ")).contains("1h", "7d");
         Assertions.assertThat(this.suggest("tempban Steve \"1")).contains("\"1h\"");

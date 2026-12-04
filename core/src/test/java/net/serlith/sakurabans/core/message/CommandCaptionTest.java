@@ -52,6 +52,7 @@ class CommandCaptionTest {
             Map.entry("exception.invalid_sender_list", List.of("actual", "expected")),
             Map.entry("exception.invalid_syntax", List.of("syntax")),
             Map.entry("sakurabans.target", List.of("input")),
+            Map.entry("sakurabans.target_dash", List.of("input")),
             Map.entry("sakurabans.duration", List.of("input")),
             Map.entry("sakurabans.scope", List.of("input")),
             Map.entry("sakurabans.quote", List.of("input")));

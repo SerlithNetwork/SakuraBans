@@ -190,6 +190,7 @@ class TemplateVariantsTest extends ServiceTest {
             Assertions.assertThat(p.punishment().template().orElseThrow().variant())
                     .hasValue(CategoryScope.of("pvp"));
         });
+        this.platform.join(STEVE, "Steve", this.home);
         final LadderResult second = this.service.applyLadder(LadderRequest.builder("misconduct",
                 PlayerVictim.of(STEVE), MODERATOR).scope(GlobalScope.INSTANCE).build(),
                 PunishOptions.defaults()).join();

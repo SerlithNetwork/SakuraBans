@@ -68,6 +68,12 @@ public sealed interface PunishResult permits PunishResult.Success, PunishResult.
             /** The victim is exempt from punishments by this operator. */
             EXEMPT,
 
+            /**
+             * A kick of a victim who isn't online on any server of the network: the player, or
+             * for an address or a range, anybody with such an address. Nothing was stored.
+             */
+            NOT_ONLINE,
+
             /** A {@code PunishmentCreateEvent} listener cancelled it. */
             CANCELLED,
 

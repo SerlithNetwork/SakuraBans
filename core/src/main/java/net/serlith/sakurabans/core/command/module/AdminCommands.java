@@ -409,11 +409,15 @@ public final class AdminCommands implements CommandModule {
         final ReloadResult result = this.config.reload();
         switch (result) {
             case ReloadResult.Reloaded reloaded -> {
-                this.messages.load();
+                final List<String> languageProblems = this.messages.load();
                 this.scopes.checkServerName();
                 Futures.logged(this.registry.refresh(), this.logger,
                         "refresh this server in the instance registry");
                 this.runner.send(actor, MessageKey.RELOAD_DONE);
+                for (final String problem : languageProblems) {
+                    this.runner.send(actor, MessageKey.RELOAD_MESSAGES_PROBLEM,
+                            Placeholder.unparsed("problem", problem));
+                }
                 if (!reloaded.restartRequired().isEmpty()) {
                     this.runner.send(actor, MessageKey.RELOAD_RESTART, Placeholder.unparsed(
                             "files", String.join(", ", reloaded.restartRequired())));

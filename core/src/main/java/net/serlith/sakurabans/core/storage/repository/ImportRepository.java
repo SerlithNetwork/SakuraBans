@@ -329,7 +329,8 @@ public final class ImportRepository {
         return SakuraTables.all().stream()
                 .filter(table -> table != SakuraTables.META && table != SakuraTables.SYNC_MESSAGES
                         && table != SakuraTables.EDITOR_SESSIONS
-                        && table != SakuraTables.INSTANCES)
+                        && table != SakuraTables.INSTANCES
+                        && table != SakuraTables.ONLINE_PLAYERS)
                 .toList();
     }
 

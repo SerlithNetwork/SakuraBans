@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -82,6 +83,36 @@ class AuthorizationServiceTest extends ServiceTest {
         this.mod.grant(Permissions.punish(PunishmentType.BAN));
         Assertions.assertThat(this.ban(MODERATOR, STEVE))
                 .isInstanceOf(PunishResult.Success.class);
+    }
+
+    @Test
+    void temporaryNodeAloneAllowsTemporaryBansAndMutes() {
+        this.mod.grant(Permissions.temporary(PunishmentType.BAN),
+                Permissions.temporary(PunishmentType.WARN));
+
+        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.BAN,
+                null, null, true))).isEqualTo(Decision.ALLOWED);
+        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.BAN,
+                null, null, false))).as("a permanent ban needs the plain node")
+                .isEqualTo(Decision.NO_PERMISSION);
+        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.MUTE,
+                null, null, true))).as("the node of another type")
+                .isEqualTo(Decision.NO_PERMISSION);
+        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.WARN,
+                null, null, true))).as("only bans and mutes have a temporary node")
+                .isEqualTo(Decision.NO_PERMISSION);
+        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.BAN,
+                null, "cheating", true))).as("the template node is still needed")
+                .isEqualTo(Decision.NO_PERMISSION);
+        this.mod.grant(Permissions.template("cheating"));
+        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.BAN,
+                null, "cheating", true))).isEqualTo(Decision.ALLOWED);
+
+        Assertions.assertThat(this.service.punish(DraftPunishment.builder(PunishmentType.BAN,
+                PlayerVictim.of(STEVE), MODERATOR).duration(Duration.ofHours(1)).build(),
+                PunishOptions.defaults()).join()).isInstanceOf(PunishResult.Success.class);
+        Assertions.assertThat(reason(this.ban(MODERATOR, ALEX)))
+                .isEqualTo(PunishResult.Failure.Reason.FORBIDDEN);
     }
 
     @Test

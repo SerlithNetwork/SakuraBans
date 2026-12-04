@@ -35,6 +35,7 @@ public final class SakuraTables {
     public static SbMessageOverrides MESSAGE_OVERRIDES;
     public static SbEditorSessions EDITOR_SESSIONS;
     public static SbInstances INSTANCES;
+    public static SbOnlinePlayers ONLINE_PLAYERS;
 
     private static @Nullable String prefix;
     private static @Nullable SakuraDatabase database;
@@ -82,6 +83,7 @@ public final class SakuraTables {
         MESSAGE_OVERRIDES = new SbMessageOverrides(tablePrefix);
         EDITOR_SESSIONS = new SbEditorSessions(tablePrefix);
         INSTANCES = new SbInstances(tablePrefix);
+        ONLINE_PLAYERS = new SbOnlinePlayers(tablePrefix);
         SakuraTables.database = new SakuraDatabase(schemaName, new SakuraCatalog(), all());
         SakuraTables.prefix = tablePrefix;
     }
@@ -128,6 +130,7 @@ public final class SakuraTables {
                 SETTING_OVERRIDES,
                 MESSAGE_OVERRIDES,
                 EDITOR_SESSIONS,
-                INSTANCES);
+                INSTANCES,
+                ONLINE_PLAYERS);
     }
 }

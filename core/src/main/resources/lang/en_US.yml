@@ -59,7 +59,9 @@ palette:
 
 error:
   internal: '<prefix><danger>Something went wrong. Please tell an administrator (incident <id>).</danger>'
+  database_timeout: '<prefix><danger>The database didn''t answer in time, so nothing was changed. Try again in a moment (incident <id>).</danger>'
   not_ready: '<prefix><danger><plugin> is still starting. Try again in a moment.</danger>'
+  start_failed: '<prefix><danger><plugin> failed to start and is not running on this server. See the console.</danger>'
   no_permission: '<prefix><danger>You don''t have permission to do that.</danger>'
 
 operator:
@@ -408,6 +410,7 @@ command:
       invalid_syntax: '<danger>Usage: <syntax></danger>'
     sakurabans:
       target: '<danger>''<input>'' is not a player, UUID, address or #id.</danger>'
+      target_dash: '<danger>''<input>'' starts with -, like a flag. A player whose name starts with - is named in double quotes: "<input>".</danger>'
       duration: '<danger>''<input>'' is not a duration (like 30m, 7d or 1mo).</danger>'
       scope: '<danger>''<input>'' is not a scope (global, local, server:<name> or category:<name>; all only when lifting punishments).</danger>'
       quote: '<danger><input> is not a complete quoted value. A value in double quotes can''t contain spaces and ends at its closing quote.</danger>'
@@ -466,21 +469,28 @@ command:
   invalid: '<prefix><danger>That doesn''t work: <details></danger>'
   unknown_target: '<prefix><danger>Nobody is known as <input>.</danger>'
   visibility_conflict: '<prefix><danger>Give only one of --public, --silent, --hide and --quiet.</danger>'
+  override_conflict: '<prefix><danger>Give only one of -o (replace what is there) and -N (replace it only if this one lasts longer).</danger>'
   id_not_allowed: '<prefix><danger>Name a player or an address here, not a punishment id.</danger>'
   range_no_permission: '<prefix><danger>You can''t punish address ranges.</danger>'
+  range_single_address: '<prefix><danger><input> is a single address, not a range: punish <address> instead.</danger>'
   no_address: '<prefix><danger>No address is known for <name>.</danger>'
   address_no_permission: '<prefix><danger>You can''t punish addresses.</danger>'
   scope_no_permission: '<prefix><danger>You can''t punish in <scope>.</danger>'
   scope_default_no_permission: '<prefix><danger>Name a scope: --global, --server, --category or --scope.</danger>'
+  scope_invalid_name: '<prefix><danger>''<input>'' is not a server or category name (1-64 characters of a-z, 0-9, _ and -). Nothing was punished.</danger>'
+  scope_unknown_server: '<prefix><danger>No server is called <input>. Nothing was punished.</danger>'
+  scope_unknown_category: '<prefix><danger>No category is called <input>. Nothing was punished.</danger>'
   sender_needs_name: '<prefix><danger>--sender-uuid needs --sender with a name.</danger>'
   players_only: '<prefix><danger>Only players can use this without naming someone.</danger>'
   player_required: '<prefix><danger><input> is not a player.</danger>'
   not_an_id: '<prefix><danger>''<input>'' is not a punishment id (like 12 or K7Q2M9XA).</danger>'
 punish:
-  ban: '<prefix><main>Banned <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced></main>'
-  mute: '<prefix><main>Muted <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced></main>'
+  ban: '<prefix><main>Banned <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced><shortened></main>'
+  mute: '<prefix><main>Muted <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced><shortened></main>'
   warn: '<prefix><main>Warned <accent><victim></accent>: <accent><reason></accent> <main>#<display_id></main><replaced></main>'
   replaced: ' <dark_gray>(replaced #<display_id>)</dark_gray>'
+  # After a ban or a mute that limits.yml shortened (reduce-to-limit): <asked> is what was typed.
+  shortened: ' <highlight>(you asked for <asked>; your limit shortened it to <duration>)</highlight>'
   kick: '<prefix><main>Kicked <accent><victim></accent>: <accent><reason></accent> #<display_id></main>'
   kick_unrecorded: '<prefix><main>Kicked <accent><target></accent> without recording it.</main>'
   actions_only: '<prefix><main>Applied step <step> of <accent><name></accent> to <accent><victim></accent>: no punishment, only its actions.</main>'
@@ -489,6 +499,9 @@ punish:
     not_longer: '<prefix><danger><victim> already has an active <type> in <scope> (#<display_id>, <duration>) that lasts as long or longer; the new one isn''t longer, so nothing changed.</danger>'
     already_punished_generic: '<prefix><danger>The victim already has an active punishment of that type there. Use -o to replace it.</danger>'
     exempt: '<prefix><danger>That player can''t be punished by you.</danger>'
+    # A kick (also --no-record, and a kick from a template or a ladder step) of somebody who is
+    # on no server of the network. <target> is what was typed, or the player's name.
+    not_online: '<prefix><danger><target> isn''t online.</danger>'
     cancelled: '<prefix><danger>Another plugin cancelled this punishment.</danger>'
     limit_exceeded: '<prefix><danger>That is longer than your limit allows.</danger>'
     cooldown: '<prefix><danger>Wait <remaining> before punishing again.</danger>'
@@ -550,6 +563,8 @@ list:
     mutelist: '<prefix><main>Active mutes (<total>, page <page>/<pages>)</main>'
     warnlist: '<prefix><main>Active warnings (<total>, page <page>/<pages>)</main>'
   entry: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<duration>, <created>):</main> <accent><reason></accent><decayed>'
+  # A kick: over the moment it was issued, so it has no length.
+  entry_instant: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<created>):</main> <accent><reason></accent>'
   empty: '<prefix><main>Nothing to show.</main>'
   no_such_page: '<prefix><danger>There are only <pages> pages.</danger>'
   footer: '<main><previous> Page <page> of <pages> <next></main>'
@@ -560,7 +575,7 @@ list:
     active: '<danger>●</danger>'
     expired: '<dark_gray>○</dark_gray>'
     ended: '<accent>○</accent>'
-    instant: '<highlight>●</highlight>'
+    instant: '<highlight>○</highlight>'
 alts:
   none: '<prefix><main>No alts are known for <name>.</main>'
   # alts.auto-ban: /sb accept alts, the reminder while it is pending, and /ban's check.
@@ -569,7 +584,7 @@ alts:
     already: '<prefix><main>Automatic alt bans were already accepted.</main>'
     pending: '<prefix><highlight>alts.auto-ban is <mode> but does nothing until the console runs /sb accept alts: it bans players nobody looked at, and a shared address can link innocent accounts.</highlight>'
     confirm: '<prefix><highlight>This ban would also ban <count> linked accounts (more than <limit>). Add --confirm to ban them all.</highlight>'
-  header: '<prefix><accent><name></accent><main> has <count> known alts (<strictness>):</main>'
+  header: '<prefix><accent><name></accent><main> has <count> known alts (<strictness>, page <page>/<pages>):</main>'
   entry: '<main> - </main><accent><name></accent> <main>(last seen <last_seen>; via <addresses>)</main><punished>'
   punished: ' <danger>[<types>]</danger>'
 iphistory:
@@ -641,6 +656,7 @@ edit:
     not_found: '<prefix><danger>There is no such punishment.</danger>'
     not_active: '<prefix><danger>That punishment isn''t active any more.</danger>'
     invalid_expiry: '<prefix><danger>That would end it before now.</danger>'
+    too_long: '<prefix><danger>That would make #<display_id> longer than 1000 years, the longest a punishment can last. Make it permanent instead.</danger>'
     already_punished: '<prefix><danger>The victim already has an active <type> there.</danger>'
     exempt: '<prefix><danger>You can''t change that punishment.</danger>'
     cancelled: '<prefix><danger>Another plugin cancelled this.</danger>'
@@ -668,6 +684,8 @@ info:
   address_decayed: ' <dark_gray>(address part decayed: bans the player only)</dark_gray>'
   evidence: '<main>Evidence:</main> <accent><uri></accent> <dark_gray>(<added_by>, <added>)</dark_gray>'
   ended: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>, <revoker>)</dark_gray> <accent><revoke_reason></accent>'
+  # Ended by nobody: it expired or was replaced.
+  ended_unattributed: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>)</dark_gray>'
   voided: '<danger>Voided</danger> <dark_gray>(<at>, <actor>)</dark_gray> <accent><reason></accent>'
   audit:
     header: '<main>Changes:</main>'
@@ -687,6 +705,7 @@ audit:
     victim: '<main>victim</main> <accent><id></accent>'
   exported: '<prefix><main>Exported <accent><count></accent> audit entries to <file>.</main>'
   unknown_action: '<prefix><danger>There is no audit action <input>. Use one of: <actions>.</danger>'
+  invalid_page: '<prefix><danger>''<input>'' is not a page of the audit log: give a number from 1, or a filter like --actor.</danger>'
 lockdown:
   started: '<prefix><main>Locked down <accent><scope></accent> (ends: <ends>): only players with sakurabans.lockdown.bypass may join (players who are online stay).</main>'
   ended: '<prefix><main>Ended the lockdown of <accent><scope></accent>.</main>'
@@ -718,7 +737,7 @@ reset:
     prune: '<prefix><main>Deleted <count> ended punishments.</main>'
 addlogin:
   done: '<prefix><main>Recorded a login of <accent><name></accent> (<uuid>).</main>'
-  invalid_name: '<prefix><danger>''<input>'' is not a player name (1-16 characters of a-z, A-Z, 0-9 and _).</danger>'
+  invalid_name: '<prefix><danger>''<input>'' is not a player name (1-16 characters, none of them a space or outside ASCII).</danger>'
   invalid_address: '<prefix><danger>''<input>'' is not an IP address.</danger>'
 prune:
   confirm: '<prefix><highlight>This deletes <count> ended punishments of <name> for good. Run it again with --confirm within 30 seconds.</highlight>'
@@ -735,6 +754,7 @@ status:
   instance: '<prefix><main>- <accent><name></accent> (<platform>, <version>), last seen <seen></main>'
 reload:
   done: '<prefix><main>Reloaded the configuration and messages.</main>'
+  messages_problem: '<prefix><highlight>Messages: <problem></highlight>'
   restart: '<prefix><highlight>Changes in <files> need a restart.</highlight>'
   error: '<prefix><danger><error></danger>'
   failed: '<prefix><danger>The configuration has errors; the old settings stay active.</danger>'

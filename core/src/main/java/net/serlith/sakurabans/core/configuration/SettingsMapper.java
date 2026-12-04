@@ -7,6 +7,7 @@ import net.serlith.sakurabans.core.configuration.settings.*;
 import net.serlith.sakurabans.core.util.Cidrs;
 import net.serlith.sakurabans.core.util.Durations;
 import net.serlith.sakurabans.core.util.InetAddresses;
+import net.serlith.sakurabans.core.util.Strings;
 import net.serlith.sakurabans.core.util.Uuids;
 import org.jspecify.annotations.Nullable;
 
@@ -34,7 +35,6 @@ final class SettingsMapper {
     // Every instance runs the count queries; more often than this only loads the database.
     static final Duration MIN_PLACEHOLDER_REFRESH = Duration.ofSeconds(30);
     private static final Pattern LABEL = Pattern.compile("[a-z0-9_-]{1,32}");
-    private static final Pattern PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
     private static final Pattern GROUP = Pattern.compile("[a-z0-9_.-]{1,64}");
     private static final Pattern COLOR = Pattern.compile("#([0-9a-fA-F]{6})");
     private static final Pattern SOURCE_PREFIX = Pattern.compile("[A-Za-z0-9_]{0,32}");
@@ -445,23 +445,25 @@ final class SettingsMapper {
             final String text = entry.strip();
             final Optional<UUID> uuid = Uuids.parse(text);
             final Optional<InetAddress> address = InetAddresses.parseLiteral(text);
+            // As for a command's target, a range comes before a name (10.0.0.0/8 has a name's
+            // characters) and an entry with '/' or '*' is a range or nothing.
+            final boolean rangeLike = text.contains("/") || text.contains("*");
+            final Optional<AddressRangeVictim> range =
+                    rangeLike ? Cidrs.parse(text) : Optional.empty();
             if (uuid.isPresent()) {
                 uuids.add(uuid.get());
             } else if (address.isPresent()) {
                 final InetAddress normalized = InetAddresses.normalize(address.get());
                 addresses.add(AddressRangeVictim.of(normalized,
                         normalized.getAddress().length * 8));
-            } else if (PLAYER_NAME.matcher(text).matches()) {
+            } else if (range.isPresent()) {
+                addresses.add(range.get());
+            } else if (!rangeLike && Strings.isValidPlayerName(text)) {
                 names.add(text.toLowerCase(Locale.ROOT));
             } else {
-                final Optional<AddressRangeVictim> range = Cidrs.parse(text);
-                if (range.isPresent()) {
-                    addresses.add(range.get());
-                } else {
-                    // The entry is not echoed: it may be an address.
-                    this.error("alts.hidden-players", "has an entry that is not a player name,"
-                            + " a UUID, an address or a range (like 10.0.0.0/8)");
-                }
+                // The entry is not echoed: it may be an address.
+                this.error("alts.hidden-players", "has an entry that is not a player name,"
+                        + " a UUID, an address or a range (like 10.0.0.0/8)");
             }
         }
         return new Settings.HiddenPlayers(uuids, names, addresses);
@@ -486,7 +488,7 @@ final class SettingsMapper {
             final Optional<UUID> uuid = Uuids.parse(who);
             if (uuid.isPresent()) {
                 players.add(new Settings.ExemptPlayer(uuid.get(), null, type));
-            } else if (PLAYER_NAME.matcher(who).matches()) {
+            } else if (Strings.isValidPlayerName(who)) {
                 players.add(new Settings.ExemptPlayer(null, who.toLowerCase(Locale.ROOT), type));
             } else {
                 this.error("exemption.players", "\"" + entry + "\" is not a player name or UUID,"

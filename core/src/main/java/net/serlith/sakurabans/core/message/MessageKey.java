@@ -15,7 +15,10 @@ public record MessageKey(String key) {
     public static final MessageKey PALETTE_DANGER = new MessageKey("palette.danger");
 
     public static final MessageKey ERROR_INTERNAL = new MessageKey("error.internal");
+    public static final MessageKey ERROR_DATABASE_TIMEOUT =
+            new MessageKey("error.database_timeout");
     public static final MessageKey ERROR_NOT_READY = new MessageKey("error.not_ready");
+    public static final MessageKey ERROR_START_FAILED = new MessageKey("error.start_failed");
     public static final MessageKey ERROR_NO_PERMISSION = new MessageKey("error.no_permission");
 
     public static final MessageKey OPERATOR_CONSOLE = new MessageKey("operator.console");
@@ -154,6 +157,8 @@ public record MessageKey(String key) {
             new MessageKey("command.caption.exception.invalid_syntax");
     public static final MessageKey COMMAND_CAPTION_SAKURABANS_TARGET =
             new MessageKey("command.caption.sakurabans.target");
+    public static final MessageKey COMMAND_CAPTION_SAKURABANS_TARGET_DASH =
+            new MessageKey("command.caption.sakurabans.target_dash");
     public static final MessageKey COMMAND_CAPTION_SAKURABANS_DURATION =
             new MessageKey("command.caption.sakurabans.duration");
     public static final MessageKey COMMAND_CAPTION_SAKURABANS_SCOPE =
@@ -225,10 +230,14 @@ public record MessageKey(String key) {
             new MessageKey("command.unknown_target");
     public static final MessageKey COMMAND_VISIBILITY_CONFLICT =
             new MessageKey("command.visibility_conflict");
+    public static final MessageKey COMMAND_OVERRIDE_CONFLICT =
+            new MessageKey("command.override_conflict");
     public static final MessageKey COMMAND_ID_NOT_ALLOWED =
             new MessageKey("command.id_not_allowed");
     public static final MessageKey COMMAND_RANGE_NO_PERMISSION =
             new MessageKey("command.range_no_permission");
+    public static final MessageKey COMMAND_RANGE_SINGLE_ADDRESS =
+            new MessageKey("command.range_single_address");
     public static final MessageKey COMMAND_NO_ADDRESS = new MessageKey("command.no_address");
     public static final MessageKey COMMAND_ADDRESS_NO_PERMISSION =
             new MessageKey("command.address_no_permission");
@@ -236,6 +245,12 @@ public record MessageKey(String key) {
             new MessageKey("command.scope_no_permission");
     public static final MessageKey COMMAND_SCOPE_DEFAULT_NO_PERMISSION =
             new MessageKey("command.scope_default_no_permission");
+    public static final MessageKey COMMAND_SCOPE_INVALID_NAME =
+            new MessageKey("command.scope_invalid_name");
+    public static final MessageKey COMMAND_SCOPE_UNKNOWN_SERVER =
+            new MessageKey("command.scope_unknown_server");
+    public static final MessageKey COMMAND_SCOPE_UNKNOWN_CATEGORY =
+            new MessageKey("command.scope_unknown_category");
     public static final MessageKey COMMAND_SENDER_NEEDS_NAME =
             new MessageKey("command.sender_needs_name");
     public static final MessageKey COMMAND_PLAYERS_ONLY = new MessageKey("command.players_only");
@@ -246,6 +261,7 @@ public record MessageKey(String key) {
     public static final MessageKey PUNISH_WARN = new MessageKey("punish.warn");
     public static final MessageKey PUNISH_KICK = new MessageKey("punish.kick");
     public static final MessageKey PUNISH_REPLACED = new MessageKey("punish.replaced");
+    public static final MessageKey PUNISH_SHORTENED = new MessageKey("punish.shortened");
     public static final MessageKey PUNISH_KICK_UNRECORDED =
             new MessageKey("punish.kick_unrecorded");
     public static final MessageKey PUNISH_FAILURE_UNRECORDED_OPTIONS =
@@ -256,6 +272,8 @@ public record MessageKey(String key) {
     public static final MessageKey PUNISH_FAILURE_ALREADY_PUNISHED =
             new MessageKey("punish.failure.already_punished");
     public static final MessageKey PUNISH_FAILURE_EXEMPT = new MessageKey("punish.failure.exempt");
+    public static final MessageKey PUNISH_FAILURE_NOT_ONLINE =
+            new MessageKey("punish.failure.not_online");
     public static final MessageKey PUNISH_FAILURE_CANCELLED =
             new MessageKey("punish.failure.cancelled");
     public static final MessageKey PUNISH_FAILURE_LIMIT_EXCEEDED =
@@ -330,6 +348,7 @@ public record MessageKey(String key) {
     public static final MessageKey LIST_HEADER_MUTELIST = new MessageKey("list.header.mutelist");
     public static final MessageKey LIST_HEADER_WARNLIST = new MessageKey("list.header.warnlist");
     public static final MessageKey LIST_ENTRY = new MessageKey("list.entry");
+    public static final MessageKey LIST_ENTRY_INSTANT = new MessageKey("list.entry_instant");
     public static final MessageKey LIST_EMPTY = new MessageKey("list.empty");
     public static final MessageKey LIST_NO_SUCH_PAGE = new MessageKey("list.no_such_page");
     public static final MessageKey LIST_FOOTER = new MessageKey("list.footer");
@@ -425,6 +444,8 @@ public record MessageKey(String key) {
             new MessageKey("edit.failure.not_active");
     public static final MessageKey EDIT_FAILURE_INVALID_EXPIRY =
             new MessageKey("edit.failure.invalid_expiry");
+    public static final MessageKey EDIT_FAILURE_TOO_LONG =
+            new MessageKey("edit.failure.too_long");
     public static final MessageKey PUNISH_FAILURE_ALREADY_PUNISHED_GENERIC =
             new MessageKey("punish.failure.already_punished_generic");
     public static final MessageKey EDIT_FAILURE_ALREADY_PUNISHED =
@@ -457,6 +478,8 @@ public record MessageKey(String key) {
     public static final MessageKey INFO_ADDRESS_DECAYED =
             new MessageKey("info.address_decayed");
     public static final MessageKey INFO_ENDED = new MessageKey("info.ended");
+    public static final MessageKey INFO_ENDED_UNATTRIBUTED =
+            new MessageKey("info.ended_unattributed");
     public static final MessageKey INFO_VOIDED = new MessageKey("info.voided");
     public static final MessageKey INFO_AUDIT_HEADER = new MessageKey("info.audit.header");
     public static final MessageKey INFO_AUDIT_ENTRY = new MessageKey("info.audit.entry");
@@ -532,6 +555,8 @@ public record MessageKey(String key) {
     public static final MessageKey PRUNE_NONE = new MessageKey("prune.none");
     public static final MessageKey STATUS_BODY = new MessageKey("status.body");
     public static final MessageKey RELOAD_DONE = new MessageKey("reload.done");
+    public static final MessageKey RELOAD_MESSAGES_PROBLEM =
+            new MessageKey("reload.messages_problem");
     public static final MessageKey RELOAD_RESTART = new MessageKey("reload.restart");
     public static final MessageKey RELOAD_ERROR = new MessageKey("reload.error");
     public static final MessageKey RELOAD_FAILED = new MessageKey("reload.failed");
@@ -685,6 +710,7 @@ public record MessageKey(String key) {
     public static final MessageKey AUDIT_SUBJECT_VICTIM = new MessageKey("audit.subject.victim");
     public static final MessageKey AUDIT_EXPORTED = new MessageKey("audit.exported");
     public static final MessageKey AUDIT_UNKNOWN_ACTION = new MessageKey("audit.unknown_action");
+    public static final MessageKey AUDIT_INVALID_PAGE = new MessageKey("audit.invalid_page");
     public static final MessageKey COMMAND_DESCRIPTION_PRIVACY =
             new MessageKey("command.description.privacy");
     public static final MessageKey PRIVACY_EXPORTED = new MessageKey("privacy.exported");

@@ -15,6 +15,7 @@ import org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler;
 import org.incendo.cloud.minecraft.extras.MinecraftHelp;
 import org.incendo.cloud.minecraft.extras.caption.RichVariable;
 import org.incendo.cloud.parser.standard.StringParser;
+import org.incendo.cloud.services.type.ConsumerService;
 
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +39,14 @@ public final class SakuraCommands {
 
     public void install(final CommandManager<CommandActor> manager) {
         manager.captionRegistry().registerProvider(SakuraCaptions.provider(this.messages));
+        // Before anything is parsed: parsers, suggestions and the handlers that don't go
+        // through the runner (help) would use services that never started.
+        manager.registerCommandPreProcessor(context -> {
+            if (this.runner.refuseAfterFailedStart(context.commandContext().sender(),
+                    !context.commandContext().isSuggestions())) {
+                ConsumerService.interrupt();
+            }
+        });
         MinecraftExceptionHandler.<CommandActor>create(CommandActor::audience)
                 .defaultInvalidSenderHandler()
                 .defaultNoPermissionHandler()
@@ -103,9 +112,39 @@ public final class SakuraCommands {
                             .permission(Permissions.HELP)
                             .optional("query", StringParser.greedyStringParser())
                             .handler(context -> help.queryCommands(
-                                    context.<String>optional("query").orElse(""),
+                                    helpQuery(manager, root, context.<String>optional("query")
+                                            .orElse("")),
                                     context.sender()))));
         });
+    }
+
+    /**
+     * The help matches a query against whole command lines, so "settings" finds nothing: it
+     * is a subcommand of the root. A query whose first word begins no command, and names one
+     * of the root's subcommands, is read as that subcommand.
+     */
+    static String helpQuery(final CommandManager<CommandActor> manager, final String root,
+            final String query) {
+        final String text = query.strip();
+        final String first = text.split(" ", 2)[0].toLowerCase(Locale.ROOT);
+        // Nothing, or only the page of the index.
+        if (first.isEmpty() || first.chars().allMatch(Character::isDigit)) {
+            return query;
+        }
+        boolean subcommand = false;
+        for (final Command<CommandActor> command : manager.commands()) {
+            for (final String alias : command.rootComponent().aliases()) {
+                if (alias.toLowerCase(Locale.ROOT).startsWith(first)) {
+                    return query;
+                }
+            }
+            final List<CommandComponent<CommandActor>> components = command.components();
+            subcommand |= command.rootComponent().aliases().contains(root)
+                    && components.size() > 1
+                    && components.get(1).type() == CommandComponent.ComponentType.LITERAL
+                    && components.get(1).aliases().stream().anyMatch(first::equalsIgnoreCase);
+        }
+        return subcommand ? root + " " + text : query;
     }
 
 }

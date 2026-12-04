@@ -19,6 +19,11 @@ public final class SchemaManager {
 
     static final String VERSION_KEY = "schema_version";
     static final String CREATED_WITH_KEY = "created_with";
+    /** "SakuraB" in ASCII: the key of PostgreSQL's advisory lock, one per database. */
+    static final long LOCK_KEY = 0x53616B75726142L;
+    static final int LOCK_TIMEOUT_SECONDS = 30;
+    /** MySQL's lock names are one per server and at most 64 characters: 11 and a SHA-1. */
+    private static final String LOCK_NAME = "concat('sakurabans-', sha1(database()))";
 
     private final SchemaUpdater updater;
     private final ComponentLogger logger;
@@ -30,7 +35,58 @@ public final class SchemaManager {
         this.channel = channel;
     }
 
+    /**
+     * Servers that start together on one database prepare it one after the other: neither
+     * {@code CREATE TABLE IF NOT EXISTS} nor the index check is safe against a concurrent one.
+     */
     public void prepare(final DSLContext dsl, final @Nullable String schema) {
+        // One connection: the lock belongs to the session that took it.
+        dsl.connection(connection -> {
+            final DSLContext session = DSL.using(connection, dsl.dialect(), dsl.settings());
+            lock(session);
+            try {
+                this.prepareLocked(session, schema);
+            } finally {
+                this.unlock(session);
+            }
+        });
+    }
+
+    private static void lock(final DSLContext session) {
+        switch (session.family()) {
+            case POSTGRES -> session.fetch("select pg_advisory_lock({0})", DSL.inline(LOCK_KEY));
+            case MYSQL, MARIADB -> {
+                // 1: taken; 0: still held by another session after the timeout.
+                final Object taken = session.fetchValue("select get_lock(" + LOCK_NAME
+                        + ", {0})", DSL.inline(LOCK_TIMEOUT_SECONDS));
+                if (!(taken instanceof Number number) || number.intValue() != 1) {
+                    throw new StorageException("Another server has been setting up this"
+                            + " database for over " + LOCK_TIMEOUT_SECONDS + " s (the schema"
+                            + " lock wasn't released). Start again once it is done.");
+                }
+            }
+            default -> {
+                // H2 is one server's file.
+            }
+        }
+    }
+
+    private void unlock(final DSLContext session) {
+        try {
+            switch (session.family()) {
+                case POSTGRES ->
+                        session.fetch("select pg_advisory_unlock({0})", DSL.inline(LOCK_KEY));
+                case MYSQL, MARIADB -> session.fetch("select release_lock(" + LOCK_NAME + ")");
+                default -> {
+                }
+            }
+        } catch (final DataAccessException e) {
+            // The database drops the lock with the session; the failure that broke it is thrown.
+            this.logger.warn("Couldn't release the schema lock: {}", e.getMessage());
+        }
+    }
+
+    private void prepareLocked(final DSLContext dsl, final @Nullable String schema) {
         if (schema != null) {
             dsl.createSchemaIfNotExists(schema).execute();
         }

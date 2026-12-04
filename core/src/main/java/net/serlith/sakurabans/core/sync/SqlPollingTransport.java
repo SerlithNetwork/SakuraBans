@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.sync;
 
+import com.google.common.base.Throwables;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class SqlPollingTransport implements SyncTransport {
@@ -33,6 +35,7 @@ public final class SqlPollingTransport implements SyncTransport {
     private final ComponentLogger logger;
     private final Map<Long, Instant> seen = new ConcurrentHashMap<>();
     private final AtomicReference<@Nullable ScheduledFuture<?>> task = new AtomicReference<>();
+    private final AtomicBoolean failing = new AtomicBoolean();
     private volatile @Nullable SyncPacketHandler handler;
     private volatile @Nullable Instant cursor;
 
@@ -63,11 +66,30 @@ public final class SqlPollingTransport implements SyncTransport {
         this.open(packets);
         final Duration interval = this.config.storage().sync().pollInterval();
         final ScheduledFuture<?> previous = this.task.getAndSet(this.executors.repeat(interval,
-                interval, () -> Futures.logged(this.poll(), this.logger, "poll sync messages")
-                        .exceptionally(failure -> 0).join()));
+                interval, () -> this.pollReporting().join()));
         if (previous != null) {
             previous.cancel(false);
         }
+    }
+
+    /** A poll that never fails: an outage is one warning, and one line when it is over. */
+    CompletableFuture<Integer> pollReporting() {
+        return this.poll().handle((handled, failure) -> {
+            if (failure == null) {
+                if (this.failing.compareAndSet(true, false)) {
+                    this.logger.info("Sync polling works again");
+                }
+                return handled;
+            }
+            if (this.failing.compareAndSet(false, true)) {
+                final Throwable cause = Throwables.getRootCause(failure);
+                this.logger.warn("Sync polling is failing, so punishments made on other servers"
+                        + " don't reach this one for now: {} (not logged again until it works)",
+                        cause.getMessage() == null ? cause.getClass().getSimpleName()
+                                : cause.getMessage());
+            }
+            return 0;
+        });
     }
 
     void open(final SyncPacketHandler packets) {

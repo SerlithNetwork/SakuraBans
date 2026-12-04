@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.message;
 
+import net.serlith.sakurabans.core.configuration.ConfigFiles;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
@@ -66,7 +67,8 @@ final class LangLoader {
         try {
             read = flatten(YamlConfigurationLoader.builder().path(file).build().load());
         } catch (final ConfigurateException e) {
-            problems.add("lang/" + name + ": " + e.getMessage() + " (the file is ignored)");
+            problems.add("lang/" + name + ": " + ConfigFiles.describe(e)
+                    + " (the file is ignored)");
             return;
         }
         final List<String> unknown = read.keySet().stream().filter(key -> !base.containsKey(key))

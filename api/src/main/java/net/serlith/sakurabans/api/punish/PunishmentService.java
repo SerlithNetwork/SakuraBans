@@ -25,6 +25,9 @@ public interface PunishmentService {
      * Creates a punishment: applies defaults, templates and limits, checks exemption,
      * fires {@code PunishmentCreateEvent}, stores it, enforces it and notifies staff.
      *
+     * <p>A kick needs its victim to be online on a server of the network; otherwise it fails
+     * with {@code NOT_ONLINE} and nothing is stored, whatever the options say.
+     *
      * @param draft the punishment to create
      * @param options visibility, override policy, enforcement and limits
      * @return the outcome

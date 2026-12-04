@@ -22,6 +22,7 @@ create table if not exists "sb_setting_overrides" ("scope_id" int not null, "k" 
 create table if not exists "sb_message_overrides" ("scope_id" int not null, "locale" varchar(16) not null, "k" varchar(128) not null, "text" text not null, "updated_at" bigint not null, constraint "sb_message_overrides_pk" primary key ("scope_id", "locale", "k"), constraint "sb_message_overrides_scope_fk" foreign key ("scope_id") references "sb_scopes" ("id") on delete cascade);
 create table if not exists "sb_editor_sessions" ("id" varchar(22) not null, "secret" bytea not null, "token" varchar(128) not null, "sections" varchar(64) not null, "creator_kind" smallint not null, "creator_uuid" bytea null, "creator_name" varchar(64) not null, "created_at" bigint not null, "last_sequence" bigint not null default 0, constraint "sb_editor_sessions_pk" primary key ("id"));
 create table if not exists "sb_instances" ("id" varchar(36) not null, "server_name" varchar(64) not null, "categories" varchar(1024) not null, "platform" varchar(16) not null, "plugin_version" varchar(64) not null, "started_at" bigint not null, "last_seen_at" bigint not null, "file_values" text not null, constraint "sb_instances_pk" primary key ("id"));
+create table if not exists "sb_online_players" ("uuid" bytea not null, "instance_id" varchar(36) not null, "since" bigint not null, constraint "sb_online_players_pk" primary key ("uuid", "instance_id"));
 create index "sb_players_last_name_ix" on "sb_players"("last_name_lower");
 create index "sb_players_last_address_ix" on "sb_players"("last_address_hash");
 create index "sb_player_names_name_ix" on "sb_player_names"("name_lower", "last_seen");
@@ -43,3 +44,4 @@ create index "sb_audit_log_actor_ix" on "sb_audit_log"("actor_uuid", "at");
 create index "sb_audit_log_action_ix" on "sb_audit_log"("action", "at");
 create index "sb_audit_log_kind_ix" on "sb_audit_log"("subject_type", "at");
 create index "sb_sync_messages_created_ix" on "sb_sync_messages"("created_at");
+create index "sb_online_players_instance_ix" on "sb_online_players"("instance_id");

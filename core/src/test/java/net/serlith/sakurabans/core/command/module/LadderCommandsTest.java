@@ -165,4 +165,19 @@ class LadderCommandsTest extends CommandTest {
         this.run(mod, "sakurabans templates reset Steve --confirm");
         Assertions.assertThat(mod.last()).contains("You don't have permission");
     }
+
+    @Test
+    void punishRefusesAnUnknownScopeAndBothOverrideFlags() {
+        this.run(this.console, "punish Steve misconduct --server nowhere");
+        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.run(this.console, "punish Steve misconduct --scope category:nothing");
+        Assertions.assertThat(this.console.last()).contains("No category is called nothing");
+        this.run(this.console, "punish Steve misconduct --server \"a:b\"");
+        Assertions.assertThat(this.console.last()).contains("is not a server or category name");
+        this.run(this.console, "punish Steve misconduct -o -N");
+        Assertions.assertThat(this.console.last()).contains("Give only one of -o");
+        this.run(this.console, "punish 203.0.113.9/32 misconduct");
+        Assertions.assertThat(this.console.last()).contains("is a single address");
+        Assertions.assertThat(this.all()).isEmpty();
+    }
 }

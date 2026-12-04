@@ -17,6 +17,7 @@ import net.serlith.sakurabans.core.permission.Action;
 import net.serlith.sakurabans.core.permission.AuthorizationService;
 import net.serlith.sakurabans.core.permission.Decision;
 import net.serlith.sakurabans.core.permission.ExemptionService;
+import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import net.serlith.sakurabans.core.storage.DisplayIdCodec;
 import net.serlith.sakurabans.core.storage.repository.*;
@@ -58,6 +59,7 @@ public final class SakuraPunishmentService implements PunishmentService {
     private final SakuraTemplateService templates;
     private final TemplateRepository templateUses;
     private final TemplateActions actions;
+    private final OnlinePresence presence;
     private final ComponentLogger logger;
 
     public SakuraPunishmentService(final Lifecycle lifecycle, final Executor worker,
@@ -68,7 +70,8 @@ public final class SakuraPunishmentService implements PunishmentService {
             final ExemptionService exemption, final SakuraEventBus events,
             final SyncService sync, final DisplayIdCodec displayIds,
             final SakuraTemplateService templates, final TemplateRepository templateUses,
-            final TemplateActions actions, final ComponentLogger logger) {
+            final TemplateActions actions, final OnlinePresence presence,
+            final ComponentLogger logger) {
         this.lifecycle = lifecycle;
         this.worker = worker;
         this.clock = clock;
@@ -87,6 +90,7 @@ public final class SakuraPunishmentService implements PunishmentService {
         this.templates = templates;
         this.templateUses = templateUses;
         this.actions = actions;
+        this.presence = presence;
         this.logger = logger;
     }
 
@@ -105,7 +109,8 @@ public final class SakuraPunishmentService implements PunishmentService {
                 .thenCompose(ignored -> this.authorize(checkedDraft.actor(), new Action.Punish(
                         checkedDraft.type(),
                         this.factory.requestedScope(checkedDraft).orElse(null),
-                        this.factory.requiredTemplate(checkedDraft))))
+                        this.factory.requiredTemplate(checkedDraft),
+                        checkedDraft.duration().isPresent())))
                 .thenCompose(allowed -> allowed
                         ? this.prepareAndStore(checkedDraft, checkedOptions)
                         : CompletableFuture.completedFuture(new SakuraPunishResult.Failure(
@@ -117,8 +122,9 @@ public final class SakuraPunishmentService implements PunishmentService {
      * anything ({@code /kick --no-record} and {@code enforcement.kick-ignored-reasons}).
      * Not part of the API: {@link #punish} of a kick always records it. The authorization and
      * exemption checks are those of a kick; limits, cooldowns and the create event don't apply
-     * because no punishment is made. Empty when the player was sent away (or isn't online
-     * anywhere: every instance that has them is told through sync), else why it was refused.
+     * because no punishment is made. Empty when the player was sent away (here, or by the
+     * instance that has them, told through sync), else why it was refused: {@code NOT_ONLINE}
+     * when no instance has them, before anything is published.
      */
     public CompletableFuture<Optional<PunishResult.Failure.Reason>> kickUnrecorded(
             final Actor actor, final UUID victim, final @Nullable String reason) {
@@ -133,7 +139,7 @@ public final class SakuraPunishmentService implements PunishmentService {
         Validator.create().maxLength("reason", text, Lengths.MAX_REASON).throwIfAny();
         return this.whenRunning()
                 .thenCompose(ignored -> this.authorize(actor,
-                        new Action.Punish(PunishmentType.KICK, null, null)))
+                        new Action.Punish(PunishmentType.KICK, null)))
                 .thenCompose(allowed -> allowed
                         ? this.exemption.isExempt(actor, victim, PunishmentType.KICK)
                                 .thenCompose(exempt -> exempt
@@ -146,8 +152,15 @@ public final class SakuraPunishmentService implements PunishmentService {
 
     private CompletableFuture<Optional<PunishResult.Failure.Reason>> disconnect(final UUID victim,
             final String text) {
-        this.sync.publish(new SyncPacket.PlayerKickedPacket(victim, text));
-        return this.enforcer.kickedUnrecorded(victim, text).thenApply(ignored -> Optional.empty());
+        return this.presence.online(PlayerVictim.of(victim)).thenCompose(online -> {
+            if (!online) {
+                return CompletableFuture.completedFuture(
+                        Optional.of(PunishResult.Failure.Reason.NOT_ONLINE));
+            }
+            this.sync.publish(new SyncPacket.PlayerKickedPacket(victim, text));
+            return this.enforcer.kickedUnrecorded(victim, text)
+                    .thenApply(ignored -> Optional.empty());
+        });
     }
 
     @Override
@@ -259,6 +272,7 @@ public final class SakuraPunishmentService implements PunishmentService {
                         ? this.limits.apply(ready, options)
                         : prepared)
                 .thenCompose(this::unlessExempt)
+                .thenCompose(this::unlessOffline)
                 .thenComposeAsync(prepared -> {
                     if (prepared instanceof PunishmentFactory.Prepared.Refused refused) {
                         return CompletableFuture.completedFuture(new Applied.Done(
@@ -368,7 +382,8 @@ public final class SakuraPunishmentService implements PunishmentService {
                 .thenApply(prepared -> prepared instanceof PunishmentFactory.Prepared.Ready ready
                         ? this.limits.apply(ready, options)
                         : prepared)
-                .thenCompose(this::unlessExempt);
+                .thenCompose(this::unlessExempt)
+                .thenCompose(this::unlessOffline);
     }
 
     private CompletableFuture<PunishmentFactory.Prepared> unlessExempt(
@@ -389,6 +404,23 @@ public final class SakuraPunishmentService implements PunishmentService {
                         ? new PunishmentFactory.Prepared.Refused(
                                 PunishResult.Failure.Reason.EXEMPT)
                         : prepared);
+    }
+
+    /**
+     * A kick needs somebody to disconnect, on this instance or another: the last check before
+     * the create event, so nothing is stored, published or announced for one that reaches
+     * nobody.
+     */
+    private CompletableFuture<PunishmentFactory.Prepared> unlessOffline(
+            final PunishmentFactory.Prepared prepared) {
+        if (!(prepared instanceof PunishmentFactory.Prepared.Ready ready)
+                || ready.punishment().type() != PunishmentType.KICK) {
+            return CompletableFuture.completedFuture(prepared);
+        }
+        return this.presence.online(ready.punishment().victim()).thenApply(online -> online
+                ? prepared
+                : new PunishmentFactory.Prepared.Refused(
+                        PunishResult.Failure.Reason.NOT_ONLINE));
     }
 
     private CompletableFuture<PunishResult> stored(final InsertOutcome outcome,
@@ -425,14 +457,14 @@ public final class SakuraPunishmentService implements PunishmentService {
         }
         return local.thenApplyAsync(ignored -> {
             this.events.post(new SakuraPunishmentCreatedEvent(punishment, superseded,
-                    ready.visibility()));
+                    ready.visibility(), inserted.activeWarnings()));
             final NewTemplateUse use = ready.use();
             final TemplateInfo template = ready.template();
             if (use != null && template != null) {
                 this.applied(template, new SakuraTemplateAppliedEvent(punishment, use.victim(),
                         punishment.template().orElseThrow(), use.actor(), punishment.reason()));
             }
-            return new SakuraPunishResult.Success(punishment, superseded);
+            return new SakuraPunishResult.Success(punishment, superseded, ready.shortened());
         }, this.worker);
     }
 

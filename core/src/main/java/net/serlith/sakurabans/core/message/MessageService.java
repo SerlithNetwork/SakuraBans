@@ -67,17 +67,20 @@ public final class MessageService {
         this.totals = totals;
     }
 
-    public void load() {
+    /** Returns the problems of the language files, which it also logs. */
+    public List<String> load() {
         final LangLoader.Loaded loaded = LangLoader.load(this.dataDirectory);
-        loaded.problems().forEach(problem -> this.logger.warn("Messages: {}", problem));
+        final List<String> problems = new ArrayList<>(loaded.problems());
         this.texts.set(Map.copyOf(loaded.texts()));
         loaded.texts().forEach((locale, values) -> PALETTE.values().forEach(key -> {
             final String text = values.get(key.key());
             if (text != null && parseColor(text) == null) {
-                this.logger.warn("Messages: {} in {} is not a colour (#rrggbb or a name like"
-                        + " light_purple); the built-in one is used", key.key(), locale);
+                problems.add(key.key() + " in " + locale + " is not a colour (#rrggbb or a name"
+                        + " like light_purple); the built-in one is used");
             }
         }));
+        problems.forEach(problem -> this.logger.warn("Messages: {}", problem));
+        return List.copyOf(problems);
     }
 
     public void overrides(final Map<Scope, Map<Locale, Map<String, String>>> overrides) {

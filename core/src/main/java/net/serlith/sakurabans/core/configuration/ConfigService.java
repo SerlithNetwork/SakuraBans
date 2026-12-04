@@ -15,6 +15,9 @@ import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.InstantSource;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -22,9 +25,12 @@ import java.util.function.Consumer;
 public final class ConfigService {
 
     private static final String CATEGORIES = "scopes.categories";
+    private static final DateTimeFormatter BROKEN_SUFFIX =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
     private final Path dataDirectory;
     private final ComponentLogger logger;
+    private final InstantSource clock;
     private final EnvironmentOverrides environment;
     private final AtomicReference<@Nullable Settings> settings = new AtomicReference<>();
     private final AtomicReference<@Nullable StorageSettings> storage = new AtomicReference<>();
@@ -46,8 +52,14 @@ public final class ConfigService {
 
     public ConfigService(final Path dataDirectory, final ComponentLogger logger,
             final Map<String, String> environment) {
+        this(dataDirectory, logger, InstantSource.system(), environment);
+    }
+
+    public ConfigService(final Path dataDirectory, final ComponentLogger logger,
+            final InstantSource clock, final Map<String, String> environment) {
         this.dataDirectory = dataDirectory;
         this.logger = logger;
+        this.clock = clock;
         this.environment = EnvironmentOverrides.of(environment);
     }
 
@@ -106,7 +118,23 @@ public final class ConfigService {
     }
 
     public void load() throws ConfigException {
-        final Loaded loaded = this.read(this.overrides.get());
+        this.apply(this.read(this.overrides.get()));
+    }
+
+    /**
+     * {@link #load} for the server's start: a {@code config.yml} with errors is set aside for
+     * the defaults ({@link #replaceBrokenConfig}); errors anywhere else are thrown.
+     */
+    public void loadForStart() throws ConfigException {
+        Loaded loaded = this.read(this.overrides.get());
+        if (loaded.errors().stream().anyMatch(issue -> issue.file().equals(ConfigFiles.CONFIG))
+                && this.replaceBrokenConfig()) {
+            loaded = this.read(this.overrides.get());
+        }
+        this.apply(loaded);
+    }
+
+    private void apply(final Loaded loaded) throws ConfigException {
         if (!loaded.errors().isEmpty()) {
             throw new ConfigException(loaded.errors());
         }
@@ -119,6 +147,45 @@ public final class ConfigService {
         this.resolution.set(loaded.resolution());
         this.logWarnings(loaded.warnings());
         this.logEnvironment();
+    }
+
+    /**
+     * At start only (a reload keeps the old settings instead): when {@code config.yml} itself
+     * has errors, renames it and writes the default file in its place, so the server starts
+     * with SakuraBans on defaults rather than without it. False when the file is fine, which
+     * leaves errors that the environment's values gave its keys.
+     */
+    private boolean replaceBrokenConfig() {
+        // The file on its own: without the environment's values over it.
+        final List<ConfigIssue> errors = new ConfigService(this.dataDirectory, this.logger,
+                this.clock, Map.of()).read(Map.of()).errors().stream()
+                .filter(issue -> issue.file().equals(ConfigFiles.CONFIG)).toList();
+        if (errors.isEmpty()) {
+            return false;
+        }
+        final Path file = this.dataDirectory.resolve(ConfigFiles.CONFIG);
+        final String suffix = ".broken-" + BROKEN_SUFFIX.format(this.clock.instant());
+        Path broken = this.dataDirectory.resolve(ConfigFiles.CONFIG + suffix);
+        for (int i = 2; Files.exists(broken); i++) {
+            broken = this.dataDirectory.resolve(ConfigFiles.CONFIG + suffix + "-" + i);
+        }
+        this.logger.error("{} has {} error(s):", ConfigFiles.CONFIG, errors.size());
+        errors.forEach(error -> this.logger.error("  {}", error));
+        try {
+            Files.move(file, broken);
+            ConfigFiles.ensureDefault(this.dataDirectory, ConfigFiles.CONFIG);
+        } catch (final IOException e) {
+            this.logger.error("{} couldn't be replaced by the default file: {}",
+                    ConfigFiles.CONFIG, describe(e));
+            return false;
+        }
+        this.logger.error("{} was renamed to {} and a default {} was written in its place.",
+                ConfigFiles.CONFIG, broken.getFileName(), ConfigFiles.CONFIG);
+        this.logger.error("SakuraBans starts with the DEFAULT settings: server.name is empty in"
+                + " them, so this server has no name for scopes, and nothing else of {} applies."
+                + " Fix the errors above in {}, put it back as {} and restart.",
+                broken.getFileName(), broken.getFileName(), ConfigFiles.CONFIG);
+        return true;
     }
 
     /** The names of what the environment sets, never a value. */
@@ -517,9 +584,14 @@ public final class ConfigService {
         for (final ConfigIssue issue : result.issues()) {
             (issue.severity() == ConfigIssue.Severity.ERROR ? errors : warnings).add(issue);
         }
-        if (!result.missingKeys().isEmpty()) {
+        // Every key of a limits group but its permission is optional, and a group without
+        // one is an error of its own.
+        final List<String> missing = result.missingKeys().stream()
+                .filter(key -> !(name.equals(ConfigFiles.LIMITS) && key.startsWith("groups.")))
+                .toList();
+        if (!missing.isEmpty()) {
             warnings.add(ConfigIssue.warning(name, "", "missing keys use their defaults: "
-                    + String.join(", ", result.missingKeys())));
+                    + String.join(", ", missing)));
         }
         if (result.hasErrors()) {
             return null;
@@ -537,7 +609,6 @@ public final class ConfigService {
     }
 
     private static String describe(final Exception e) {
-        final String message = e.getMessage();
-        return message == null ? e.getClass().getSimpleName() : message.strip();
+        return ConfigFiles.describe(e);
     }
 }

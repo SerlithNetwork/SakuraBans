@@ -12,6 +12,7 @@ import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.api.validation.Validator;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
+import net.serlith.sakurabans.core.model.SakuraPunishResult;
 import net.serlith.sakurabans.core.model.StoredTemplate;
 import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
@@ -59,10 +60,11 @@ public final class PunishmentFactory {
          * {@code visibility}: how it is announced when it is made; it isn't stored.
          * {@code use} and {@code template}: the template use to record with the punishment and
          * the definition that was applied; both null for a plain punishment, never otherwise.
+         * {@code shortened}: what was asked, when the limits shortened it; null otherwise.
          */
         record Ready(NewPunishment punishment, Visibility visibility, Origin origin,
-                @Nullable NewTemplateUse use, @Nullable TemplateInfo template)
-                implements Prepared {
+                @Nullable NewTemplateUse use, @Nullable TemplateInfo template,
+                SakuraPunishResult.@Nullable Shortened shortened) implements Prepared {
 
             public Ready {
                 Preconditions.checkNotNull(visibility, "visibility");
@@ -71,9 +73,24 @@ public final class PunishmentFactory {
                         "a use and its template come with a preset or a ladder step only");
             }
 
+            public Ready(final NewPunishment punishment, final Visibility visibility,
+                    final Origin origin, final @Nullable NewTemplateUse use,
+                    final @Nullable TemplateInfo template) {
+                this(punishment, visibility, origin, use, template, null);
+            }
+
             public Ready withPunishment(final NewPunishment changed) {
                 return new Ready(changed, this.visibility, this.origin, this.use,
-                        this.template);
+                        this.template, this.shortened);
+            }
+
+            /** Ends it earlier than asked, and remembers what was asked. */
+            public Ready shortenedTo(final Instant expiry) {
+                final Instant asked = this.punishment.expiresAt();
+                return new Ready(this.punishment.withExpiry(expiry), this.visibility,
+                        this.origin, this.use, this.template, new SakuraPunishResult.Shortened(
+                                asked == null ? null
+                                        : Duration.between(this.punishment.createdAt(), asked)));
             }
         }
 

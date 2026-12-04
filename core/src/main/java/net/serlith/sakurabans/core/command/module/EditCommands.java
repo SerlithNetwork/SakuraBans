@@ -188,7 +188,9 @@ public final class EditCommands implements CommandModule {
                     Placeholder.unparsed("added", this.formats.instant(evidence.addedAt(),
                             locale)));
         }
-        punishment.end().ifPresent(end -> this.runner.send(actor, MessageKey.INFO_ENDED, values,
+        // Only a revocation has someone who ended it (and maybe a reason).
+        punishment.end().ifPresent(end -> this.runner.send(actor, end.actor().isPresent()
+                        ? MessageKey.INFO_ENDED : MessageKey.INFO_ENDED_UNATTRIBUTED, values,
                 Placeholder.unparsed("end", lower(end.kind())),
                 Placeholder.unparsed("at", this.formats.instant(end.at(), locale))));
         punishment.voiding().ifPresent(voiding -> this.runner.send(actor, MessageKey.INFO_VOIDED,
@@ -222,8 +224,13 @@ public final class EditCommands implements CommandModule {
         } else {
             final Duration duration = Durations.parse(text).orElse(null);
             if (duration == null) {
-                this.runner.send(context.sender(), MessageKey.COMMAND_INVALID,
-                        Placeholder.unparsed("details", text));
+                if (Durations.exceedsMaximum(text)) {
+                    this.runner.send(context.sender(), MessageKey.EDIT_FAILURE_TOO_LONG,
+                            this.replies.punishment(context.sender(), punishment));
+                } else {
+                    this.runner.send(context.sender(), MessageKey.COMMAND_INVALID,
+                            Placeholder.unparsed("details", text));
+                }
                 return CompletableFuture.completedFuture(null);
             }
             expiry = punishment.createdAt().plus(duration);
@@ -234,14 +241,27 @@ public final class EditCommands implements CommandModule {
 
     private CompletableFuture<?> extend(final CommandContext<CommandActor> context,
             final Punishment punishment) {
-        final Instant expiry = punishment.expiresAt().orElse(null);
-        if (expiry == null) {
-            this.runner.send(context.sender(), MessageKey.EDIT_PERMANENT,
-                    this.replies.punishment(context.sender(), punishment));
+        final CommandActor actor = context.sender();
+        // An ended punishment has ended, permanent or not: the service says so for the rest.
+        if (!punishment.isActiveAt(this.clock.instant())) {
+            this.runner.send(actor, MessageKey.EDIT_FAILURE_NOT_ACTIVE,
+                    this.replies.punishment(actor, punishment));
             return CompletableFuture.completedFuture(null);
         }
-        return this.edit(context, punishment, PunishmentEdit.NewExpiry.of(
-                expiry.plus(context.<Duration>get("duration"))), MessageKey.EDIT_WHAT_EXPIRY);
+        final Instant expiry = punishment.expiresAt().orElse(null);
+        if (expiry == null) {
+            this.runner.send(actor, MessageKey.EDIT_PERMANENT,
+                    this.replies.punishment(actor, punishment));
+            return CompletableFuture.completedFuture(null);
+        }
+        final Instant extended = expiry.plus(context.<Duration>get("duration"));
+        if (Duration.between(punishment.createdAt(), extended).compareTo(Durations.MAX) > 0) {
+            this.runner.send(actor, MessageKey.EDIT_FAILURE_TOO_LONG,
+                    this.replies.punishment(actor, punishment));
+            return CompletableFuture.completedFuture(null);
+        }
+        return this.edit(context, punishment, PunishmentEdit.NewExpiry.of(extended),
+                MessageKey.EDIT_WHAT_EXPIRY);
     }
 
     private CompletableFuture<?> edit(final CommandContext<CommandActor> context,

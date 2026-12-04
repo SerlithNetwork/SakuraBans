@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 
 public final class EnforcementMessages {
@@ -63,6 +64,19 @@ public final class EnforcementMessages {
                 ? ban.permanent() ? MessageKey.SCREEN_BAN : MessageKey.SCREEN_BAN_TEMPORARY
                 : ban.permanent() ? MessageKey.SCREEN_IPBAN : MessageKey.SCREEN_IPBAN_TEMPORARY;
         return this.victim(key, ban, locale);
+    }
+
+    /**
+     * The screen {@code viewer} gets. A player ban that reached another account through an
+     * address (STRICT) is an address ban to that account: the network's address screen, since
+     * the ban's own text (a template's too) may name the banned player.
+     */
+    public Component banScreen(final Punishment ban, final UUID viewer, final Locale locale) {
+        if (ban.victim() instanceof PlayerVictim player && !player.uuid().equals(viewer)) {
+            return this.render(ban.permanent() ? MessageKey.SCREEN_IPBAN
+                    : MessageKey.SCREEN_IPBAN_TEMPORARY, ban, locale);
+        }
+        return this.banScreen(ban, locale);
     }
 
     public Component bannedAdmitted(final Punishment ban, final Locale locale) {

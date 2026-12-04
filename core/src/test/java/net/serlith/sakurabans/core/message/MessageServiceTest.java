@@ -199,20 +199,42 @@ class MessageServiceTest {
     }
 
     @Test
-    void remainingTimeShowsTheTwoLargestUnits() {
+    void remainingTimeShowsTheTwoLargestUnitsRoundedUp() {
         final Duration days = Duration.ofDays(3).plusHours(4).plusMinutes(5).plusSeconds(6);
-        assertThat(this.formats.approximate(days, Locale.US)).isEqualTo("3 days and 4 hours");
+        assertThat(this.formats.approximate(days, Locale.US)).isEqualTo("3 days and 5 hours");
         assertThat(this.formats.approximate(Duration.ofHours(2).plusMinutes(5).plusSeconds(9),
-                Locale.US)).isEqualTo("2 hours and 5 minutes");
+                Locale.US)).isEqualTo("2 hours and 6 minutes");
+        assertThat(this.formats.approximate(Duration.ofHours(2).plusMinutes(5), Locale.US))
+                .isEqualTo("2 hours and 5 minutes");
         assertThat(this.formats.approximate(Duration.ofMinutes(7).plusSeconds(30), Locale.US))
                 .isEqualTo("7 minutes and 30 seconds");
+        assertThat(this.formats.approximate(Duration.ofMinutes(59).plusSeconds(55), Locale.US))
+                .isEqualTo("59 minutes and 55 seconds");
         assertThat(this.formats.approximate(Duration.ofSeconds(42), Locale.US))
                 .isEqualTo("42 seconds");
-        // A unit below the largest that is zero is left out, not replaced by a smaller one.
+        assertThat(this.formats.approximate(Duration.ZERO, Locale.US)).isEqualTo("0 seconds");
         assertThat(this.formats.approximate(Duration.ofDays(2).plusMinutes(30), Locale.US))
-                .isEqualTo("2 days");
+                .isEqualTo("2 days and 1 hour");
+        // A unit below the largest that is zero is left out, not replaced by a smaller one.
+        assertThat(this.formats.approximate(Duration.ofDays(2), Locale.US)).isEqualTo("2 days");
         assertThat(this.formats.approximate(Duration.ofDays(400), Locale.US))
                 .isEqualTo("1 year and 35 days");
+    }
+
+    @Test
+    void roundingUpTheRemainingTimeCarriesIntoTheLargerUnits() {
+        final Duration nearlyOneYear = Duration.ofDays(364).plusHours(23).plusMinutes(59)
+                .plusSeconds(57);
+        assertThat(this.formats.approximate(nearlyOneYear, Locale.US)).isEqualTo("1 year");
+        assertThat(this.formats.approximate(Duration.ofHours(23).plusMinutes(59).plusSeconds(1),
+                Locale.US)).isEqualTo("1 day");
+        assertThat(this.formats.approximate(Duration.ofDays(1).plusHours(23).plusSeconds(1),
+                Locale.US)).isEqualTo("2 days");
+        assertThat(this.formats.approximate(Duration.ofDays(729).plusSeconds(1), Locale.US))
+                .isEqualTo("2 years");
+        // The exact form is not rounded.
+        assertThat(this.formats.duration(nearlyOneYear, Locale.US))
+                .isEqualTo("364 days, 23 hours, 59 minutes and 57 seconds");
     }
 
     @Test
@@ -267,10 +289,15 @@ class MessageServiceTest {
         Files.writeString(this.dir.resolve("lang/es_ES.yml"), "operator: [unclosed\n");
         Files.writeString(this.dir.resolve("lang/it_IT.yml"), "operator:\n  consol: Console\n");
 
-        this.messages.load();
+        final List<String> problems = this.messages.load();
 
         assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
                 .anyMatch(text -> text.contains("es_ES.yml") && text.contains("ignored"))
+                .anyMatch(text -> text.contains("it_IT.yml") && text.contains("operator.consol"));
+        // The parser's own message, which has the line; and the caller gets what was logged.
+        assertThat(problems)
+                .anyMatch(text -> text.startsWith("lang/es_ES.yml") && text.contains("line 2")
+                        && !text.contains("\n"))
                 .anyMatch(text -> text.contains("it_IT.yml") && text.contains("operator.consol"));
     }
 

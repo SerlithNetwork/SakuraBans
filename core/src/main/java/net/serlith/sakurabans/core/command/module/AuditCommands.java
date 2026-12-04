@@ -164,8 +164,8 @@ public final class AuditCommands implements CommandModule {
                 .orElse("1");
         final int page = pageNumber(pageText);
         if (page < 1) {
-            this.runner.send(actor, MessageKey.COMMAND_INVALID,
-                    Placeholder.unparsed("details", pageText));
+            this.runner.send(actor, MessageKey.AUDIT_INVALID_PAGE,
+                    Placeholder.unparsed("input", pageText.strip()));
             return CompletableFuture.completedFuture(null);
         }
         return this.query(context).thenCompose(query -> {

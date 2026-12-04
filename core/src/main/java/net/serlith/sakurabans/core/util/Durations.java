@@ -35,7 +35,9 @@ public final class Durations {
     private static final Pattern ZERO = Pattern.compile("0+(?:\\.0+)?([a-z]*)");
     private static final Set<String> PERMANENT = Set.of("perm", "permanent", "forever");
     private static final BigDecimal MILLISECOND = new BigDecimal("0.001");
-    private static final BigDecimal MAX_SECONDS = BigDecimal.valueOf(Long.MAX_VALUE / 1000);
+    private static final BigDecimal OVERFLOW_SECONDS = BigDecimal.valueOf(Long.MAX_VALUE / 1000);
+    /** The longest duration {@link #parse} gives: 1000 years (of 365 days). */
+    public static final Duration MAX = Duration.ofSeconds(1000 * YEAR);
     private static final List<Map.Entry<String, Long>> COMPACT_PARTS = List.of(
             Map.entry("y", YEAR), Map.entry("d", DAY), Map.entry("h", HOUR),
             Map.entry("m", MINUTE), Map.entry("s", 1L));
@@ -46,9 +48,19 @@ public final class Durations {
     /**
      * Parses {@code 90m}, {@code 1.5h}, {@code 1d12h}, {@code 2w}, {@code 1mo}, {@code 1y},
      * {@code 500ms} and the long unit names, in any case. Millisecond precision; zero, unknown
-     * units, a missing unit and values too large for a millisecond count are rejected.
+     * units, a missing unit and anything longer than {@link #MAX} are rejected.
      */
     public static Optional<Duration> parse(final String text) {
+        return parseUnbounded(text).filter(duration -> duration.compareTo(MAX) <= 0);
+    }
+
+    /** Whether the text is a duration that {@link #parse} rejects only for its length. */
+    public static boolean exceedsMaximum(final String text) {
+        return parseUnbounded(text).filter(duration -> duration.compareTo(MAX) > 0).isPresent();
+    }
+
+    // Bounded only by what fits a millisecond count.
+    private static Optional<Duration> parseUnbounded(final String text) {
         final String input = text.strip().toLowerCase(Locale.ROOT);
         if (input.isEmpty()) {
             return Optional.empty();
@@ -63,7 +75,7 @@ public final class Durations {
             }
             final BigDecimal amount = new BigDecimal(matcher.group(1));
             seconds = seconds.add(amount.multiply(unit));
-            if (seconds.compareTo(MAX_SECONDS) > 0) {
+            if (seconds.compareTo(OVERFLOW_SECONDS) > 0) {
                 return Optional.empty();
             }
             end = matcher.end();

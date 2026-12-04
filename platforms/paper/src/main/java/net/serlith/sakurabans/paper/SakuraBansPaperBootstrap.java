@@ -23,8 +23,13 @@ public final class SakuraBansPaperBootstrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(final BootstrapContext context) {
-        final SakuraBansCore created = CoreBootstrap.create(new CoreEnvironment(
-                context.getDataDirectory(), context.getLogger(), false, System.getenv()));
+        // Empty after a logged failure: the plugin is still created, and does nothing.
+        final SakuraBansCore created = CoreBootstrap.createOrReport(new CoreEnvironment(
+                context.getDataDirectory(), context.getLogger(), false, System.getenv()))
+                .orElse(null);
+        if (created == null) {
+            return;
+        }
         final PaperCommandManager.Bootstrapped<CommandActor> manager =
                 PaperCommandManager.builder(new PaperSenderMapper())
                         .executionCoordinator(ExecutionCoordinator.simpleCoordinator())
@@ -37,11 +42,6 @@ public final class SakuraBansPaperBootstrap implements PluginBootstrap {
 
     @Override
     public JavaPlugin createPlugin(final PluginProviderContext context) {
-        final SakuraBansCore created = this.core;
-        final PaperCommandManager.Bootstrapped<CommandActor> manager = this.commands;
-        if (created == null || manager == null) {
-            throw new IllegalStateException("createPlugin was called before bootstrap");
-        }
-        return new SakuraBansPaper(created, manager);
+        return new SakuraBansPaper(this.core, this.commands);
     }
 }

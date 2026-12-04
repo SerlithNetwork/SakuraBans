@@ -83,17 +83,18 @@ public abstract class CommandTest extends ServiceTest {
         new SakuraCommands(List.of(
                 new PunishCommands(registrar, runner, replies, flags, targetParser, targets,
                         this.service, this.names, this.config, this.scopes,
-                        new ScopeAccess(this.config), this.templates, this.autoBans),
+                        new ScopeAccess(this.config), this.templates, this.autoBans,
+                        this.registry),
                 new LadderCommands(registrar, runner, replies, flags, targetParser, targets,
                         this.service, this.names, this.scopes, new ScopeAccess(this.config),
-                        this.templates),
+                        this.templates, this.registry),
                 new RevokeCommands(registrar, runner, replies, flags, targetParser, targets,
                         this.service, this.scopes, new ScopeAccess(this.config)),
                 new CheckCommands(registrar, runner, replies, pager, targetParser, targets,
                         this.service, this.config),
                 new HistoryCommands(registrar, runner, pager, targetParser, targets,
                         this.service),
-                new AltCommands(registrar, runner, replies, new Formats(this.messages,
+                new AltCommands(registrar, runner, pager, replies, new Formats(this.messages,
                         this.config), targetParser, targets, this.players, this.clock,
                         this.altService, this.platform, this.config,
                         this.delegatingCountries()),
@@ -152,6 +153,20 @@ public abstract class CommandTest extends ServiceTest {
 
     protected ImportSources importSources() {
         return ImportSources.standard();
+    }
+
+    /**
+     * Other servers of the network, as their heartbeats wrote them to the registry: punish
+     * commands only take a server or category that is known.
+     */
+    protected final void network(final String... servers) {
+        final InstanceRepository repository = new InstanceRepository(this.storage);
+        for (final String server : servers) {
+            repository.write(new InstanceRepository.Instance("id-" + server, server,
+                    List.of(server + "-games"), "paper", "test", this.now.get(), this.now.get(),
+                    "{}"), this.now.get().minus(InstanceRegistry.STALE)).join();
+        }
+        this.registry.start().join();
     }
 
     protected final void known(final UUID uuid, final String name) {

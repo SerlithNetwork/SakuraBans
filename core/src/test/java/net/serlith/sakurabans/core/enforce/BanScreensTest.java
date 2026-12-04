@@ -49,6 +49,17 @@ class BanScreensTest extends ServiceTest {
     }
 
     @Test
+    void theTimeLeftOfLongBansIsRoundedUpToTheSmallerUnitShown() {
+        final Punishment ban = this.ban(PlayerVictim.of(STEVE), Duration.ofDays(365));
+
+        this.now.set(this.now.get().plusSeconds(3));
+        Assertions.assertThat(this.screen(ban)).contains("Expiration: 1 year\n");
+
+        this.now.set(this.now.get().plus(Duration.ofHours(1)));
+        Assertions.assertThat(this.screen(ban)).contains("Expiration: 364 days and 23 hours\n");
+    }
+
+    @Test
     void anAccountBanNamesTheAccount() {
         this.names.put(STEVE, "Steve");
 

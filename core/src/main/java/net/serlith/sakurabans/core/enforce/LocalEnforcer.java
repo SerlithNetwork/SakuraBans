@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 public final class LocalEnforcer implements Enforcer {
 
@@ -157,6 +158,32 @@ public final class LocalEnforcer implements Enforcer {
                 "show " + player.name() + " their warnings"));
     }
 
+    /**
+     * Once {@code uuid} has joined: a ban issued after their login check passed and before the
+     * platform listed them reached nobody ({@link #affected}), so {@code lookup} (the login
+     * check's query) is asked again and what it finds is enforced as a ban received while
+     * online. Their fallback's refusal is held like any other enforced ban's, so staff hear of
+     * no attempt.
+     */
+    public CompletableFuture<Void> joinedBanned(final UUID uuid,
+            final Function<OnlinePlayer, CompletableFuture<List<Punishment>>> lookup) {
+        final OnlinePlayer player = this.platform.player(uuid).orElse(null);
+        if (player == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        final CompletableFuture<Void> work = lookup.apply(player).thenCompose(bans -> {
+            for (final Punishment ban : bans) {
+                if (this.scopes.appliesTo(ban.scope(), player)) {
+                    this.notifications.banEnforced(ban, List.of(player.uuid()));
+                    return this.ban(ban, player);
+                }
+            }
+            return CompletableFuture.<Void>completedFuture(null);
+        });
+        return quiet(Futures.logged(work, this.logger,
+                "check the bans of " + player.name() + " after their join"));
+    }
+
     @Override
     public CompletableFuture<Void> changed(final Punishment current, final boolean rescoped) {
         // An edit never changes the victim.
@@ -236,7 +263,7 @@ public final class LocalEnforcer implements Enforcer {
 
     private CompletableFuture<Void> ban(final Punishment punishment, final OnlinePlayer player) {
         final Locale locale = this.messages.localeOf(player);
-        final Component screen = this.messages.banScreen(punishment, locale);
+        final Component screen = this.messages.banScreen(punishment, player.uuid(), locale);
         final Settings.Enforcement enforcement = this.config.settings().enforcement();
         if (!this.scopes.proxy()) {
             if (!enforcement.loginCheck()) {

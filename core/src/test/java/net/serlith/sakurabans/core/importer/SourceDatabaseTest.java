@@ -3,7 +3,6 @@ package net.serlith.sakurabans.core.importer;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Victim;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.configuration.settings.ImportSettings;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
@@ -70,7 +69,7 @@ class SourceDatabaseTest extends ImportTest {
                             ImportValues.seconds(row.get(CREATED)).orElseThrow(),
                             ImportValues.seconds(row.get(UNTIL)).orElse(null),
                             GlobalScope.INSTANCE, reader.reason(row.get(REASON)),
-                            Visibility.NORMAL, false, null, null,
+                            false, null, null,
                             context.externalId("bans", id)));
                 }
             }

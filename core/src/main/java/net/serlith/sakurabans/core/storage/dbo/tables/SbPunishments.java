@@ -2,7 +2,6 @@ package net.serlith.sakurabans.core.storage.dbo.tables;
 
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.storage.dbo.*;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
 import org.jooq.*;
@@ -59,9 +58,6 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
 
     public final TableField<SbPunishmentsRecord, String> ORIGIN_SERVER = createField(
             DSL.name("origin_server"), SQLDataType.VARCHAR(64).nullable(true), this, "");
-
-    public final TableField<SbPunishmentsRecord, Visibility> VISIBILITY = createField(
-            DSL.name("visibility"), SbTypes.VISIBILITY.nullable(false), this, "");
 
     public final TableField<SbPunishmentsRecord, String> TEMPLATE = createField(
             DSL.name("template"), SQLDataType.VARCHAR(64).nullable(true), this, "");

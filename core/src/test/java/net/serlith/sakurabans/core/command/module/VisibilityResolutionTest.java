@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.command.module;
 
+import net.serlith.sakurabans.api.event.PunishmentRevokedEvent;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
@@ -9,9 +10,9 @@ import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
-import net.serlith.sakurabans.core.event.SakuraPunishmentRevokedEvent;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
+import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,8 +24,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Flag, else template, else {@code notifications.silent-by-default}: the stored visibility of
- * every combination, for the global default of the subclass.
+ * Flag, else template, else {@code notifications.silent-by-default}: the visibility every
+ * combination is announced with, for the global default of the subclass.
  */
 abstract class VisibilityResolutionTest extends CommandTest {
 
@@ -48,9 +49,7 @@ abstract class VisibilityResolutionTest extends CommandTest {
     }
 
     private Visibility lastRevoked() {
-        return this.events.stream().filter(SakuraPunishmentRevokedEvent.class::isInstance)
-                .map(SakuraPunishmentRevokedEvent.class::cast)
-                .reduce((first, second) -> second).orElseThrow().visibility();
+        return this.events(PunishmentRevokedEvent.class).getLast().visibility();
     }
 
     private static Stream<Arguments> cases() {
@@ -96,7 +95,11 @@ abstract class VisibilityResolutionTest extends CommandTest {
                 default -> this.silentByDefault() ? Visibility.SILENT : Visibility.NORMAL;
             };
         }
-        Assertions.assertThat(this.only().visibility()).isEqualTo(expected);
+        // The API event and the packet to the other instances carry it; the row doesn't.
+        final Punishment ban = this.only();
+        Assertions.assertThat(this.announced(ban)).isEqualTo(expected);
+        Assertions.assertThat(this.published).contains(
+                new SyncPacket.PunishmentEnforcePacket(ban.id(), null, expected));
     }
 
     @ParameterizedTest(name = "unban {0}")
@@ -127,11 +130,11 @@ abstract class VisibilityResolutionTest extends CommandTest {
                 .build(), CONSOLE).join();
 
         this.run(this.console, "punish Steve abuse");
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.SILENT);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.SILENT);
         this.run(this.console, "unban Steve --quiet");
         this.run(this.console, "punish Steve abuse -p");
         Assertions.assertThat(this.service.query(PunishmentQuery.builder().pageSize(10).build())
-                .join().items()).extracting(Punishment::visibility)
+                .join().items()).extracting(this::announced)
                 .containsExactlyInAnyOrder(Visibility.SILENT, Visibility.NORMAL);
     }
 

@@ -40,7 +40,7 @@ class ImportRunnerTest extends ImportTest {
             final @Nullable Instant expiresAt, final ImportedPunishment.@Nullable End end) {
         return new ImportedPunishment(PunishmentType.BAN, PlayerVictim.of(victim),
                 PlayerOperator.of(MOD, "Mod"), at, expiresAt, GlobalScope.INSTANCE, "cheating",
-                Visibility.NORMAL, false, null, end, FakeSource.ID + ":bans:" + id);
+                false, null, end, FakeSource.ID + ":bans:" + id);
     }
 
     private void add(final ImportedPunishment punishment) {
@@ -110,7 +110,7 @@ class ImportRunnerTest extends ImportTest {
         this.add(new ImportedPunishment(PunishmentType.BAN,
                 ErasedAddressVictim.of("ab".repeat(32), null), PlayerOperator.of(MOD, "Mod"),
                 this.ago(Duration.ofDays(1)), null, GlobalScope.INSTANCE, "",
-                Visibility.NORMAL, false, null, null, "fake:bans:erased"));
+                false, null, null, "fake:bans:erased"));
         this.add(this.ban(STEVE, this.ago(Duration.ofDays(1)), "good"));
 
         final ImportReport report = this.importFrom(FakeSource.ID);
@@ -171,7 +171,7 @@ class ImportRunnerTest extends ImportTest {
         this.add(new ImportedPunishment(PunishmentType.BAN, PlayerVictim.of(STEVE),
                 PlayerOperator.of(MOD, "Mod"), this.ago(Duration.ofDays(1)), null,
                 GlobalScope.INSTANCE, "&cHacking §lhard&r &#ff00ffnow §x§a§b§c§d§e§f!",
-                Visibility.NORMAL, false, null, new ImportedPunishment.End(EndKind.REVOKED,
+                false, null, new ImportedPunishment.End(EndKind.REVOKED,
                         this.ago(Duration.ofHours(1)), null, "&aforgiven"),
                 FakeSource.ID + ":bans:colours"));
 
@@ -186,7 +186,7 @@ class ImportRunnerTest extends ImportTest {
         this.source.row(reader -> reader.punishment(new ImportedPunishment(PunishmentType.BAN,
                 PlayerVictim.of(STEVE), PlayerOperator.of(MOD, "Mod"),
                 this.ago(Duration.ofDays(1)), null, GlobalScope.INSTANCE,
-                reader.reason("x".repeat(Lengths.MAX_REASON + 1)), Visibility.NORMAL, false,
+                reader.reason("x".repeat(Lengths.MAX_REASON + 1)), false,
                 null, null,
                 FakeSource.ID + ":bans:long")));
 
@@ -201,15 +201,15 @@ class ImportRunnerTest extends ImportTest {
         this.add(this.ban(STEVE, this.ago(Duration.ofDays(1)), "plain"));
         this.add(new ImportedPunishment(PunishmentType.BAN, PlayerVictim.of(MOD),
                 ConsoleOperator.INSTANCE, this.ago(Duration.ofDays(1)), null,
-                ServerScope.of("survival"), "", Visibility.NORMAL, false, null, null,
+                ServerScope.of("survival"), "", false, null, null,
                 FakeSource.ID + ":bans:scoped"));
         this.add(new ImportedPunishment(PunishmentType.MUTE, PlayerVictim.of(ALEX),
                 ConsoleOperator.INSTANCE, this.ago(Duration.ofDays(1)), null,
-                GlobalScope.INSTANCE, "", Visibility.NORMAL, true, null, null,
+                GlobalScope.INSTANCE, "", true, null, null,
                 FakeSource.ID + ":bans:quiet"));
         this.add(new ImportedPunishment(PunishmentType.BAN, PlayerVictim.of(ALEX),
                 ConsoleOperator.INSTANCE, this.ago(Duration.ofDays(1)), null,
-                GlobalScope.INSTANCE, "", Visibility.NORMAL, true, null, null,
+                GlobalScope.INSTANCE, "", true, null, null,
                 FakeSource.ID + ":bans:loud"));
 
         final ImportReport report = this.importFrom(FakeSource.ID);

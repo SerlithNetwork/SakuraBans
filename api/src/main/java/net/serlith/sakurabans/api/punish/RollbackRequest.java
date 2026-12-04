@@ -51,7 +51,8 @@ public interface RollbackRequest {
     Optional<String> reason();
 
     /**
-     * Who is told about the rollback, as asked.
+     * Who is told about the rollback when it is made, as asked. It describes how this call
+     * is announced and isn't kept.
      *
      * @return the visibility, or empty for the default: the network's
      *         {@code notifications.silent-by-default}
@@ -110,7 +111,7 @@ public interface RollbackRequest {
         }
 
         /**
-         * Sets the visibility.
+         * Sets the visibility: how this call is announced. It isn't kept.
          *
          * @param visibility who is told, or {@code null} for the default (the network's)
          * @return this builder

@@ -57,7 +57,8 @@ public final class LocalEnforcer implements Enforcer {
     }
 
     @Override
-    public CompletableFuture<Void> created(final Punishment punishment) {
+    public CompletableFuture<Void> created(final Punishment punishment,
+            final Visibility visibility) {
         final CompletableFuture<Void> work = this.rangesChanged(punishment)
                 .thenCompose(ignored -> this.counted(punishment))
                 .thenCompose(ignored -> this.affected(punishment))
@@ -71,7 +72,7 @@ public final class LocalEnforcer implements Enforcer {
                     for (final OnlinePlayer player : targets) {
                         // On a proxy, a server's punishments reach the players on that server.
                         if (this.scopes.appliesTo(punishment.scope(), player)) {
-                            steps.add(this.apply(punishment, player));
+                            steps.add(this.apply(punishment, player, visibility));
                         } else if (punishment.type() == PunishmentType.MUTE
                                 && this.scopes.proxy()) {
                             // Cached for when they switch there; told only where it applies.
@@ -170,8 +171,9 @@ public final class LocalEnforcer implements Enforcer {
                 case MUTE -> CompletableFuture.allOf(this.platform.onlinePlayers().stream()
                         .map(player -> this.mutes.load(player.uuid(), player.address()))
                         .toArray(CompletableFuture[]::new));
+                // Only removes the players it reaches now: nothing is announced again.
                 case BAN -> rescoped
-                        ? this.created(current)
+                        ? this.created(current, Visibility.NORMAL)
                         : CompletableFuture.completedFuture(null);
                 case WARN, KICK -> CompletableFuture.completedFuture(null);
             };
@@ -191,7 +193,8 @@ public final class LocalEnforcer implements Enforcer {
                 : CompletableFuture.completedFuture(null);
     }
 
-    private CompletableFuture<Void> apply(final Punishment punishment, final OnlinePlayer player) {
+    private CompletableFuture<Void> apply(final Punishment punishment, final OnlinePlayer player,
+            final Visibility visibility) {
         return switch (punishment.type()) {
             case BAN -> this.ban(punishment, player);
             case KICK -> {
@@ -201,14 +204,14 @@ public final class LocalEnforcer implements Enforcer {
             }
             // A quiet one is enforced but not announced, not even to its victim.
             case MUTE -> this.mutes.load(player.uuid(), player.address()).thenRun(() -> {
-                if (!punishment.shadow() && punishment.visibility() != Visibility.QUIET) {
+                if (!punishment.shadow() && visibility != Visibility.QUIET) {
                     this.notice(player, punishment, this.messages.muted(punishment,
                             this.messages.localeOf(player)));
                 }
             });
             // A quiet warning was stored acknowledged, so it is never shown later either.
             case WARN -> {
-                if (punishment.visibility() == Visibility.QUIET) {
+                if (visibility == Visibility.QUIET) {
                     yield CompletableFuture.completedFuture(null);
                 }
                 this.notice(player, punishment, this.messages.warned(punishment,

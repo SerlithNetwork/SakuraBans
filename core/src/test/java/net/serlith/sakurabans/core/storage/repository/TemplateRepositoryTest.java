@@ -63,7 +63,7 @@ class TemplateRepositoryTest extends DatabaseTest {
     private long punish(final Victim victim, final String template) {
         final InsertOutcome outcome = this.punishments.insert(new NewPunishment(
                 PunishmentType.WARN, false, victim, GlobalScope.INSTANCE, "reason", CONSOLE,
-                this.now.get(), null, null, Visibility.NORMAL, template, 0, List.of(), null),
+                this.now.get(), null, null, false, template, 0, List.of(), null),
                 OverridePolicy.REJECT, new NewTemplateUse(template, 0, victim, CONSOLE,
                         this.now.get())).join();
         return ((InsertOutcome.Inserted) outcome).punishment().id();
@@ -196,7 +196,7 @@ class TemplateRepositoryTest extends DatabaseTest {
 
     private NewPunishment warning(final Victim victim, final String template, final int step) {
         return new NewPunishment(PunishmentType.WARN, false, victim, GlobalScope.INSTANCE,
-                "reason", CONSOLE, this.now.get(), null, null, Visibility.NORMAL, template, step,
+                "reason", CONSOLE, this.now.get(), null, null, false, template, step,
                 List.of(), null);
     }
 
@@ -260,7 +260,7 @@ class TemplateRepositoryTest extends DatabaseTest {
         // An ip template punishes the address, but the use is the player's.
         final InsertOutcome outcome = this.punishments.insert(new NewPunishment(
                 PunishmentType.BAN, false, AddressVictim.of(this.shared), GlobalScope.INSTANCE,
-                "reason", CONSOLE, this.now.get(), null, null, Visibility.NORMAL, "ip-ban", null,
+                "reason", CONSOLE, this.now.get(), null, null, false, "ip-ban", null,
                 List.of(), null), OverridePolicy.REJECT, new NewTemplateUse("ip-ban", null,
                         PlayerVictim.of(STEVE), CONSOLE, this.now.get())).join();
         Assertions.assertThat(outcome).isInstanceOf(InsertOutcome.Inserted.class);
@@ -271,7 +271,7 @@ class TemplateRepositoryTest extends DatabaseTest {
         // A punishment rejected by the override policy records no use.
         this.punishments.insert(new NewPunishment(PunishmentType.BAN, false,
                 AddressVictim.of(this.shared), GlobalScope.INSTANCE, "reason", CONSOLE,
-                this.now.get(), null, null, Visibility.NORMAL, "ip-ban", null, List.of(), null),
+                this.now.get(), null, null, false, "ip-ban", null, List.of(), null),
                 OverridePolicy.REJECT, new NewTemplateUse("ip-ban", null,
                         PlayerVictim.of(STEVE), CONSOLE, this.now.get())).join();
         Assertions.assertThat(this.history(PlayerVictim.of(STEVE), "ip-ban"))

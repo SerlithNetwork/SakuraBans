@@ -12,7 +12,6 @@ import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.WebhookSettings;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
-import net.serlith.sakurabans.core.event.SakuraPunishmentRevokedEvent;
 import net.serlith.sakurabans.core.message.Formats;
 import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.message.Placeholders;
@@ -83,15 +82,13 @@ public final class WebhookService {
                 EventPriority.MONITOR, event -> {
                     if (!ActorSources.AUTO.equals(event.punishment().source())) {
                         this.punishment(event.punishment().type().name(), event.punishment(),
-                                event.punishment().visibility(), Map.of());
+                                event.visibility(), Map.of());
                     }
                 }));
         this.subscriptions.add(this.events.subscribe(PunishmentRevokedEvent.class,
                 EventPriority.MONITOR, event -> this.punishment(
                         "UN" + event.punishment().type().name(), event.punishment(),
-                        event instanceof SakuraPunishmentRevokedEvent revoked
-                                ? revoked.visibility()
-                                : event.punishment().visibility(), Map.of())));
+                        event.visibility(), Map.of())));
         this.subscriptions.add(this.events.subscribe(PunishmentVoidedEvent.class,
                 EventPriority.MONITOR, event -> this.punishment("void", event.punishment(),
                         Visibility.NORMAL, Map.of())));
@@ -100,8 +97,7 @@ public final class WebhookService {
                         Visibility.NORMAL, Map.of())));
         this.subscriptions.add(this.events.subscribe(PunishmentEditedEvent.class,
                 EventPriority.MONITOR, event -> this.punishment("edit", event.punishment(),
-                        event.punishment().visibility(),
-                        Map.of("edit", this.describe(event.edit())))));
+                        Visibility.NORMAL, Map.of("edit", this.describe(event.edit())))));
         this.subscriptions.add(this.events.subscribe(PunishmentsRolledBackEvent.class,
                 EventPriority.MONITOR, this::rolledBack));
     }
@@ -115,12 +111,14 @@ public final class WebhookService {
         }
     }
 
+    /**
+     * {@code visibility}: how the command behind the event is announced. A void, a delete and
+     * an edit have none and are always posted, however the punishment itself was announced.
+     */
     private void punishment(final String event, final Punishment punishment,
             final Visibility visibility, final Map<String, String> extra) {
         final WebhookSettings settings = this.config.webhooks();
         if (visibility == Visibility.HIDDEN || visibility == Visibility.QUIET
-                || punishment.visibility() == Visibility.HIDDEN
-                || punishment.visibility() == Visibility.QUIET
                 || visibility == Visibility.SILENT && !settings.includeSilent()) {
             return;
         }

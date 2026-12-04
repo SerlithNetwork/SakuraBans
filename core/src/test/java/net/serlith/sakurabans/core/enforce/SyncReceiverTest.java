@@ -15,6 +15,8 @@ import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Duration;
 import java.util.List;
@@ -81,6 +83,51 @@ class SyncReceiverTest extends ServiceTest {
         Assertions.assertThat(texts(this.banStaff)).hasSize(before + 1).last()
                 .satisfies(text -> Assertions.assertThat(text).contains("Mod", "banned",
                         "Steve"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Visibility.class)
+    void remotePunishmentsAreAnnouncedAsTheirPacketSays(final Visibility visibility) {
+        final FakeOnlinePlayer silentBanStaff = this.staff("SilentBanStaff",
+                Permissions.notifySilent(PunishmentType.BAN));
+        final Punishment ban = this.elsewhere(PunishmentType.BAN);
+        final int normal = this.banStaff.messages().size();
+        final int silent = silentBanStaff.messages().size();
+        final int console = this.platform.consoleMessages().size();
+
+        // Nothing in the row says how the command was announced: the packet does.
+        this.handle(new SyncPacket.PunishmentEnforcePacket(ban.id(), null, visibility));
+
+        Assertions.assertThat(this.steve.disconnectReason()).isPresent();
+        Assertions.assertThat(this.banStaff.messages())
+                .hasSize(normal + (visibility == Visibility.NORMAL ? 1 : 0));
+        // Without the notify node: the public line of a normal ban, the notice of a silent one.
+        final boolean told = visibility == Visibility.NORMAL || visibility == Visibility.SILENT;
+        Assertions.assertThat(silentBanStaff.messages()).hasSize(silent + (told ? 1 : 0));
+        if (visibility == Visibility.SILENT) {
+            Assertions.assertThat(texts(silentBanStaff)).last()
+                    .satisfies(text -> Assertions.assertThat(text).contains("[Silent]",
+                            "banned", "Steve"));
+        }
+        Assertions.assertThat(this.platform.consoleMessages())
+                .hasSize(console + (visibility == Visibility.QUIET ? 0 : 1));
+        if (visibility == Visibility.HIDDEN) {
+            Assertions.assertThat(plain(this.platform.consoleMessages().getLast()))
+                    .contains("[Hidden]", "banned", "Steve");
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Visibility.class)
+    void remoteWarningsTellTheVictimUnlessTheirPacketIsQuiet(final Visibility visibility) {
+        final Punishment warn = this.elsewhere(PunishmentType.WARN);
+        final int before = this.steve.messages().size();
+
+        this.handle(new SyncPacket.PunishmentEnforcePacket(warn.id(), null, visibility));
+
+        final long warned = texts(this.steve).stream().skip(before)
+                .filter(text -> text.contains("Warned")).count();
+        Assertions.assertThat(warned).isEqualTo(visibility == Visibility.QUIET ? 0 : 1);
     }
 
     @Test

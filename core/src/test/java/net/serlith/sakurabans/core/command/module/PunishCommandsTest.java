@@ -69,7 +69,7 @@ class PunishCommandsTest extends CommandTest {
 
         Assertions.assertThat(this.all()).singleElement().satisfies(ban -> {
             Assertions.assertThat(ban.reason()).isEqualTo("griefing -o at spawn");
-            Assertions.assertThat(ban.visibility()).isEqualTo(Visibility.SILENT);
+            Assertions.assertThat(this.announced(ban)).isEqualTo(Visibility.SILENT);
         });
         this.run(this.console, "ban Alex griefing");
         // A bare word is neither a flag nor a reason: Cloud shows the usage.
@@ -90,7 +90,7 @@ class PunishCommandsTest extends CommandTest {
 
         mod.grant(Permissions.flag(PunishmentType.MUTE, PunishFlags.SILENT));
         this.run(mod, "mute Steve -s -r spam");
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.SILENT);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.SILENT);
     }
 
     @Test
@@ -124,12 +124,13 @@ class PunishCommandsTest extends CommandTest {
 
         this.run(this.console, "ban Steve -s -r xray");
 
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.SILENT);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.SILENT);
         Assertions.assertThat(normal.messages()).isEmpty();
         this.run(this.console, "unban Steve");
         this.run(this.console, "ban Steve --hide -r xray");
-        Assertions.assertThat(this.service.query(PunishmentQuery.builder().activeOnly(true)
-                .build()).join().items().getFirst().visibility()).isEqualTo(Visibility.HIDDEN);
+        Assertions.assertThat(this.announced(this.service.query(PunishmentQuery.builder()
+                .activeOnly(true).build()).join().items().getFirst()))
+                .isEqualTo(Visibility.HIDDEN);
     }
 
     @Test

@@ -89,7 +89,6 @@ class LiteBansSourceTest extends ImportTest {
         Assertions.assertThat(permanent.expiresAt()).isEmpty();
         Assertions.assertThat(permanent.scope()).isEqualTo(GlobalScope.INSTANCE);
         Assertions.assertThat(permanent.originServer()).contains("lobby");
-        Assertions.assertThat(permanent.visibility()).isEqualTo(Visibility.NORMAL);
         Assertions.assertThat(permanent.end()).isEmpty();
 
         final Punishment ipBan = this.punishment("bans", 2);
@@ -98,7 +97,6 @@ class LiteBansSourceTest extends ImportTest {
         Assertions.assertThat(ipBan.operator()).isEqualTo(ConsoleOperator.INSTANCE);
         Assertions.assertThat(ipBan.expiresAt()).contains(millis(1893456000000L));
         Assertions.assertThat(ipBan.scope()).isEqualTo(ServerScope.of("kitpvp"));
-        Assertions.assertThat(ipBan.visibility()).isEqualTo(Visibility.SILENT);
         Assertions.assertThat(ipBan.end()).isEmpty();
 
         final Punishment addressOnly = this.punishment("bans", 3);

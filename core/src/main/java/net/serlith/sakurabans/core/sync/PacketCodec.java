@@ -58,6 +58,7 @@ public final class PacketCodec {
                     if (enforce.supersededIdOrNull() != null) {
                         out.writeLong(enforce.supersededIdOrNull());
                     }
+                    out.writeUTF(enforce.visibility().name());
                 }
                 case SyncPacket.PunishmentRevokePacket revoke -> {
                     out.writeByte(REVOKE);
@@ -204,8 +205,9 @@ public final class PacketCodec {
             return switch (in.readUnsignedByte()) {
                 case ENFORCE -> {
                     final long id = in.readLong();
-                    yield Optional.of(new SyncPacket.PunishmentEnforcePacket(id,
-                            in.readBoolean() ? in.readLong() : null));
+                    final Long superseded = in.readBoolean() ? in.readLong() : null;
+                    yield Optional.of(new SyncPacket.PunishmentEnforcePacket(id, superseded,
+                            Visibility.valueOf(in.readUTF())));
                 }
                 case REVOKE -> Optional.of(new SyncPacket.PunishmentRevokePacket(in.readLong(),
                         Visibility.valueOf(in.readUTF())));

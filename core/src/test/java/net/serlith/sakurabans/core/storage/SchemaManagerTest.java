@@ -2,7 +2,6 @@ package net.serlith.sakurabans.core.storage;
 
 import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.storage.dbo.*;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
@@ -253,7 +252,6 @@ class SchemaManagerTest extends DatabaseTest {
                 .set(SakuraTables.PUNISHMENTS.OPERATOR_NAME, "Console")
                 .set(SakuraTables.PUNISHMENTS.SOURCE, "console")
                 .set(SakuraTables.PUNISHMENTS.CREATED_AT, Instant.ofEpochMilli(1000))
-                .set(SakuraTables.PUNISHMENTS.VISIBILITY, Visibility.NORMAL)
                 .set(SakuraTables.PUNISHMENTS.ACKNOWLEDGED, false)
                 .returningResult(SakuraTables.PUNISHMENTS.ID)
                 .fetchSingle()

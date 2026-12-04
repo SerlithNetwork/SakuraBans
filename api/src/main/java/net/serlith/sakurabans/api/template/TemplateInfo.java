@@ -61,12 +61,13 @@ public sealed interface TemplateInfo permits PresetTemplate, LadderTemplate {
     TemplateDisplay display();
 
     /**
-     * Whether its punishments are silent: staff are told only if they may see silent
-     * punishments, and webhooks follow their {@code include-silent} setting, as with the
+     * Whether its punishments are announced silently: staff are told only if they may see
+     * silent punishments, and webhooks follow their {@code include-silent} setting, as with the
      * command flag {@code -s}. It applies when the command or API call asks for no visibility;
      * an explicit visibility (including {@code NORMAL}, the command flag {@code -p}) wins.
-     * Absent, the network's {@code notifications.silent-by-default} decides. Revoking such a
-     * punishment is not affected.
+     * Absent, the network's {@code notifications.silent-by-default} decides. It is about the
+     * announcement of the call that uses the template only: nothing of it is kept with the
+     * punishment, and revoking such a punishment is not affected.
      *
      * @return {@code true} for silent, {@code false} for public, empty to follow the network's
      *         default

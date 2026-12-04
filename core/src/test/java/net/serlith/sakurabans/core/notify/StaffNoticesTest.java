@@ -170,7 +170,7 @@ class StaffNoticesTest extends ServiceTest {
     }
 
     @Test
-    void quietPunishmentsAnnounceNoAttempts() {
+    void quietPunishmentsAnnounceTheirAttemptsLikeAnyOther() {
         this.ban(Visibility.QUIET);
         final FakeOnlinePlayer alex = this.platform.join(ALEX, "Alex", this.elsewhere);
         this.login(ALEX, "Alex");
@@ -187,10 +187,19 @@ class StaffNoticesTest extends ServiceTest {
         Assertions.assertThat(this.chatGate.checkCommand(alex, "/msg Steve hello"))
                 .isInstanceOf(ChatDecision.Denied.class);
 
-        Assertions.assertThat(this.joinStaff.messages()).isEmpty();
-        Assertions.assertThat(this.chatStaff.messages()).isEmpty();
-        Assertions.assertThat(this.platform.consoleMessages()).hasSize(console);
-        Assertions.assertThat(this.notices()).isEmpty();
+        // --quiet kept the two commands to themselves; these come later and aren't theirs.
+        Assertions.assertThat(console).as("the quiet commands told the console nothing").isZero();
+        Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
+                .contains("Steve tried to join");
+        // The command right after the message is throttled, as for any mute.
+        Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
+                .contains("Alex tried to chat", "hello");
+        Assertions.assertThat(this.platform.consoleMessages()).hasSize(2);
+        Assertions.assertThat(this.notices()).satisfiesExactly(
+                notice -> Assertions.assertThat(notice)
+                        .isInstanceOf(SyncPacket.JoinAttemptPacket.class),
+                notice -> Assertions.assertThat(notice)
+                        .isInstanceOf(SyncPacket.ChatAttemptPacket.class));
     }
 
     @Test
@@ -251,13 +260,19 @@ class StaffNoticesTest extends ServiceTest {
     }
 
     @Test
-    void receivedNoticesOfQuietPunishmentsAreNotShown() {
+    void receivedNoticesOfQuietPunishmentsAreShownToo() {
         final Punishment ban = this.punish(PunishmentType.BAN, PlayerVictim.of(STEVE),
+                Visibility.QUIET, false);
+        final Punishment mute = this.punish(PunishmentType.MUTE, PlayerVictim.of(STEVE),
                 Visibility.QUIET, false);
 
         this.handle(new SyncPacket.JoinAttemptPacket(ban.id(), STEVE, "Steve", null));
+        this.handle(new SyncPacket.ChatAttemptPacket(mute.id(), STEVE, "Steve", "hi there"));
 
-        Assertions.assertThat(this.joinStaff.messages()).isEmpty();
+        Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
+                .contains("Steve tried to join");
+        Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
+                .contains("Steve tried to chat", "hi there");
     }
 
     @Test

@@ -13,11 +13,16 @@ import java.util.UUID;
 
 public sealed interface SyncPacket {
 
-    record PunishmentEnforcePacket(long punishmentId, @Nullable Long supersededIdOrNull)
-            implements SyncPacket {
+    /** {@code visibility}: how the command that made it is announced; it isn't stored. */
+    record PunishmentEnforcePacket(long punishmentId, @Nullable Long supersededIdOrNull,
+            Visibility visibility) implements SyncPacket {
+
+        public PunishmentEnforcePacket {
+            Preconditions.checkNotNull(visibility, "visibility");
+        }
 
         public static PunishmentEnforcePacket of(final long punishmentId) {
-            return new PunishmentEnforcePacket(punishmentId, null);
+            return new PunishmentEnforcePacket(punishmentId, null, Visibility.NORMAL);
         }
 
         public Optional<Long> supersededId() {

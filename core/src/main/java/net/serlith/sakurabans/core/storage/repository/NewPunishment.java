@@ -8,6 +8,10 @@ import java.net.InetAddress;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * {@code acknowledged}: a warning its victim is never shown, not when it is issued nor at their
+ * next join (a quiet one, an imported one).
+ */
 public record NewPunishment(
         PunishmentType type,
         boolean shadow,
@@ -18,7 +22,7 @@ public record NewPunishment(
         Instant createdAt,
         @Nullable Instant expiresAt,
         @Nullable String originServer,
-        Visibility visibility,
+        boolean acknowledged,
         @Nullable String template,
         @Nullable Integer templateStep,
         List<EvidenceRef> evidence,
@@ -33,7 +37,6 @@ public record NewPunishment(
         Preconditions.checkNotNull(reason, "reason");
         Preconditions.checkNotNull(actor, "actor");
         Preconditions.checkNotNull(createdAt, "createdAt");
-        Preconditions.checkNotNull(visibility, "visibility");
         evidence = List.copyOf(evidence);
         if (templateVariant instanceof GlobalScope) {
             templateVariant = null;
@@ -47,34 +50,35 @@ public record NewPunishment(
     public NewPunishment(final PunishmentType type, final boolean shadow, final Victim victim,
             final Scope scope, final String reason, final Actor actor, final Instant createdAt,
             final @Nullable Instant expiresAt, final @Nullable String originServer,
-            final Visibility visibility, final @Nullable String template,
+            final boolean acknowledged, final @Nullable String template,
             final @Nullable Integer templateStep, final List<EvidenceRef> evidence,
             final @Nullable String externalId, final @Nullable Scope templateVariant) {
         this(type, shadow, victim, scope, reason, actor, createdAt, expiresAt, originServer,
-                visibility, template, templateStep, evidence, externalId, templateVariant, null);
+                acknowledged, template, templateStep, evidence, externalId, templateVariant,
+                null);
     }
 
     public NewPunishment(final PunishmentType type, final boolean shadow, final Victim victim,
             final Scope scope, final String reason, final Actor actor, final Instant createdAt,
             final @Nullable Instant expiresAt, final @Nullable String originServer,
-            final Visibility visibility, final @Nullable String template,
+            final boolean acknowledged, final @Nullable String template,
             final @Nullable Integer templateStep, final List<EvidenceRef> evidence,
             final @Nullable String externalId) {
         this(type, shadow, victim, scope, reason, actor, createdAt, expiresAt, originServer,
-                visibility, template, templateStep, evidence, externalId, null, null);
+                acknowledged, template, templateStep, evidence, externalId, null, null);
     }
 
     public NewPunishment withExpiry(final @Nullable Instant expiry) {
         return new NewPunishment(this.type, this.shadow, this.victim,
                 this.scope, this.reason, this.actor, this.createdAt, expiry, this.originServer,
-                this.visibility, this.template, this.templateStep, this.evidence, this.externalId,
-                this.templateVariant, this.issuedAddress);
+                this.acknowledged, this.template, this.templateStep, this.evidence,
+                this.externalId, this.templateVariant, this.issuedAddress);
     }
 
     public NewPunishment withIssuedAddress(final @Nullable InetAddress address) {
         return new NewPunishment(this.type, this.shadow, this.victim,
                 this.scope, this.reason, this.actor, this.createdAt, this.expiresAt,
-                this.originServer, this.visibility, this.template, this.templateStep,
+                this.originServer, this.acknowledged, this.template, this.templateStep,
                 this.evidence, this.externalId, this.templateVariant, address);
     }
 

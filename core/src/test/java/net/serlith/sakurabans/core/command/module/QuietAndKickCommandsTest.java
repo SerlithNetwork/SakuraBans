@@ -54,18 +54,20 @@ class QuietAndKickCommandsTest extends CommandTest {
 
         this.run(this.console, "ban Steve --quiet -r xray");
 
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.QUIET);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.QUIET);
         Assertions.assertThat(steve.disconnectReason()).isPresent();
         Assertions.assertThat(this.staff.messages()).isEmpty();
         Assertions.assertThat(this.platform.consoleMessages()).isEmpty();
-        // Listed in the history and shown by /sb info.
+        // Listed in the history and shown by /sb info, which doesn't know how it was announced.
         this.run(this.console, "history Steve");
         Assertions.assertThat(String.join("\n", this.console.texts())).contains("xray");
         final String code = this.only().displayId().substring(
                 this.only().displayId().indexOf('/') + 1);
+        this.console.clear();
         this.run(this.console, "sb info #" + code);
         Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains("Visibility: quiet");
+                .contains("xray").doesNotContainIgnoringCase("visibility")
+                .doesNotContainIgnoringCase("quiet");
         // Revoked just as quietly, on request.
         this.run(this.console, "unban Steve --quiet");
         Assertions.assertThat(this.staff.messages()).isEmpty();
@@ -81,7 +83,7 @@ class QuietAndKickCommandsTest extends CommandTest {
                 Permissions.flag(PunishmentType.BAN, "hide"));
 
         this.run(mod, "ban Steve --hide -r a");
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.HIDDEN);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.HIDDEN);
         Assertions.assertThat(this.staff.messages()).isEmpty();
         Assertions.assertThat(this.platform.consoleMessages()).singleElement()
                 .satisfies(line -> Assertions.assertThat(plain(line))
@@ -102,7 +104,7 @@ class QuietAndKickCommandsTest extends CommandTest {
                 Permissions.flag(PunishmentType.BAN, "silent"));
 
         this.run(mod, "ban Steve -S -r a");
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.SILENT);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.SILENT);
         Assertions.assertThat(this.only().reason()).isEqualTo("a");
     }
 
@@ -116,7 +118,7 @@ class QuietAndKickCommandsTest extends CommandTest {
         Assertions.assertThat(mod.last()).contains("You can't use the flag");
         this.run(mod, "mute Steve --quiet -r spam");
 
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.QUIET);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.QUIET);
         Assertions.assertThat(this.only().type()).isEqualTo(PunishmentType.MUTE);
     }
 
@@ -128,7 +130,7 @@ class QuietAndKickCommandsTest extends CommandTest {
 
         this.run(this.console, "punish Steve toxicity --quiet");
 
-        Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.QUIET);
+        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.QUIET);
         Assertions.assertThat(this.staff.messages()).isEmpty();
         Assertions.assertThat(this.platform.consoleMessages()).isEmpty();
     }

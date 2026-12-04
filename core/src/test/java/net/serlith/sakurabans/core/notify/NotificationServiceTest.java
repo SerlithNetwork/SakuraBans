@@ -9,6 +9,7 @@ import net.serlith.sakurabans.core.model.ActorSources;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
+import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
@@ -132,9 +133,10 @@ class NotificationServiceTest extends ServiceTest {
         Assertions.assertThat(this.player.messages()).isEmpty();
         Assertions.assertThat(this.console()).isEmpty();
         // A remote instance enforcing it announces nothing either.
-        this.notifications.created(other, NotificationService.Origin.OTHER_INSTANCE);
+        this.notifications.created(other, Visibility.QUIET,
+                NotificationService.Origin.OTHER_INSTANCE);
         Assertions.assertThat(this.console()).isEmpty();
-        Assertions.assertThat(other.visibility()).isEqualTo(Visibility.QUIET);
+        Assertions.assertThat(this.announced(other)).isEqualTo(Visibility.QUIET);
     }
 
     @Test
@@ -201,7 +203,8 @@ class NotificationServiceTest extends ServiceTest {
         Assertions.assertThat(this.console()).hasSize(2);
 
         // Another instance leaves them out too: they got the reply where they are.
-        this.notifications.created(ban, NotificationService.Origin.OTHER_INSTANCE);
+        this.notifications.created(ban, Visibility.NORMAL,
+                NotificationService.Origin.OTHER_INSTANCE);
         Assertions.assertThat(operator.messages()).isEmpty();
         Assertions.assertThat(texts(this.normalStaff)).hasSize(2);
     }
@@ -216,7 +219,8 @@ class NotificationServiceTest extends ServiceTest {
         Assertions.assertThat(this.console()).isEmpty();
 
         // Another instance's console has no reply: it prints the notice.
-        this.notifications.created(ban, NotificationService.Origin.OTHER_INSTANCE);
+        this.notifications.created(ban, Visibility.NORMAL,
+                NotificationService.Origin.OTHER_INSTANCE);
         Assertions.assertThat(this.console()).singleElement()
                 .satisfies(text -> Assertions.assertThat(text).contains("Console banned Steve"));
 
@@ -299,6 +303,61 @@ class NotificationServiceTest extends ServiceTest {
 
         Assertions.assertThat(texts(watcher)).hasSize(2);
         Assertions.assertThat(watcher.messages()).doesNotContain(Component.empty());
+    }
+
+    @Test
+    void attemptNoticesAreSentHoweverThePunishmentWasAnnounced() {
+        final FakeOnlinePlayer watcher = this.join("Watcher", Permissions.NOTIFY_ATTEMPT_JOIN,
+                Permissions.NOTIFY_ATTEMPT_CHAT);
+        final Punishment ban = this.ban(Visibility.QUIET);
+        final Punishment mute = this.punish(PunishmentType.MUTE, Visibility.QUIET);
+        Assertions.assertThat(this.console()).as("the quiet commands told nobody").isEmpty();
+        this.now.set(this.now.get().plus(Duration.ofMinutes(1)));
+        this.published.clear();
+
+        // The flag announced the command; a refused join or message comes later.
+        this.notifications.attemptedJoin(new LoginAttempt(STEVE, "Steve", this.home, null), ban,
+                null);
+        final FakeOnlinePlayer steve = this.join(STEVE, "Steve");
+        this.notifications.attemptedChat(steve, mute, "hello");
+
+        Assertions.assertThat(texts(watcher)).satisfiesExactly(
+                text -> Assertions.assertThat(text).contains("Steve tried to join"),
+                text -> Assertions.assertThat(text).contains("Steve tried to chat", "hello"));
+        Assertions.assertThat(this.console()).hasSize(2);
+        Assertions.assertThat(this.published).satisfiesExactly(
+                packet -> Assertions.assertThat(packet)
+                        .isInstanceOf(SyncPacket.JoinAttemptPacket.class),
+                packet -> Assertions.assertThat(packet)
+                        .isInstanceOf(SyncPacket.ChatAttemptPacket.class));
+
+        // Another instance shows what it is sent, too.
+        this.notifications.joinAttemptReceived((SyncPacket.JoinAttemptPacket)
+                this.published.get(0), ban);
+        this.notifications.chatAttemptReceived((SyncPacket.ChatAttemptPacket)
+                this.published.get(1), mute);
+        Assertions.assertThat(texts(watcher)).hasSize(4);
+    }
+
+    @Test
+    void theOtherInstancePathFollowsTheVisibilityItIsHanded() {
+        final Punishment ban = this.ban(Visibility.QUIET);
+
+        this.notifications.created(ban, Visibility.SILENT,
+                NotificationService.Origin.OTHER_INSTANCE);
+        Assertions.assertThat(this.normalStaff.messages()).isEmpty();
+        Assertions.assertThat(this.player.messages()).isEmpty();
+        Assertions.assertThat(texts(this.silentOnlyStaff)).singleElement()
+                .satisfies(text -> Assertions.assertThat(text).contains("[Silent]", "banned"));
+        Assertions.assertThat(this.console()).singleElement()
+                .satisfies(text -> Assertions.assertThat(text).contains("[Silent]"));
+
+        this.notifications.created(ban, Visibility.HIDDEN,
+                NotificationService.Origin.OTHER_INSTANCE);
+        Assertions.assertThat(this.normalStaff.messages()).isEmpty();
+        Assertions.assertThat(this.silentOnlyStaff.messages()).hasSize(1);
+        Assertions.assertThat(this.console()).hasSize(2).last()
+                .satisfies(text -> Assertions.assertThat(text).contains("[Hidden]"));
     }
 
     private void publicTypes(final String... types) {
@@ -494,7 +553,8 @@ class NotificationServiceTest extends ServiceTest {
     @Test
     void theOtherInstancePathAnnouncesToPlayersToo() {
         final Punishment ban = this.ban(Visibility.NORMAL);
-        this.notifications.created(ban, NotificationService.Origin.OTHER_INSTANCE);
+        this.notifications.created(ban, Visibility.NORMAL,
+                NotificationService.Origin.OTHER_INSTANCE);
         this.revoke(ban, Visibility.NORMAL);
         this.notifications.revoked(this.service.query(PunishmentQuery.builder()
                 .types(PunishmentType.BAN).build()).join().items().getFirst(),

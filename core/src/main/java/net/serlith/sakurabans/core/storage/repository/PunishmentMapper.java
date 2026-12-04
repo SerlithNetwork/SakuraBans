@@ -109,7 +109,6 @@ public final class PunishmentMapper {
                 p.createdAt(),
                 p.expiresAt(),
                 p.originServer(),
-                p.visibility(),
                 templateName == null ? null
                         : new SakuraTemplateRef(templateName,
                                 templateStep == null ? null : templateStep.intValue(),

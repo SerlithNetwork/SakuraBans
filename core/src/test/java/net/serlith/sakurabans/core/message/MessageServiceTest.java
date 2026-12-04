@@ -70,7 +70,7 @@ class MessageServiceTest {
         return new SakuraPunishment(42, "K7Q2", PunishmentType.BAN, false,
                 victim, PlayerOperator.of(UUID.randomUUID(), "Moderator"),
                 "in-game", ServerScope.of("lobby"), reason, CREATED, expiresAt,
-                "lobby", Visibility.NORMAL, null, null,
+                "lobby", null, null,
                 null, List.of());
     }
 
@@ -171,7 +171,7 @@ class MessageServiceTest {
                 PlayerVictim.of(STEVE), ConsoleOperator.INSTANCE, "console",
                 ServerScope.of("lobby"), "Spam", CREATED, CREATED.plus(
                         Duration.ofDays(1).plusHours(12)), "lobby",
-                Visibility.NORMAL, null, new SakuraPunishmentEnd(
+                null, new SakuraPunishmentEnd(
                         EndKind.REVOKED, CREATED.plusSeconds(60),
                         Actor.of(PlayerOperator.of(STEVE, "Admin"), "web"),
                         "appeal"), null, List.of());

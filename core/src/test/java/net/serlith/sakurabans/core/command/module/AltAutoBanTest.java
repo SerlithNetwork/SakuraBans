@@ -11,8 +11,11 @@ import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.net.InetAddress;
 import java.time.Duration;
@@ -50,6 +53,9 @@ class AltAutoBanTest extends CommandTest {
         for (final var entry : List.of(List.of(STEVE, "Steve"), List.of(ALEX, "Alex"),
                 List.of(BOB, "Bob"), List.of(CARL, "Carl"), List.of(DAVE, "Dave"))) {
             this.known((UUID) entry.get(0), (String) entry.get(1));
+            // As after their join: a notice then needs no name from the database, which it
+            // would wait for, and so arrive after the test went on (Bob's, below).
+            this.names.put((UUID) entry.get(0), (String) entry.get(1));
         }
         this.players.recordConnection(ALEX, "Alex", this.now.get(), this.other, null).join();
         this.players.recordConnection(FRAN, "Fran", this.now.get(), this.other, null).join();
@@ -62,9 +68,15 @@ class AltAutoBanTest extends CommandTest {
 
     private PunishResult ban(final UUID victim, final String reason,
             final ServerScope scope) {
+        return this.ban(victim, reason, scope, null);
+    }
+
+    private PunishResult ban(final UUID victim, final String reason,
+            final ServerScope scope, final @Nullable Visibility visibility) {
         return this.service.punish(DraftPunishment.builder(PunishmentType.BAN,
                         PlayerVictim.of(victim), MODERATOR).reason(reason).scope(scope)
-                .duration(Duration.ofDays(7)).build(), PunishOptions.defaults()).join();
+                .duration(Duration.ofDays(7)).build(),
+                PunishOptions.builder().visibility(visibility).build()).join();
     }
 
     private List<Punishment> bansOf(final UUID uuid) {
@@ -126,6 +138,42 @@ class AltAutoBanTest extends CommandTest {
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ById.of(ban.id()),
                 MODERATOR).build()).join();
         Assertions.assertThat(this.bansOf(ALEX)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Visibility.class, names = {"SILENT", "HIDDEN", "QUIET"})
+    void theLinkedAccountsAreAnnouncedOnceAsNormalWhateverTheFirstBansFlag(
+            final Visibility visibility) {
+        this.autoBans.accept().join();
+        final FakeOnlinePlayer staff = this.platform.join(UUID.randomUUID(), "Staff",
+                this.other).grant(Permissions.notify(PunishmentType.BAN));
+        final FakeOnlinePlayer bystander = this.platform.join(UUID.randomUUID(), "Bystander",
+                this.other);
+        this.published.clear();
+
+        final Punishment ban = ((PunishResult.Success) this.ban(STEVE, "griefing",
+                ServerScope.of("lobby"), visibility)).punishment();
+
+        eventually(() -> this.published.contains(
+                new SyncPacket.AltsAutoBannedPacket(ban.id(), List.of("Alex"))));
+        final Punishment alex = this.bansOf(ALEX).getFirst();
+        // The flag announced Steve's ban only: staff without the silent node heard nothing
+        // of it, and hear of the automatic ban once, untagged.
+        Assertions.assertThat(staff.messages()).singleElement().satisfies(message ->
+                Assertions.assertThat(plain(message))
+                        .contains("also banned 1 linked accounts", "Alex")
+                        .doesNotContain("[Silent]", "[Hidden]"));
+        // No public line for it, and none of its own besides the summary.
+        Assertions.assertThat(bystander.messages()).isEmpty();
+        Assertions.assertThat(this.platform.consoleMessages().stream()
+                .map(CommandTest::plain).filter(line -> line.contains("Alex"))).singleElement()
+                .satisfies(line -> Assertions.assertThat(line)
+                        .contains("also banned 1 linked accounts"));
+        Assertions.assertThat(this.announced(ban)).isEqualTo(visibility);
+        Assertions.assertThat(this.announced(alex)).isEqualTo(Visibility.NORMAL);
+        Assertions.assertThat(this.published).contains(
+                new SyncPacket.PunishmentEnforcePacket(ban.id(), null, visibility),
+                new SyncPacket.PunishmentEnforcePacket(alex.id(), null, Visibility.NORMAL));
     }
 
     @Test

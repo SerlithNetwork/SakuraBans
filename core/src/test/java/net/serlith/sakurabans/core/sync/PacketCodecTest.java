@@ -18,7 +18,10 @@ class PacketCodecTest {
 
     private static final List<SyncPacket> PACKETS = List.of(
             SyncPacket.PunishmentEnforcePacket.of(7),
-            new SyncPacket.PunishmentEnforcePacket(8, 3L),
+            new SyncPacket.PunishmentEnforcePacket(8, 3L, Visibility.NORMAL),
+            new SyncPacket.PunishmentEnforcePacket(8, null, Visibility.SILENT),
+            new SyncPacket.PunishmentEnforcePacket(8, 3L, Visibility.HIDDEN),
+            new SyncPacket.PunishmentEnforcePacket(8, null, Visibility.QUIET),
             new SyncPacket.PunishmentRevokePacket(9, Visibility.SILENT),
             new SyncPacket.PunishmentRevokePacket(9, Visibility.HIDDEN),
             new SyncPacket.PunishmentEditedPacket(4, true),

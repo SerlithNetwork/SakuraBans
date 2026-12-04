@@ -74,8 +74,10 @@ class SakuraPunishmentServiceTest extends ServiceTest {
         Assertions.assertThat(this.events).hasSize(2);
         Assertions.assertThat(this.events.get(0)).isInstanceOf(PunishmentCreateEvent.class);
         Assertions.assertThat(this.events.get(1)).isInstanceOfSatisfying(
-                PunishmentCreatedEvent.class,
-                event -> Assertions.assertThat(event.punishment()).isEqualTo(ban));
+                PunishmentCreatedEvent.class, event -> {
+                    Assertions.assertThat(event.punishment()).isEqualTo(ban);
+                    Assertions.assertThat(event.visibility()).isEqualTo(Visibility.NORMAL);
+                });
     }
 
     @Test
@@ -98,7 +100,8 @@ class SakuraPunishmentServiceTest extends ServiceTest {
         // One packet: the new punishment, naming the one it replaced.
         Assertions.assertThat(this.published).singleElement()
                 .isEqualTo(new SyncPacket.PunishmentEnforcePacket(
-                        ((PunishResult.Success) replaced).punishment().id(), first.id()));
+                        ((PunishResult.Success) replaced).punishment().id(), first.id(),
+                        Visibility.NORMAL));
     }
 
     private void template(final TemplateBuilder template) {
@@ -242,7 +245,7 @@ class SakuraPunishmentServiceTest extends ServiceTest {
         Assertions.assertThat(ban.shadow()).isEqualTo(stored.shadow());
         Assertions.assertThat(ban.expiresAt()).contains(ban.createdAt()
                 .plus(stored.duration().orElseThrow()));
-        Assertions.assertThat(ban.visibility()).isEqualTo(Visibility.NORMAL);
+        Assertions.assertThat(this.announced(ban)).isEqualTo(Visibility.NORMAL);
     }
 
     @Test

@@ -2,7 +2,6 @@ package net.serlith.sakurabans.core.importer;
 
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
@@ -89,7 +88,6 @@ class BanManagerSourceTest extends ImportTest {
         Assertions.assertThat(steve.type()).isEqualTo(PunishmentType.BAN);
         Assertions.assertThat(steve.operatorKind()).isEqualTo(OperatorKind.CONSOLE);
         Assertions.assertThat(steve.reason()).isEqualTo("Griefing the spawn");
-        Assertions.assertThat(steve.visibility()).isEqualTo(Visibility.SILENT);
         Assertions.assertThat(steve.expiresAt()).isNull();
         Assertions.assertThat(steve.endKind()).isNull();
         Assertions.assertThat(steve.createdAt()).isEqualTo(Instant.parse("2026-10-01T12:00:00Z"));
@@ -100,7 +98,6 @@ class BanManagerSourceTest extends ImportTest {
         Assertions.assertThat(alex.operatorUuid()).isEqualTo(BAN_MOD);
         Assertions.assertThat(alex.operatorName()).isEqualTo("Mod");
         Assertions.assertThat(alex.expiresAt()).isEqualTo(FUTURE);
-        Assertions.assertThat(alex.visibility()).isEqualTo(Visibility.NORMAL);
 
         final SbPunishmentsRecord oldBan = this.stored("player_bans:3");
         Assertions.assertThat(oldBan.endKind()).isEqualTo(EndKind.EXPIRED);

@@ -74,15 +74,6 @@ public interface PunishmentQuery {
     boolean activeOnly();
 
     /**
-     * Whether {@link net.serlith.sakurabans.api.model.Visibility#HIDDEN hidden} punishments are
-     * included. {@link net.serlith.sakurabans.api.model.Visibility#QUIET Quiet} punishments are
-     * always included.
-     *
-     * @return {@code true} by default
-     */
-    boolean includeHidden();
-
-    /**
      * Whether voided punishments are included.
      *
      * @return {@code false} by default
@@ -138,7 +129,6 @@ public interface PunishmentQuery {
                 .revokedBy(this.revokedBy().orElse(null))
                 .scope(this.scope().orElse(null))
                 .activeOnly(this.activeOnly())
-                .includeHidden(this.includeHidden())
                 .includeVoided(this.includeVoided())
                 .order(this.order())
                 .createdAfter(this.createdAfter().orElse(null))
@@ -238,7 +228,6 @@ public interface PunishmentQuery {
         private @Nullable Operator revokedBy;
         private @Nullable Scope scope;
         private boolean activeOnly;
-        private boolean includeHidden = true;
         private boolean includeVoided;
         private @Nullable Instant createdAfter;
         private @Nullable Instant createdBefore;
@@ -341,17 +330,6 @@ public interface PunishmentQuery {
         }
 
         /**
-         * Sets whether hidden punishments are included.
-         *
-         * @param includeHidden {@code false} to leave them out
-         * @return this builder
-         */
-        public Builder includeHidden(final boolean includeHidden) {
-            this.includeHidden = includeHidden;
-            return this;
-        }
-
-        /**
          * Sets whether voided punishments are included.
          *
          * @param includeVoided {@code true} to include them
@@ -450,7 +428,7 @@ public interface PunishmentQuery {
             record Impl(Set<PunishmentType> types, Optional<Victim> victim,
                     Optional<Applicability> applicableTo, Optional<Operator> operator,
                     Optional<Operator> revokedBy, Optional<Scope> scope, boolean activeOnly,
-                    boolean includeHidden, boolean includeVoided, Optional<Instant> createdAfter,
+                    boolean includeVoided, Optional<Instant> createdAfter,
                     Optional<Instant> createdBefore, Order order, int page, int pageSize)
                     implements PunishmentQuery {
             }
@@ -459,7 +437,7 @@ public interface PunishmentQuery {
             return new Impl(Set.copyOf(this.types),
                     Optional.ofNullable(this.victim), Optional.ofNullable(this.applicableTo),
                     Optional.ofNullable(this.operator), Optional.ofNullable(this.revokedBy),
-                    Optional.ofNullable(this.scope), this.activeOnly, this.includeHidden,
+                    Optional.ofNullable(this.scope), this.activeOnly,
                     this.includeVoided, Optional.ofNullable(this.createdAfter),
                     Optional.ofNullable(this.createdBefore), this.order, this.page,
                     this.pageSize);

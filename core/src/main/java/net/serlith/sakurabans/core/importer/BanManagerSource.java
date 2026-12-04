@@ -72,8 +72,6 @@ public final class BanManagerSource implements ImportSource {
             DSL.name("t", "createdReason"), String.class).as("row_created_reason");
     private static final Field<Integer> SOFT = DSL.field(DSL.name("t", "soft"), Integer.class)
             .as("row_soft");
-    private static final Field<Integer> SILENT = DSL.field(DSL.name("t", "silent"),
-            Integer.class).as("row_silent");
     // The player who issued it: actor_id, or pastActor_id in the records.
     private static final Field<Object> ACTOR_ID = DSL.field(DSL.name("t", "actor_id"))
             .as("actor_id");
@@ -191,7 +189,6 @@ public final class BanManagerSource implements ImportSource {
         final SourceDatabase database = context.database();
         final Set<String> columns = this.columns(database, spec.table);
         final boolean soft = columns.contains("soft");
-        final boolean silent = columns.contains("silent");
         final List<SelectField<?>> select = new ArrayList<>(List.of(ID, REASON,
                 spec.address ? VICTIM_IP : VICTIM_ID, ACTOR_NAME));
         select.add(spec.active ? ACTOR_ID : PAST_ACTOR_ID);
@@ -207,9 +204,6 @@ public final class BanManagerSource implements ImportSource {
         if (soft) {
             select.add(SOFT);
         }
-        if (silent) {
-            select.add(SILENT);
-        }
         // The operator is actor_id of an active row; of a record, the remover is actor_id (joined
         // as "a") and the original operator pastActor_id (joined as "p").
         final Table<Record> actors = table(database, spec.table).as("t")
@@ -222,14 +216,13 @@ public final class BanManagerSource implements ImportSource {
         try (Cursor<? extends Record> rows = database.stream(database.dsl().select(select)
                 .from(from).orderBy(ID))) {
             for (final Record row : rows) {
-                this.row(context, reader, spec, row, console, soft, silent);
+                this.row(context, reader, spec, row, console, soft);
             }
         }
     }
 
     private void row(final SourceContext context, final SourceReader reader, final Spec spec,
-            final Record row, final @Nullable UUID console, final boolean soft,
-            final boolean silent) {
+            final Record row, final @Nullable UUID console, final boolean soft) {
         final String id = String.valueOf(row.get(ID));
         final Victim victim;
         if (spec.address) {
@@ -259,8 +252,6 @@ public final class BanManagerSource implements ImportSource {
                 : ImportValues.seconds(row.get(spec.active ? EXPIRES : EXPIRED)).orElse(null);
         reader.punishment(new ImportedPunishment(spec.type, victim, operator, created, expires,
                 GlobalScope.INSTANCE, reader.reason(row.get(REASON)),
-                silent && row.get(SILENT) != null && row.get(SILENT) != 0
-                        ? Visibility.SILENT : Visibility.NORMAL,
                 soft && spec.type == PunishmentType.MUTE && row.get(SOFT) != null
                         && row.get(SOFT) != 0,
                 null, spec.active ? null : this.ended(reader, row, expires, created, console),

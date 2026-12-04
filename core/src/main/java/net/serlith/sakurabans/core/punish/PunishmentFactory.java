@@ -56,20 +56,24 @@ public final class PunishmentFactory {
     public sealed interface Prepared {
 
         /**
+         * {@code visibility}: how it is announced when it is made; it isn't stored.
          * {@code use} and {@code template}: the template use to record with the punishment and
          * the definition that was applied; both null for a plain punishment, never otherwise.
          */
-        record Ready(NewPunishment punishment, Origin origin, @Nullable NewTemplateUse use,
-                @Nullable TemplateInfo template) implements Prepared {
+        record Ready(NewPunishment punishment, Visibility visibility, Origin origin,
+                @Nullable NewTemplateUse use, @Nullable TemplateInfo template)
+                implements Prepared {
 
             public Ready {
+                Preconditions.checkNotNull(visibility, "visibility");
                 Preconditions.checkArgument((origin == Origin.PLAIN) == (use == null)
                         && (use == null) == (template == null),
                         "a use and its template come with a preset or a ladder step only");
             }
 
             public Ready withPunishment(final NewPunishment changed) {
-                return new Ready(changed, this.origin, this.use, this.template);
+                return new Ready(changed, this.visibility, this.origin, this.use,
+                        this.template);
             }
         }
 
@@ -202,22 +206,26 @@ public final class PunishmentFactory {
                 : CompletableFuture.completedFuture(input.victim());
         final Origin origin = template == null ? Origin.PLAIN
                 : step == null ? Origin.PRESET : Origin.LADDER_STEP;
+        final Visibility visibility = visibility(template, options.visibility().orElse(null),
+                settings.notifications().silentByDefault());
+        // A quiet warning is never shown to its victim, not even on their next join.
         return victim.thenApply(found -> new Prepared.Ready(new NewPunishment(type,
                 shadow, found, scope, text, input.actor(), now,
                 duration == null ? null : now.plus(duration),
                 options.originServer().or(this.scopes::originServer).orElse(null),
-                visibility(template, options.visibility().orElse(null),
-                        settings.notifications().silentByDefault()),
+                visibility == Visibility.QUIET,
                 template == null ? null : template.name(), input.index(),
-                List.copyOf(evidence.values()), null, variant, this.online(found)), origin,
+                List.copyOf(evidence.values()), null, variant, this.online(found)),
+                visibility, origin,
                 template == null ? null : new NewTemplateUse(template.name(), input.index(),
                         input.victim(), input.actor(), now, variant), template));
     }
 
     /**
-     * The one rule for the visibility of a punishment or a revoke: what was asked (a flag),
+     * The one rule for how a punishment or a revoke is announced: what was asked (a flag),
      * else the template's {@code silent} when it is set, else the network's default. A revoke
-     * has no template.
+     * has no template. The result travels with the announcement (event, sync packet, enforcer)
+     * and is never stored.
      */
     public static Visibility visibility(final @Nullable TemplateInfo template,
             final @Nullable Visibility asked, final boolean silentByDefault) {

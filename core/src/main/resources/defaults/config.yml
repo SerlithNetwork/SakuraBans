@@ -166,7 +166,8 @@ alts:
   # Automatic alt bans: DISABLED, ON_BAN (a ban of a player, from a command or the API, also
   # bans the accounts /alts lists for them, at address-strictness and record-expiration, that
   # aren't allow-listed, hidden, exempt or already banned there: same reason, scope and expiry,
-  # by the same operator, with the source "auto"; one notice instead of one per account) or
+  # by the same operator, with the source "auto"; one notice instead of one per account, sent
+  # like a normal ban's whatever flag (-s, --hide, --quiet) the first ban was given with) or
   # ON_JOIN (also: an account that joins while an address or composite ban reaches it is banned
   # itself, with that ban's reason, scope and expiry). Nothing happens until the console runs
   # /sb accept alts once; until then the startup log and /sb status remind you. An automatic ban
@@ -265,6 +266,9 @@ notifications:
   # Whether punishments and revokes are silent (as with -s) unless the staff member asks
   # otherwise. Order: a flag (-s, -p, --hide, --quiet), then the template's own "silent" setting
   # (punishments made from a template), then this. With true, -p (--public) makes one public.
+  # This and the flags only decide how that one command is announced (broadcast, staff notice,
+  # notice to the punished player, webhook). Nothing is kept with the punishment: the "tried to
+  # join" and "tried to chat" notices above are sent for every ban and mute.
   # Global: it is the same on every server.
   silent-by-default: false
   # The punishment types announced to every player without the notify permission when staff

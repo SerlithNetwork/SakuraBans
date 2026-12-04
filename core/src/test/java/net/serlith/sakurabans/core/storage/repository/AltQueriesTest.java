@@ -39,7 +39,7 @@ class AltQueriesTest extends DatabaseTest {
     private void punish(final PunishmentType type, final Victim victim) {
         this.punishments.insert(new NewPunishment(type,
                 false, victim, GlobalScope.INSTANCE, "reason",
-                CONSOLE, this.now.get(), null, null, Visibility.NORMAL, null, null, List.of(),
+                CONSOLE, this.now.get(), null, null, false, null, null, List.of(),
                 null), OverridePolicy.REJECT).join();
     }
 

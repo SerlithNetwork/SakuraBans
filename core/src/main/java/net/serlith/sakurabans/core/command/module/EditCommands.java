@@ -177,10 +177,6 @@ public final class EditCommands implements CommandModule {
         final Locale locale = this.runner.locale(actor);
         this.runner.send(actor, MessageKey.CHECK_DETAIL, values,
                 this.replies.victimCountry(punishment));
-        if (punishment.visibility() != Visibility.NORMAL) {
-            this.runner.send(actor, MessageKey.INFO_VISIBILITY,
-                    Placeholder.unparsed("visibility", lower(punishment.visibility())));
-        }
         punishment.issuedAddress().ifPresent(address -> this.runner.send(actor,
                 MessageKey.INFO_ISSUED_ADDRESS,
                 Placeholder.unparsed("address", this.replies.address(actor, address))));

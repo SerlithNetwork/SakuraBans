@@ -329,14 +329,17 @@ chat:
   # this look like your servers' chat. Default: vanilla's "<Name> message".
   shadow_echo: '\<<player>> <message>'
 
-# Staff notices. <silent> is the silent tag below for silent punishments and the hidden tag for
-# hidden ones (only the console hears about those), else empty.
+# Staff notices. <silent> is the silent tag below when the command was silent (-s) and the
+# hidden tag when it was hidden (--hide; only the console hears about those), else empty. The
+# flags belong to that one command: the attempt notices further down are sent for every ban and
+# mute, however it was given.
 notify:
   silent_tag: '<gray>[Silent]</gray> '
   hidden_tag: '<dark_gray>[Hidden]</dark_gray> '
   ban: '<prefix><silent><white><operator></white> <red>banned</red> <white><victim></white> <gray>(<duration>, <scope>):</gray> <light_purple><reason></light_purple>'
-  # alts.auto-ban: the linked accounts banned along with a ban, in one notice.
-  alts_auto_banned: '<prefix><silent><gray>Along with</gray> <blue>#<display_id></blue><gray>, <white><operator></white> also banned <white><count></white> linked accounts of</gray> <white><victim></white><gray>:</gray> <names>'
+  # alts.auto-ban: the linked accounts banned along with a ban, in one notice. Sent like the
+  # notice of a normal ban, whatever flag the first ban was given with; it has no <silent>.
+  alts_auto_banned: '<prefix><gray>Along with</gray> <blue>#<display_id></blue><gray>, <white><operator></white> also banned <white><count></white> linked accounts of</gray> <white><victim></white><gray>:</gray> <names>'
   mute: '<prefix><silent><white><operator></white> <red>muted</red> <white><victim></white> <gray>(<duration>, <scope>):</gray> <light_purple><reason></light_purple>'
   warn: '<prefix><silent><white><operator></white> <light_purple>warned</light_purple> <white><victim></white><gray>:</gray> <light_purple><reason></light_purple>'
   kick: '<prefix><silent><white><operator></white> <light_purple>kicked</light_purple> <white><victim></white><gray>:</gray> <light_purple><reason></light_purple>'
@@ -657,7 +660,6 @@ delete:
   confirm: '<prefix><highlight>This deletes #<display_id> (<type> of <victim>) for good. Run it again with --confirm within 30 seconds.</highlight>'
   done: '<prefix><main>Deleted #<display_id> (<type> of <accent><victim></accent>).</main>'
 info:
-  visibility: '<main>Visibility:</main> <accent><visibility></accent>'
   # The address the punished account had when punished (censored like any address).
   issued_address: '<main>Address when punished:</main> <accent><address></accent>'
   # After enforcement.ip-ban-decay, in /checkban, /sb info and the lists: the address part of a

@@ -451,7 +451,6 @@ public record MessageKey(String key) {
     public static final MessageKey DELETE_CONFIRM = new MessageKey("delete.confirm");
     public static final MessageKey DELETE_DONE = new MessageKey("delete.done");
     public static final MessageKey INFO_EVIDENCE = new MessageKey("info.evidence");
-    public static final MessageKey INFO_VISIBILITY = new MessageKey("info.visibility");
     public static final MessageKey INFO_ISSUED_ADDRESS = new MessageKey("info.issued_address");
     public static final MessageKey INFO_ADDRESS_DECAYED =
             new MessageKey("info.address_decayed");

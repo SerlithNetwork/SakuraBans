@@ -47,7 +47,7 @@ class PunishmentRepositoryTest extends DatabaseTest {
         final Instant at = this.now.get();
         return new NewPunishment(type, false,
                 victim, scope, "reason", actor, at,
-                duration == null ? null : at.plus(duration), "lobby", Visibility.NORMAL,
+                duration == null ? null : at.plus(duration), "lobby", false,
                 null, null, List.of(), null);
     }
 
@@ -72,7 +72,7 @@ class PunishmentRepositoryTest extends DatabaseTest {
         final NewPunishment shadowMute = new NewPunishment(PunishmentType.MUTE,
                 true, PlayerVictim.of(STEVE), ServerScope.of("lobby"),
                 "spam", MODERATOR, this.now.get(), this.now.get().plus(Duration.ofDays(1)),
-                "lobby", Visibility.SILENT, null, null,
+                "lobby", false, null, null,
                 List.of(EvidenceRef.of("https://example.org/chat/42")), "import-1");
 
         final Punishment stored = this.inserted(shadowMute);
@@ -86,7 +86,6 @@ class PunishmentRepositoryTest extends DatabaseTest {
         Assertions.assertThat(stored.scope()).isEqualTo(ServerScope.of("lobby"));
         Assertions.assertThat(stored.expiresAt()).contains(this.now.get().plus(Duration.ofDays(1)));
         Assertions.assertThat(stored.originServer()).contains("lobby");
-        Assertions.assertThat(stored.visibility()).isEqualTo(Visibility.SILENT);
         Assertions.assertThat(stored.evidence()).singleElement().satisfies(evidence -> {
             Assertions.assertThat(evidence.ref().uri()).isEqualTo("https://example.org/chat/42");
             Assertions.assertThat(evidence.addedBy()).isEqualTo(MODERATOR);
@@ -251,9 +250,9 @@ class PunishmentRepositoryTest extends DatabaseTest {
         final Punishment alexMute = this.inserted(this.punishment(PunishmentType.MUTE,
                 PlayerVictim.of(ALEX), ServerScope.of("lobby"), null, CONSOLE));
         this.advance(Duration.ofMinutes(1));
-        final Punishment hidden = this.inserted(new NewPunishment(PunishmentType.WARN,
+        final Punishment alexWarn = this.inserted(new NewPunishment(PunishmentType.WARN,
                 false, PlayerVictim.of(ALEX), GlobalScope.INSTANCE, "", MODERATOR,
-                this.now.get(), null, null, Visibility.HIDDEN, null, null, List.of(), null));
+                this.now.get(), null, null, false, null, null, List.of(), null));
         this.punishments.end(steveBan.id(), EndKind.REVOKED, this.now.get(),
                 Actor.of(PlayerOperator.of(MOD, "RenamedMod"), "web"), null).join();
         final Punishment voided = this.inserted(this.punishment(PunishmentType.WARN,
@@ -266,18 +265,16 @@ class PunishmentRepositoryTest extends DatabaseTest {
                 .set(SakuraTables.PUNISHMENTS.VOIDER_SOURCE, "console")
                 .where(SakuraTables.PUNISHMENTS.ID.eq(voided.id())).execute());
 
-        Assertions.assertThat(this.ids(PunishmentQuery.builder())).as("hidden included, voided not")
-                .containsExactly(hidden.id(), alexMute.id(), steveBan.id());
+        Assertions.assertThat(this.ids(PunishmentQuery.builder())).as("voided not")
+                .containsExactly(alexWarn.id(), alexMute.id(), steveBan.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder().includeVoided(true))).hasSize(4);
-        Assertions.assertThat(this.ids(PunishmentQuery.builder().includeHidden(false)))
-                .doesNotContain(hidden.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder().types(PunishmentType.MUTE)))
                 .containsExactly(alexMute.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder().victim(PlayerVictim.of(ALEX))))
-                .containsExactly(hidden.id(), alexMute.id());
+                .containsExactly(alexWarn.id(), alexMute.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder()
                 .operator(PlayerOperator.of(MOD, "AnyName"))))
-                .as("by UUID, not name").containsExactly(hidden.id(), steveBan.id());
+                .as("by UUID, not name").containsExactly(alexWarn.id(), steveBan.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder()
                 .operator(ConsoleOperator.INSTANCE)))
                 .containsExactly(alexMute.id());
@@ -286,13 +283,13 @@ class PunishmentRepositoryTest extends DatabaseTest {
         Assertions.assertThat(this.ids(PunishmentQuery.builder().scope(ServerScope.of("lobby"))))
                 .containsExactly(alexMute.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder().activeOnly(true)))
-                .containsExactly(hidden.id(), alexMute.id());
+                .containsExactly(alexWarn.id(), alexMute.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder()
-                .createdAfter(alexMute.createdAt()).createdBefore(hidden.createdAt())))
+                .createdAfter(alexMute.createdAt()).createdBefore(alexWarn.createdAt())))
                 .containsExactly(alexMute.id());
         Assertions.assertThat(this.ids(PunishmentQuery.builder()
                 .order(PunishmentQuery.Order.OLDEST_FIRST)))
-                .containsExactly(steveBan.id(), alexMute.id(), hidden.id());
+                .containsExactly(steveBan.id(), alexMute.id(), alexWarn.id());
         Assertions.assertThat(this.punishments.count(PunishmentQuery.builder().build(),
                 this.now.get())
                 .join()).isEqualTo(3);

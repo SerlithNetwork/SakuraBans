@@ -113,7 +113,7 @@ public final class ImportRunner {
                     punishment.scope(), ImportValues.plain(punishment.reason()),
                     Actor.of(punishment.operator(), this.source),
                     punishment.createdAt(), punishment.expiresAt(),
-                    punishment.originServer(), punishment.visibility(), null, null,
+                    punishment.originServer(), true, null, null,
                     List.of(), punishment.externalId(), null, punishment.issuedAddress()),
                     end == null ? null : end.kind(), end == null ? null : end.at(),
                     end == null ? null : endedBy(end), endReason));

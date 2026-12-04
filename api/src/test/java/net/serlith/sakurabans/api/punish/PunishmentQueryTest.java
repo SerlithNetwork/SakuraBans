@@ -28,7 +28,6 @@ class PunishmentQueryTest {
 
         assertThat(query.types()).containsExactlyInAnyOrder(PunishmentType.values());
         assertThat(query.activeOnly()).isFalse();
-        assertThat(query.includeHidden()).isTrue();
         assertThat(query.page()).isEqualTo(1);
         assertThat(query.pageSize()).isEqualTo(10);
         assertThat(query.toBuilder().build()).isEqualTo(query);

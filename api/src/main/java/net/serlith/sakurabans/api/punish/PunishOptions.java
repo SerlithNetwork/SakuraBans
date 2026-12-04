@@ -15,7 +15,8 @@ import java.util.Optional;
 public interface PunishOptions {
 
     /**
-     * Who is told about the punishment, as asked.
+     * Who is told about the punishment when it is made, as asked. It describes how this call
+     * is announced and isn't kept with the punishment.
      *
      * @return the visibility, or empty for the default: the template's {@code silent} setting
      *         for a punishment made from a template that sets it, else the network's
@@ -99,7 +100,7 @@ public interface PunishOptions {
         }
 
         /**
-         * Sets the visibility.
+         * Sets the visibility: how this call is announced. It isn't kept with the punishment.
          *
          * @param visibility who is told, or {@code null} for the default (the template's, else
          *         the network's)

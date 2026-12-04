@@ -216,7 +216,7 @@ public final class AdvancedBanSource implements ImportSource {
                         null, null)
                 : null;
         reader.punishment(new ImportedPunishment(kind.type, victim, operator, created, expires,
-                GlobalScope.INSTANCE, reader.reason(row.get(REASON)), Visibility.NORMAL, false,
+                GlobalScope.INSTANCE, reader.reason(row.get(REASON)), false,
                 null, ended, context.externalId(idTable, id)));
     }
 }

@@ -166,8 +166,7 @@ public final class LiteBansSource implements ImportSource {
         reader.punishment(new ImportedPunishment(kind.type(), victim,
                 operator(columns.text(row, "banned_by_uuid"),
                         columns.text(row, "banned_by_name")), createdAt, until, scope,
-                reader.reason(columns.text(row, "reason")),
-                flag(columns.get(row, "silent")) ? Visibility.SILENT : Visibility.NORMAL, false,
+                reader.reason(columns.text(row, "reason")), false,
                 origin == null || origin.isBlank() ? null
                         : reader.fit(origin.strip(), Lengths.MAX_IDENTIFIER),
                 ended, context.externalId(kind.table(), id), issuedAddress(columns, row)));

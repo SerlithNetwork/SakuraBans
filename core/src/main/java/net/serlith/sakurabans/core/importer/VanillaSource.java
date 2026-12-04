@@ -155,7 +155,7 @@ public final class VanillaSource implements ImportSource {
         }
         reader.punishment(new ImportedPunishment(PunishmentType.BAN, victim,
                 operator(text(entry, "source")), created, expires, GlobalScope.INSTANCE,
-                reader.reason(text(entry, "reason")), Visibility.NORMAL, false, null, null,
+                reader.reason(text(entry, "reason")), false, null, null,
                 context.externalId(players ? "players" : "ips",
                         id + ":" + created.getEpochSecond())));
     }

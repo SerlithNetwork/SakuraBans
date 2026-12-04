@@ -188,13 +188,14 @@ class LimitServiceTest extends ServiceTest {
                 .isEqualTo(full);
         // The preset's use (no step) marked as a ladder step: the marker decides.
         Assertions.assertThat(expiry(this.limits.apply(new Prepared.Ready(preset.punishment(),
-                Origin.LADDER_STEP, preset.use(), preset.template()), PunishOptions.defaults())))
+                preset.visibility(), Origin.LADDER_STEP, preset.use(), preset.template()),
+                PunishOptions.defaults())))
                 .isEqualTo(full);
         Assertions.assertThatThrownBy(() -> new Prepared.Ready(preset.punishment(),
-                Origin.PLAIN, preset.use(), preset.template()))
+                preset.visibility(), Origin.PLAIN, preset.use(), preset.template()))
                 .isInstanceOf(IllegalArgumentException.class);
         Assertions.assertThatThrownBy(() -> new Prepared.Ready(preset.punishment(),
-                Origin.PRESET, null, null))
+                preset.visibility(), Origin.PRESET, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -108,13 +108,6 @@ public interface Punishment {
     Optional<KnownAddress> issuedAddress();
 
     /**
-     * Who was told about it.
-     *
-     * @return the visibility
-     */
-    Visibility visibility();
-
-    /**
      * The template it came from.
      *
      * @return the template, or empty

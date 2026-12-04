@@ -206,15 +206,13 @@ public final class PunishmentRepository {
                 .set(p.CREATED_AT, punishment.createdAt())
                 .set(p.EXPIRES_AT, punishment.expiresAt())
                 .set(p.ORIGIN_SERVER, punishment.originServer())
-                .set(p.VISIBILITY, punishment.visibility())
                 .set(p.TEMPLATE, punishment.template())
                 .set(p.TEMPLATE_VARIANT_SCOPE_ID, punishment.templateVariant() == null ? null
                         : ScopeRepository.resolve(dsl, punishment.templateVariant()))
                 .set(p.TEMPLATE_STEP, punishment.templateStep() == null ? null
                         : punishment.templateStep().shortValue())
                 .set(p.EXTERNAL_ID, punishment.externalId())
-                // A quiet warning is never shown to its victim, not even on their next join.
-                .set(p.ACKNOWLEDGED, punishment.visibility() == Visibility.QUIET)
+                .set(p.ACKNOWLEDGED, punishment.acknowledged())
                 .set(p.ISSUED_ADDRESS_HASH, issuedAddress)
                 .returningResult(p.ID)
                 .fetchSingle()
@@ -784,9 +782,6 @@ public final class PunishmentRepository {
         if (query.activeOnly()) {
             conditions.add(p.ID.in(DSL.select(active.PUNISHMENT_ID).from(active)
                     .where(unexpired(now))));
-        }
-        if (!query.includeHidden()) {
-            conditions.add(p.VISIBILITY.ne(Visibility.HIDDEN));
         }
         if (!query.includeVoided()) {
             conditions.add(p.VOIDED_AT.isNull());

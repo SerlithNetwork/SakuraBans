@@ -147,7 +147,7 @@ class LoginQueryPlanIT extends DatabaseTest {
                     : PlayerVictim.of(uuid);
             punishments.insert(new NewPunishment(PunishmentType.BAN, false,
                     victim, i % 2 == 0 ? GlobalScope.INSTANCE : ServerScope.of("lobby"), "",
-                    console, this.now.get(), null, null, Visibility.NORMAL, null, null,
+                    console, this.now.get(), null, null, false, null, null,
                     List.of(), null), OverridePolicy.REPLACE).join();
         }
         return last;

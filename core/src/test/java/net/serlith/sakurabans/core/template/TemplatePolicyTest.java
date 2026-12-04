@@ -46,18 +46,18 @@ class TemplatePolicyTest extends ServiceTest {
         this.create(TemplateBuilder.preset("loud", PunishmentType.BAN).reason("Loud"));
 
         final Punishment first = this.punish("raid", PunishOptions.defaults());
-        Assertions.assertThat(first.visibility()).isEqualTo(Visibility.SILENT);
+        Assertions.assertThat(this.announced(first)).isEqualTo(Visibility.SILENT);
         this.lift(first);
         final Punishment hidden = this.punish("raid", PunishOptions.builder()
                 .visibility(Visibility.HIDDEN).build());
-        Assertions.assertThat(hidden.visibility()).isEqualTo(Visibility.HIDDEN);
+        Assertions.assertThat(this.announced(hidden)).isEqualTo(Visibility.HIDDEN);
         this.lift(hidden);
-        Assertions.assertThat(this.punish("loud", PunishOptions.defaults()).visibility())
+        Assertions.assertThat(this.announced(this.punish("loud", PunishOptions.defaults())))
                 .isEqualTo(Visibility.NORMAL);
 
         final LadderResult step = this.service.applyLadder(LadderRequest.builder("abuse",
                 PlayerVictim.of(ALEX), CONSOLE).build(), PunishOptions.defaults()).join();
-        Assertions.assertThat(((LadderResult.Punished) step).punishment().visibility())
+        Assertions.assertThat(this.announced(((LadderResult.Punished) step).punishment()))
                 .isEqualTo(Visibility.SILENT);
         Assertions.assertThat(this.templates.find("raid").orElseThrow().template().silent())
                 .as("stored and read back").contains(true);

@@ -225,7 +225,7 @@ public final class LibertyBansSource implements ImportSource {
             ended = null;
         }
         reader.punishment(new ImportedPunishment(type, victim, operator, start, end, scope,
-                reader.reason(row.get(REASON)), Visibility.NORMAL, false, null, ended,
+                reader.reason(row.get(REASON)), false, null, ended,
                 context.externalId(PUNISHMENTS, row.get(ID))));
         return null;
     }

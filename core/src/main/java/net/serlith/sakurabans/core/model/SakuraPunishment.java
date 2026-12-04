@@ -22,7 +22,6 @@ public record SakuraPunishment(
         Instant createdAt,
         @Nullable Instant expiresAtOrNull,
         @Nullable String originServerOrNull,
-        Visibility visibility,
         @Nullable TemplateRef templateOrNull,
         @Nullable PunishmentEnd endOrNull,
         @Nullable PunishmentVoid voidingOrNull,
@@ -33,11 +32,11 @@ public record SakuraPunishment(
             final boolean shadow, final Victim victim, final Operator operator,
             final String source, final Scope scope, final String reason, final Instant createdAt,
             final @Nullable Instant expiresAtOrNull, final @Nullable String originServerOrNull,
-            final Visibility visibility, final @Nullable TemplateRef templateOrNull,
+            final @Nullable TemplateRef templateOrNull,
             final @Nullable PunishmentEnd endOrNull, final @Nullable PunishmentVoid voidingOrNull,
             final List<Evidence> evidence) {
         this(id, displayId, type, shadow, victim, operator, source, scope, reason, createdAt,
-                expiresAtOrNull, originServerOrNull, visibility, templateOrNull, endOrNull,
+                expiresAtOrNull, originServerOrNull, templateOrNull, endOrNull,
                 voidingOrNull, evidence, null);
     }
 
@@ -57,7 +56,6 @@ public record SakuraPunishment(
         ModelChecks.text(reason, Lengths.MAX_REASON, "reason");
         Preconditions.checkNotNull(createdAt, "createdAt");
         ModelChecks.optionalText(originServerOrNull, Lengths.MAX_IDENTIFIER, "originServer");
-        Preconditions.checkNotNull(visibility, "visibility");
         evidence = List.copyOf(evidence);
         if (expiresAtOrNull != null && !expiresAtOrNull.isAfter(createdAt)) {
             throw new IllegalArgumentException("expiresAt must be after createdAt");

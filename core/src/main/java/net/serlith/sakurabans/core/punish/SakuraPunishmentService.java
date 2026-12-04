@@ -416,14 +416,16 @@ public final class SakuraPunishmentService implements PunishmentService {
             final CompletableFuture<Void> before = superseded == null
                     ? CompletableFuture.completedFuture(null)
                     : this.enforcer.ended(superseded);
-            local = before.thenCompose(ignored -> this.enforcer.created(punishment));
+            local = before.thenCompose(ignored -> this.enforcer.created(punishment,
+                    ready.visibility()));
             this.sync.publish(new SyncPacket.PunishmentEnforcePacket(punishment.id(),
-                    superseded == null ? null : superseded.id()));
+                    superseded == null ? null : superseded.id(), ready.visibility()));
         } else {
             local = CompletableFuture.completedFuture(null);
         }
         return local.thenApplyAsync(ignored -> {
-            this.events.post(new SakuraPunishmentCreatedEvent(punishment, superseded));
+            this.events.post(new SakuraPunishmentCreatedEvent(punishment, superseded,
+                    ready.visibility()));
             final NewTemplateUse use = ready.use();
             final TemplateInfo template = ready.template();
             if (use != null && template != null) {

@@ -80,6 +80,8 @@ class WebhookServiceTest extends ServiceTest {
                     description: "{victim} was unbanned by {revoker}"
                   mute:
                     enabled: false
+                  edit:
+                    description: "{victim} edited: {edit}"
                 """;
         Files.writeString(this.dir.resolve("webhooks.yml"), yaml.formatted(url));
         Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
@@ -122,7 +124,8 @@ class WebhookServiceTest extends ServiceTest {
                 MODERATOR).visibility(Visibility.SILENT).build()).join();
         this.punish(PunishmentType.BAN, Visibility.HIDDEN);
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ByVictim.of(
-                PunishmentType.BAN, PlayerVictim.of(STEVE), null), MODERATOR).build()).join();
+                PunishmentType.BAN, PlayerVictim.of(STEVE), null), MODERATOR)
+                .visibility(Visibility.HIDDEN).build()).join();
 
         this.punish(PunishmentType.BAN, Visibility.NORMAL);
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ByVictim.of(
@@ -134,11 +137,37 @@ class WebhookServiceTest extends ServiceTest {
     }
 
     @Test
+    void flagsDecideTheMessageOfTheirOwnCommandOnly() {
+        // Banned with --hide: nothing. Its edit and its public revocation come later and
+        // have nothing to do with that flag.
+        final Punishment hidden = this.punish(PunishmentType.BAN, Visibility.HIDDEN);
+        Assertions.assertThat(this.service.edit(EditRequest.builder(hidden.id(),
+                        PunishmentEdit.NewReason.of("lag machine"), MODERATOR).build()).join())
+                .isInstanceOf(EditResult.Success.class);
+        eventually(() -> this.received.size() == 1);
+        Assertions.assertThat(this.received.getFirst())
+                .contains("Steve edited: reason: lag machine");
+
+        this.service.revoke(RevocationRequest.builder(RevocationTarget.ById.of(hidden.id()),
+                MODERATOR).build()).join();
+        eventually(() -> this.received.size() == 2);
+        Assertions.assertThat(this.received.getLast()).contains("unbanned by Mod");
+
+        // The same for a quiet one.
+        final Punishment quiet = this.punish(PunishmentType.BAN, Visibility.QUIET);
+        this.service.edit(EditRequest.builder(quiet.id(),
+                PunishmentEdit.NewReason.of("dupe"), MODERATOR).build()).join();
+        eventually(() -> this.received.size() == 3);
+        Assertions.assertThat(this.received.getLast()).contains("Steve edited: reason: dupe");
+        Assertions.assertThat(this.received).hasSize(3)
+                .noneMatch(body -> body.contains("was banned"));
+    }
+
+    @Test
     void quietPunishmentsAndQuietRevocationsAreNeverPosted() {
         final Punishment quiet = this.punish(PunishmentType.BAN, Visibility.QUIET);
-        // The quiet ban's own revocation, even a loud one, and an edit of it: nothing either.
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ById.of(quiet.id()),
-                MODERATOR).build()).join();
+                MODERATOR).visibility(Visibility.QUIET).build()).join();
         this.punish(PunishmentType.BAN, Visibility.NORMAL);
         eventually(() -> this.received.size() == 1);
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ByVictim.of(

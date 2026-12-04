@@ -127,6 +127,33 @@ class VictimNoticesTest extends ServiceTest {
     }
 
     @Test
+    void anotherInstanceTellsTheVictimAsThePacketSays() {
+        final SyncReceiver receiver = this.syncReceiver();
+        final Punishment quiet = this.unenforced(PunishmentType.WARN);
+        final Punishment hidden = this.unenforced(PunishmentType.WARN);
+        final Punishment mute = this.unenforced(PunishmentType.MUTE);
+
+        // Nothing about the command is stored: the packet says how it is announced.
+        receiver.handle(new SyncPacket.PunishmentEnforcePacket(quiet.id(), null,
+                Visibility.QUIET)).join();
+        Assertions.assertThat(this.steve.messages()).isEmpty();
+        receiver.handle(new SyncPacket.PunishmentEnforcePacket(hidden.id(), null,
+                Visibility.HIDDEN)).join();
+        receiver.handle(new SyncPacket.PunishmentEnforcePacket(mute.id(), null,
+                Visibility.SILENT)).join();
+
+        Assertions.assertThat(this.texts()).satisfiesExactly(
+                warn -> Assertions.assertThat(warn).contains("Warned", "spam"),
+                told -> Assertions.assertThat(told).contains("Muted", "spam"));
+    }
+
+    private Punishment unenforced(final PunishmentType type) {
+        return ((PunishResult.Success) this.service.punish(DraftPunishment.builder(type,
+                        PlayerVictim.of(STEVE), MODERATOR).reason("spam").build(),
+                PunishOptions.builder().enforce(false).build()).join()).punishment();
+    }
+
+    @Test
     void shadowMutesEndUnnoticed() {
         final Punishment shadow = ((PunishResult.Success) this.service.punish(
                 DraftPunishment.builder(PunishmentType.MUTE, PlayerVictim.of(STEVE), MODERATOR)
@@ -144,8 +171,10 @@ class VictimNoticesTest extends ServiceTest {
                         .build(), PunishOptions.builder().visibility(Visibility.QUIET)
                         .enforce(false).build()).join()).punishment();
         final SyncReceiver receiver = this.syncReceiver();
-        receiver.handle(SyncPacket.PunishmentEnforcePacket.of(mute.id())).join();
+        receiver.handle(new SyncPacket.PunishmentEnforcePacket(mute.id(), null,
+                Visibility.QUIET)).join();
         Assertions.assertThat(this.service.cachedMute(STEVE)).isPresent();
+        Assertions.assertThat(this.steve.messages()).as("a quiet mute, here too").isEmpty();
 
         this.punishments.end(mute.id(), EndKind.REVOKED, this.now.get(), MODERATOR, "ok").join();
         receiver.handle(new SyncPacket.PunishmentRevokePacket(mute.id(), Visibility.SILENT))

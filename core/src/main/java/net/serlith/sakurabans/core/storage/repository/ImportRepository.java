@@ -201,7 +201,6 @@ public final class ImportRepository {
                 .set(p.CREATED_AT, punishment.createdAt())
                 .set(p.EXPIRES_AT, punishment.expiresAt())
                 .set(p.ORIGIN_SERVER, punishment.originServer())
-                .set(p.VISIBILITY, punishment.visibility())
                 .set(p.TEMPLATE, punishment.template())
                 .set(p.TEMPLATE_STEP, punishment.templateStep() == null ? null
                         : punishment.templateStep().shortValue())

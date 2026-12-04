@@ -29,7 +29,7 @@ class SakuraPunishmentTest {
             final @Nullable PunishmentEnd end) {
         return new SakuraPunishment(id, displayId, type, false,
                 VICTIM, CONSOLE, "console", GlobalScope.INSTANCE, reason, CREATED, expiresAt,
-                null, Visibility.NORMAL, null, end, null,
+                null, null, end, null,
                 List.of());
     }
 
@@ -122,7 +122,7 @@ class SakuraPunishmentTest {
         assertThat(punishment(PunishmentType.BAN, null, null).shadow()).isFalse();
         assertThatThrownBy(() -> new SakuraPunishment(1, "X", PunishmentType.BAN, true,
                 VICTIM, CONSOLE, "console", GlobalScope.INSTANCE, "", CREATED,
-                null, null, Visibility.NORMAL, null,
+                null, null, null,
                 null, null, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }

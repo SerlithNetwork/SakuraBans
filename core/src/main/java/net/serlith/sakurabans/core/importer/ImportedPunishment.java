@@ -15,7 +15,6 @@ public record ImportedPunishment(
         @Nullable Instant expiresAt,
         Scope scope,
         String reason,
-        Visibility visibility,
         boolean shadow,
         @Nullable String originServer,
         @Nullable End end,
@@ -27,10 +26,10 @@ public record ImportedPunishment(
     /** Without a punishment-time address (only LiteBans keeps one). */
     public ImportedPunishment(final PunishmentType type, final Victim victim,
             final Operator operator, final Instant createdAt, final @Nullable Instant expiresAt,
-            final Scope scope, final String reason, final Visibility visibility,
+            final Scope scope, final String reason,
             final boolean shadow, final @Nullable String originServer, final @Nullable End end,
             final String externalId) {
-        this(type, victim, operator, createdAt, expiresAt, scope, reason, visibility, shadow,
+        this(type, victim, operator, createdAt, expiresAt, scope, reason, shadow,
                 originServer, end, externalId, null);
     }
 
@@ -41,7 +40,6 @@ public record ImportedPunishment(
         Preconditions.checkNotNull(createdAt, "createdAt");
         Preconditions.checkNotNull(scope, "scope");
         Preconditions.checkNotNull(reason, "reason");
-        Preconditions.checkNotNull(visibility, "visibility");
         Preconditions.checkNotNull(externalId, "externalId");
     }
 

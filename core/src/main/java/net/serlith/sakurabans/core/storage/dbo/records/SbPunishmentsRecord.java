@@ -2,7 +2,6 @@ package net.serlith.sakurabans.core.storage.dbo.records;
 
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
@@ -144,15 +143,6 @@ public final class SbPunishmentsRecord extends UpdatableRecordImpl<SbPunishments
 
     public SbPunishmentsRecord originServer(final @Nullable String value) {
         this.set(SakuraTables.PUNISHMENTS.ORIGIN_SERVER, value);
-        return this;
-    }
-
-    public Visibility visibility() {
-        return this.get(SakuraTables.PUNISHMENTS.VISIBILITY);
-    }
-
-    public SbPunishmentsRecord visibility(final Visibility value) {
-        this.set(SakuraTables.PUNISHMENTS.VISIBILITY, value);
         return this;
     }
 

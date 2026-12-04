@@ -66,7 +66,7 @@ class LadderCommandsTest extends CommandTest {
         Assertions.assertThat(this.all()).filteredOn(p -> p.type() == PunishmentType.MUTE)
                 .singleElement().satisfies(mute -> {
                     Assertions.assertThat(mute.scope()).isEqualTo(ServerScope.of("lobby"));
-                    Assertions.assertThat(mute.visibility()).isEqualTo(Visibility.SILENT);
+                    Assertions.assertThat(this.announced(mute)).isEqualTo(Visibility.SILENT);
                     Assertions.assertThat(mute.template().orElseThrow().step()).hasValue(2);
                 });
     }

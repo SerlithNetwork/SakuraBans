@@ -184,8 +184,10 @@ public final class AltAutoBans {
                             .duration(remaining)
                             .build();
                     // The first ban was within the operator's limits; its copies are too.
+                    // Its flags announced that command only: these are announced on their own,
+                    // with the one summary, whatever the network's default is.
                     return this.punishments.punish(draft, PunishOptions.builder()
-                                    .visibility(ban.visibility())
+                                    .visibility(Visibility.NORMAL)
                                     .bypassLimits(true)
                                     .build())
                             .thenApply(result -> result instanceof PunishResult.Success

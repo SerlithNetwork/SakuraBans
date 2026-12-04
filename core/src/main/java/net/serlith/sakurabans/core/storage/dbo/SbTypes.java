@@ -2,7 +2,6 @@ package net.serlith.sakurabans.core.storage.dbo;
 
 import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.model.AuditAction;
@@ -81,13 +80,6 @@ public final class SbTypes {
                     OperatorKind.PLAYER, 1,
                     OperatorKind.CUSTOM, 2));
 
-    public static final EnumCode<Visibility> VISIBILITY_CODES = EnumCode.of(Visibility.class,
-            Map.of(
-                    Visibility.NORMAL, 0,
-                    Visibility.SILENT, 1,
-                    Visibility.HIDDEN, 2,
-                    Visibility.QUIET, 3));
-
     public static final EnumCode<EndKind> END_KIND_CODES = EnumCode.of(EndKind.class, Map.of(
             EndKind.REVOKED, 0,
             EndKind.EXPIRED, 1,
@@ -152,7 +144,6 @@ public final class SbTypes {
     public static final DataType<VictimKind> VICTIM_KIND = enumType(VICTIM_KIND_CODES);
     public static final DataType<ScopeKind> SCOPE_KIND = enumType(SCOPE_KIND_CODES);
     public static final DataType<OperatorKind> OPERATOR_KIND = enumType(OPERATOR_KIND_CODES);
-    public static final DataType<Visibility> VISIBILITY = enumType(VISIBILITY_CODES);
     public static final DataType<EndKind> END_KIND = enumType(END_KIND_CODES);
     public static final DataType<AuditAction> AUDIT_ACTION = enumType(AUDIT_ACTION_CODES);
     public static final DataType<SubjectType> SUBJECT_TYPE = enumType(SUBJECT_TYPE_CODES);

@@ -14,7 +14,6 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
-import net.serlith.sakurabans.core.event.SakuraPunishmentRevokedEvent;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.message.Placeholders;
@@ -119,12 +118,11 @@ public final class NotificationService {
     public void start() {
         this.subscriptions.add(this.events.subscribe(PunishmentCreatedEvent.class,
                 EventPriority.MONITOR,
-                event -> this.created(event.punishment(), Origin.THIS_INSTANCE)));
+                event -> this.created(event.punishment(), event.visibility(),
+                        Origin.THIS_INSTANCE)));
         this.subscriptions.add(this.events.subscribe(PunishmentRevokedEvent.class,
                 EventPriority.MONITOR, event -> this.revoked(event.punishment(),
-                        event instanceof SakuraPunishmentRevokedEvent own
-                                ? own.visibility()
-                                : Visibility.NORMAL, Origin.THIS_INSTANCE)));
+                        event.visibility(), Origin.THIS_INSTANCE)));
     }
 
     public void stop() {
@@ -132,9 +130,13 @@ public final class NotificationService {
         this.subscriptions.clear();
     }
 
-    public void created(final Punishment punishment, final Origin origin) {
-        if (punishment.visibility() == Visibility.QUIET
-                || ActorSources.AUTO.equals(punishment.source())) {
+    /**
+     * {@code visibility}: how the command that made it is announced. An automatic ban of a
+     * linked account isn't announced here: {@link #altsAutoBanned} tells of all of them once.
+     */
+    public void created(final Punishment punishment, final Visibility visibility,
+            final Origin origin) {
+        if (visibility == Visibility.QUIET || ActorSources.AUTO.equals(punishment.source())) {
             return;
         }
         final PunishmentType type = punishment.type();
@@ -151,14 +153,17 @@ public final class NotificationService {
             case KICK -> MessageKey.BROADCAST_KICK;
         };
         // A shadow mute is never announced to players: they would learn of it.
-        this.announce(punishment, key, punishment.shadow() ? null : broadcast,
-                punishment.visibility(),
+        this.announce(punishment, key, punishment.shadow() ? null : broadcast, visibility,
                 Replied.to(punishment.operator(), punishment.source(), origin),
                 locale -> TagResolver.empty());
     }
 
+    /**
+     * The one notice of the automatic bans that followed {@code ban}: to the staff who hear of
+     * bans, whatever flag the first ban was given with (that announced its own command only).
+     */
     public void altsAutoBanned(final Punishment ban, final List<String> names) {
-        if (ban.visibility() == Visibility.QUIET || names.isEmpty()) {
+        if (names.isEmpty()) {
             return;
         }
         // Nobody got a reply about these accounts: the operator is told too.
@@ -167,9 +172,8 @@ public final class NotificationService {
                     MessageKey.NOTIFY_ALTS_AUTO_BANNED, locale,
                     this.punishmentTags(ban, counts, locale, showAddresses),
                     Placeholder.unparsed("count", Integer.toString(names.size())),
-                    Placeholder.unparsed("names", String.join(", ", names)),
-                    this.visibilityTag(ban.visibility(), locale));
-            this.async(() -> this.send(ban.visibility(), PunishmentType.BAN, Replied.NOBODY,
+                    Placeholder.unparsed("names", String.join(", ", names)));
+            this.async(() -> this.send(Visibility.NORMAL, PunishmentType.BAN, Replied.NOBODY,
                     renderer, null));
         });
     }
@@ -201,12 +205,12 @@ public final class NotificationService {
 
     /**
      * A banned player was refused here: staff and the console are told, here and, through a
-     * packet, on every other instance. Not for a quiet ban, nor while throttled or held.
+     * packet, on every other instance, however the ban was announced. Not while throttled or
+     * held.
      */
     public void attemptedJoin(final LoginAttempt attempt, final Punishment ban,
             final @Nullable String country) {
-        if (ban.visibility() == Visibility.QUIET
-                || !this.joinNoticeDue(attempt.uuid(), attempt.address())) {
+        if (!this.joinNoticeDue(attempt.uuid(), attempt.address())) {
             return;
         }
         this.showJoinAttempt(ban, attempt.name(), country);
@@ -216,9 +220,7 @@ public final class NotificationService {
 
     public void joinAttemptReceived(final SyncPacket.JoinAttemptPacket packet,
             final Punishment ban) {
-        if (ban.visibility() != Visibility.QUIET) {
-            this.showJoinAttempt(ban, packet.name(), packet.country().orElse(null));
-        }
+        this.showJoinAttempt(ban, packet.name(), packet.country().orElse(null));
     }
 
     private void showJoinAttempt(final Punishment ban, final String name,
@@ -361,12 +363,11 @@ public final class NotificationService {
         };
     }
 
-    /** Not for a quiet mute, nor while throttled. */
+    /** However the mute was announced; not while throttled. */
     public void attemptedChat(final OnlinePlayer player, final Punishment mute,
             final String message) {
-        if (mute.visibility() == Visibility.QUIET
-                || !this.throttle.tryAcquire("chat:" + player.uuid(),
-                        this.config.settings().notifications().attemptThrottle())) {
+        if (!this.throttle.tryAcquire("chat:" + player.uuid(),
+                this.config.settings().notifications().attemptThrottle())) {
             return;
         }
         final SyncPacket.ChatAttemptPacket packet = new SyncPacket.ChatAttemptPacket(mute.id(),
@@ -378,10 +379,8 @@ public final class NotificationService {
 
     public void chatAttemptReceived(final SyncPacket.ChatAttemptPacket packet,
             final Punishment mute) {
-        if (mute.visibility() != Visibility.QUIET) {
-            this.prepared(mute, MessageKey.NOTIFY_ATTEMPT_CHAT, counts -> this.async(() ->
-                    this.showChat(mute, packet.name(), packet.message(), counts)));
-        }
+        this.prepared(mute, MessageKey.NOTIFY_ATTEMPT_CHAT, counts -> this.async(() ->
+                this.showChat(mute, packet.name(), packet.message(), counts)));
     }
 
     private void showChat(final Punishment mute, final String name, final String message,

@@ -88,7 +88,7 @@ class IpBanDecayTest extends DatabaseTest {
     private Punishment punish(final PunishmentType type, final Victim victim) {
         final NewPunishment punishment = new NewPunishment(type, false, victim,
                 GlobalScope.INSTANCE, "reason", CONSOLE, this.now.get(), null, null,
-                Visibility.NORMAL, null, null, List.of(), null);
+                false, null, null, List.of(), null);
         return ((InsertOutcome.Inserted) this.punishments.insert(punishment,
                 OverridePolicy.REJECT).join()).punishment();
     }

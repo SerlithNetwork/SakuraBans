@@ -25,7 +25,7 @@ class ImportCommandsTest extends CommandTest {
             this.source.row(reader -> reader.punishment(new ImportedPunishment(
                     PunishmentType.BAN, PlayerVictim.of(STEVE), ConsoleOperator.INSTANCE,
                     this.now.get().minus(Duration.ofDays(1)), null, GlobalScope.INSTANCE,
-                    "&cbye", Visibility.NORMAL, false, null, null,
+                    "&cbye", false, null, null,
                     FakeSource.ID + ":bans:" + id)));
         }
         return new ImportSources(List.of(this.source));

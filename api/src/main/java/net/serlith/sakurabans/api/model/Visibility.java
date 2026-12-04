@@ -1,7 +1,12 @@
 package net.serlith.sakurabans.api.model;
 
 /**
- * Who is told about a punishment.
+ * Who is told about one punishment, revocation or rollback when it is made: its broadcast, its
+ * staff notice, the notice to its victim and its webhook. It is an option of that call only
+ * and isn't kept with the punishment, so nothing that happens later follows it: a refused join
+ * or chat message is announced to staff as for any other punishment, lists, histories and
+ * later webhooks (an edit, a void) show it like any other, and revoking it has a visibility of
+ * its own.
  */
 public enum Visibility {
 
@@ -11,7 +16,7 @@ public enum Visibility {
     /** Only staff with the silent notify permission are told. */
     SILENT,
 
-    /** Only the console is told, and it is left out of public lists. The victim is told. */
+    /** Only the console is told, and no webhook is posted. The victim is told. */
     HIDDEN,
 
     /**
@@ -19,10 +24,7 @@ public enum Visibility {
      * a mute or warning gets no notice either (a quiet warning is never shown to them, not even
      * when they next join). The punishment is stored, enforced, listed in histories and audited
      * like any other: a muted player is still refused when they chat, and the screen of a ban
-     * or kick is still shown. A quiet revocation doesn't tell the victim either. Attempts
-     * against a quiet punishment aren't announced: a join refused by a quiet ban, or chat or a
-     * blocked command refused by a quiet mute, sends no staff notice and no console line, on
-     * any server (silent and hidden punishments still announce them).
+     * or kick is still shown. A quiet revocation doesn't tell the victim either.
      */
     QUIET
 }

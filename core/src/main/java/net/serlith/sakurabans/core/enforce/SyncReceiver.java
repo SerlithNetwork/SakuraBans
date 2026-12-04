@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.enforce;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.admin.SakuraMessageTemplateService;
 import net.serlith.sakurabans.core.admin.SakuraSettingsService;
 import net.serlith.sakurabans.core.alts.SakuraAllowListService;
@@ -145,8 +146,10 @@ public final class SyncReceiver implements SyncPacketHandler {
                     final CompletableFuture<Void> before = old
                             .map(this.enforcer::ended)
                             .orElseGet(() -> CompletableFuture.completedFuture(null));
-                    return before.thenCompose(ignored -> this.enforcer.created(punishment))
+                    return before.thenCompose(ignored -> this.enforcer.created(punishment,
+                                    packet.visibility()))
                             .thenRun(() -> this.notifications.created(punishment,
+                                    packet.visibility(),
                                     NotificationService.Origin.OTHER_INSTANCE));
                 }));
     }
@@ -229,7 +232,8 @@ public final class SyncReceiver implements SyncPacketHandler {
                             this.scopes.scopesOn(player.currentServer().orElse(null)), now)
                     .thenCompose(bans -> bans.isEmpty()
                             ? CompletableFuture.completedFuture(null)
-                            : this.enforcer.created(bans.getFirst())));
+                            // Only removes the player: nothing is announced.
+                            : this.enforcer.created(bans.getFirst(), Visibility.NORMAL)));
         }
         return CompletableFuture.allOf(work.toArray(CompletableFuture[]::new));
     }

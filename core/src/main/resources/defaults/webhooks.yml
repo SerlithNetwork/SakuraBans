@@ -12,7 +12,9 @@ url: ""
 # own avatar of the webhook).
 username: SakuraBans
 avatar-url: ""
-# Whether silent punishments are posted (hidden ones never are).
+# Whether punishments and revocations made silently (-s) are posted; those made with --hide
+# or --quiet never are. The flags belong to that one command: a later void, delete or edit
+# message is posted for any punishment.
 include-silent: false
 
 # One route per event: ban, mute, warn, kick, unban, unmute, unwarn, void, delete, edit and

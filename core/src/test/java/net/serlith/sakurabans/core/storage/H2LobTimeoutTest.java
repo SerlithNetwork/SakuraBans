@@ -56,7 +56,7 @@ class H2LobTimeoutTest extends DatabaseTest {
         final NewPunishment mute = new NewPunishment(PunishmentType.MUTE, false,
                 PlayerVictim.of(STEVE), GlobalScope.INSTANCE, "reason",
                 Actor.of(ConsoleOperator.INSTANCE, "console"), this.now.get(), null, null,
-                Visibility.NORMAL, null, null, List.of(), null);
+                false, null, null, List.of(), null);
         final Punishment muted = ((InsertOutcome.Inserted) punishments.insert(mute,
                 OverridePolicy.REJECT).join()).punishment();
         final Applicability applicability =

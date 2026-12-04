@@ -3,11 +3,9 @@ package net.serlith.sakurabans.core;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.serlith.sakurabans.api.event.EventPriority;
+import net.serlith.sakurabans.api.event.PunishmentCreatedEvent;
 import net.serlith.sakurabans.api.event.SakuraEvent;
-import net.serlith.sakurabans.api.model.Actor;
-import net.serlith.sakurabans.api.model.ConsoleOperator;
-import net.serlith.sakurabans.api.model.PlayerOperator;
-import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.admin.SakuraMessageTemplateService;
 import net.serlith.sakurabans.core.admin.SakuraSettingsService;
 import net.serlith.sakurabans.core.alts.AltService;
@@ -297,6 +295,15 @@ public abstract class ServiceTest extends DatabaseTest {
 
     protected static String plain(final Component component) {
         return PlainTextComponentSerializer.plainText().serialize(component);
+    }
+
+    /** How it was announced: the visibility its created event carried (it isn't stored). */
+    protected final Visibility announced(final Punishment punishment) {
+        return this.events(PunishmentCreatedEvent.class).stream()
+                .filter(event -> event.punishment().id() == punishment.id())
+                .map(PunishmentCreatedEvent::visibility)
+                .findFirst()
+                .orElseThrow();
     }
 
     protected final <E extends SakuraEvent> List<E> events(final Class<E> type) {

@@ -45,7 +45,7 @@ class SelfImportTest extends ImportTest {
             final String externalId) {
         return new NewPunishment(type, false, PlayerVictim.of(STEVE), scope,
                 "reason " + externalId, MODERATOR, this.ago(Duration.ofDays(2)), null, null,
-                Visibility.NORMAL, null, null, List.of(), "old:" + externalId);
+                false, null, null, List.of(), "old:" + externalId);
     }
 
     /** Sets up the other database in its own H2 file and points {@code self} at it. */
@@ -199,17 +199,17 @@ class SelfImportTest extends ImportTest {
                     new ImportRow(new NewPunishment(PunishmentType.BAN, false,
                             AddressVictim.of(banned), GlobalScope.INSTANCE, "address",
                             MODERATOR, this.ago(Duration.ofDays(2)), null, null,
-                            Visibility.NORMAL, null, null, List.of(), "old:a"),
+                            false, null, null, List.of(), "old:a"),
                             null, null, null, null),
                     new ImportRow(new NewPunishment(PunishmentType.BAN, false,
                             CompositeVictim.of(ALEX, erased), GlobalScope.INSTANCE, "erased",
                             MODERATOR, this.ago(Duration.ofDays(2)), null, null,
-                            Visibility.NORMAL, null, null, List.of(), "old:e"),
+                            false, null, null, List.of(), "old:e"),
                             null, null, null, null),
                     new ImportRow(new NewPunishment(PunishmentType.WARN, false,
                             PlayerVictim.of(STEVE), GlobalScope.INSTANCE, "issued",
                             MODERATOR, this.ago(Duration.ofDays(2)), null, null,
-                            Visibility.NORMAL, null, null, List.of(), "old:i", null, this.home),
+                            false, null, null, List.of(), "old:i", null, this.home),
                             null, null, null, null)), this.now.get()).join();
             new AllowListRepository(source, hasher).add(banned, CONSOLE,
                     this.ago(Duration.ofDays(1)), null).join();

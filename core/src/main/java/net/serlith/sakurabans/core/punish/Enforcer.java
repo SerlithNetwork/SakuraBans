@@ -8,7 +8,8 @@ import java.util.concurrent.CompletableFuture;
 
 public interface Enforcer {
 
-    CompletableFuture<Void> created(Punishment punishment);
+    /** {@code visibility}: how the command that made it is announced, as for a revoke. */
+    CompletableFuture<Void> created(Punishment punishment, Visibility visibility);
 
     CompletableFuture<Void> ended(Punishment punishment);
 

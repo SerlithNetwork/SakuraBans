@@ -52,10 +52,14 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
     @Override
     public ArgumentParseResult<Scope> parse(final CommandContext<CommandActor> context,
             final CommandInput input) {
-        final String token = input.peekString();
-        final Optional<Scope> scope = this.scopes.parse(token);
+        final String raw = input.peekString();
+        final Optional<String> token = QuotedTokens.unquote(raw);
+        if (token.isEmpty()) {
+            return QuotedTokens.failure(context, raw);
+        }
+        final Optional<Scope> scope = this.scopes.parse(token.get());
         if (scope.isEmpty()) {
-            return ArgumentParseResult.failure(new ScopeException(context, token));
+            return ArgumentParseResult.failure(new ScopeException(context, token.get()));
         }
         input.readString();
         return ArgumentParseResult.success(scope.get());
@@ -64,14 +68,28 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
     @Override
     public Iterable<String> stringSuggestions(final CommandContext<CommandActor> context,
             final CommandInput input) {
-        final List<String> suggestions = new ArrayList<>(List.of("global"));
+        return QuotedTokens.suggestions(this.values(), input);
+    }
+
+    private List<String> values() {
+        final List<String> values = new ArrayList<>(List.of("global"));
         if (this.scopes.thisServer().isPresent()) {
-            suggestions.add("local");
+            values.add("local");
         }
-        this.scopes.knownServers().forEach(server -> suggestions.add("server:" + server));
-        this.scopes.knownCategories()
-                .forEach(category -> suggestions.add("category:" + category));
-        return suggestions;
+        this.scopes.knownServers().forEach(server -> values.add("server:" + server));
+        this.scopes.knownCategories().forEach(category -> values.add("category:" + category));
+        return values;
+    }
+
+    /** The scopes as a flag value takes them; with {@code all} for {@link ScopeFilter}s. */
+    public SuggestionProvider<CommandActor> flagSuggestions(final boolean filter) {
+        return SuggestionProvider.blockingStrings((context, input) -> {
+            final List<String> values = this.values();
+            if (filter) {
+                values.addFirst(ALL);
+            }
+            return QuotedTokens.flagSuggestions(values, input);
+        });
     }
 
     public SuggestionProvider<CommandActor> servers() {
@@ -90,14 +108,18 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
         @Override
         public ArgumentParseResult<Scope> parse(final CommandContext<CommandActor> context,
                 final CommandInput input) {
-            final String token = input.peekString();
-            if (token.startsWith("-")) {
+            final String raw = input.peekString();
+            if (raw.startsWith("-")) {
                 // A flag: the scope was left out, which means global.
                 return ArgumentParseResult.success(GlobalScope.INSTANCE);
             }
-            final Optional<Scope> scope = Scopes.parse(token);
+            final Optional<String> token = QuotedTokens.unquote(raw);
+            if (token.isEmpty()) {
+                return QuotedTokens.failure(context, raw);
+            }
+            final Optional<Scope> scope = Scopes.parse(token.get());
             if (scope.isEmpty()) {
-                return ArgumentParseResult.failure(new ScopeException(context, token));
+                return ArgumentParseResult.failure(new ScopeException(context, token.get()));
             }
             input.readString();
             return ArgumentParseResult.success(scope.get());
@@ -106,10 +128,9 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
         @Override
         public Iterable<String> stringSuggestions(final CommandContext<CommandActor> context,
                 final CommandInput input) {
-            final List<String> suggestions = new ArrayList<>();
-            ScopeParser.this.stringSuggestions(context, input).forEach(suggestions::add);
-            suggestions.remove("local");
-            return suggestions;
+            final List<String> values = ScopeParser.this.values();
+            values.remove("local");
+            return QuotedTokens.suggestions(values, input);
         }
     }
 
@@ -119,7 +140,8 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
         @Override
         public ArgumentParseResult<ScopeFilter> parse(
                 final CommandContext<CommandActor> context, final CommandInput input) {
-            if (input.peekString().toLowerCase(Locale.ROOT).equals(ALL)) {
+            final String token = QuotedTokens.unquote(input.peekString()).orElse("");
+            if (token.toLowerCase(Locale.ROOT).equals(ALL)) {
                 input.readString();
                 return ArgumentParseResult.success(ScopeFilter.ALL);
             }
@@ -129,9 +151,9 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
         @Override
         public Iterable<String> stringSuggestions(final CommandContext<CommandActor> context,
                 final CommandInput input) {
-            final List<String> suggestions = new ArrayList<>(List.of(ALL));
-            ScopeParser.this.stringSuggestions(context, input).forEach(suggestions::add);
-            return suggestions;
+            final List<String> values = ScopeParser.this.values();
+            values.addFirst(ALL);
+            return QuotedTokens.suggestions(values, input);
         }
     }
 

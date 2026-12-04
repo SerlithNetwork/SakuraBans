@@ -158,6 +158,8 @@ public record MessageKey(String key) {
             new MessageKey("command.caption.sakurabans.duration");
     public static final MessageKey COMMAND_CAPTION_SAKURABANS_SCOPE =
             new MessageKey("command.caption.sakurabans.scope");
+    public static final MessageKey COMMAND_CAPTION_SAKURABANS_QUOTE =
+            new MessageKey("command.caption.sakurabans.quote");
     public static final MessageKey COMMAND_DESCRIPTION_SAKURABANS =
             new MessageKey("command.description.sakurabans");
     public static final MessageKey COMMAND_DESCRIPTION_BAN =

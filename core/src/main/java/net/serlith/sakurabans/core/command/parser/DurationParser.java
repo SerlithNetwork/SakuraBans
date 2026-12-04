@@ -28,10 +28,14 @@ public final class DurationParser implements ArgumentParser<CommandActor, Durati
     @Override
     public ArgumentParseResult<Duration> parse(final CommandContext<CommandActor> context,
             final CommandInput input) {
-        final String token = input.peekString();
-        final Optional<Duration> duration = Durations.parse(token);
+        final String raw = input.peekString();
+        final Optional<String> token = QuotedTokens.unquote(raw);
+        if (token.isEmpty()) {
+            return QuotedTokens.failure(context, raw);
+        }
+        final Optional<Duration> duration = Durations.parse(token.get());
         if (duration.isEmpty()) {
-            return ArgumentParseResult.failure(new DurationException(context, token));
+            return ArgumentParseResult.failure(new DurationException(context, token.get()));
         }
         input.readString();
         return ArgumentParseResult.success(duration.get());
@@ -40,7 +44,7 @@ public final class DurationParser implements ArgumentParser<CommandActor, Durati
     @Override
     public Iterable<String> stringSuggestions(final CommandContext<CommandActor> context,
             final CommandInput input) {
-        return SAMPLES;
+        return QuotedTokens.suggestions(SAMPLES, input);
     }
 
     public static final class DurationException extends ParserException {

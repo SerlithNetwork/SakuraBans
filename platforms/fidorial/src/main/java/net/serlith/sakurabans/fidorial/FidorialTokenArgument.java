@@ -13,17 +13,19 @@ import org.incendo.cloud.parser.ArgumentParser;
 final class FidorialTokenArgument {
 
     /*
-     * Only decides what the client shows while typing (highlighting, where the argument ends);
-     * the server accepts any token. word() or greedyString(): to be chosen with a real client.
+     * Only decides what the client shows while typing (highlighting, where the argument ends):
+     * a value with other characters than 0-9 A-Z a-z _ - . + is typed in double quotes there.
+     * The server accepts any token, quoted or not. The same type as on Paper and Velocity.
      */
-    static final ArgumentType<String> CLIENT_TYPE = StringArgumentType.word();
+    static final ArgumentType<String> CLIENT_TYPE = StringArgumentType.string();
 
     private FidorialTokenArgument() {
     }
 
     /**
-     * Must run before the commands are installed. {@code word()} stops at the first character
-     * it doesn't allow; the mapper reads on to the next space, so the token is whole.
+     * Must run before the commands are installed. Without quotes {@code string()} stops at the
+     * first character it doesn't allow; the mapper reads on to the next space, so the token is
+     * whole.
      */
     static <S> void register(final CloudBrigadierManager<CommandActor, S> brigadier,
             final Arguments arguments) {

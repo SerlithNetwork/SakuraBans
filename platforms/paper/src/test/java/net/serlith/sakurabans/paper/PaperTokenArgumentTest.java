@@ -9,10 +9,13 @@ import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.brigadier.CloudBrigadierManager;
 import org.incendo.cloud.brigadier.argument.BrigadierMapping;
+import org.incendo.cloud.context.CommandInput;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.incendo.cloud.parser.ArgumentParser;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 /** Every token parser of the core is mapped to the Paper token type, with Cloud suggestions. */
 class PaperTokenArgumentTest {
@@ -50,16 +53,46 @@ class PaperTokenArgumentTest {
     }
 
     @Test
-    void readsOneTokenOfAnyCharacters() throws Exception {
+    void clientsAreToldQuotableStrings() {
+        Assertions.assertThat(PaperTokenArgument.INSTANCE.getNativeType())
+                .isInstanceOfSatisfying(StringArgumentType.class, type -> Assertions
+                        .assertThat(type.getType())
+                        .isEqualTo(StringArgumentType.StringType.QUOTABLE_PHRASE));
+    }
+
+    @Test
+    void readsOneTokenOfAnyCharacters() {
         final StringReader reader = new StringReader("2001:db8::1 1h");
 
         Assertions.assertThat(PaperTokenArgument.INSTANCE.parse(reader)).isEqualTo("2001:db8::1");
         Assertions.assertThat(reader.getRemaining()).isEqualTo(" 1h");
         Assertions.assertThat(PaperTokenArgument.INSTANCE.parse(new StringReader("#56")))
                 .isEqualTo("#56");
-        Assertions.assertThat(PaperTokenArgument.INSTANCE.getNativeType())
-                .isInstanceOfSatisfying(StringArgumentType.class, type -> Assertions
-                        .assertThat(type.getType())
-                        .isEqualTo(StringArgumentType.StringType.SINGLE_WORD));
+    }
+
+    /** The token the server reads is the one Cloud reads from the same line afterwards. */
+    @Test
+    void readsTheSameTokenAsCloudQuotedOrNot() {
+        for (final String line : List.of("10.0.0.0/8 -r x", "\"10.0.0.0/8\" -d 1h -r some reason",
+                "\"#56\"", "\"server:survival\" --confirm", "\"a\\\"b\" rest", "\"open rest",
+                "\"a\"b rest", "half\" rest", "Steve")) {
+            final StringReader reader = new StringReader(line);
+
+            Assertions.assertThat(PaperTokenArgument.INSTANCE.parse(reader)).as(line)
+                    .isEqualTo(CommandInput.of(line).readString());
+        }
+    }
+
+    /**
+     * Read whole, as the client's string() shows it, so the line reaches Cloud, whose parsers
+     * refuse the space with their own message instead of Brigadier's.
+     */
+    @Test
+    void readsQuotedValuesWithSpacesWhole() {
+        final StringReader reader = new StringReader("\"Steve Jobs\" -r x");
+
+        Assertions.assertThat(PaperTokenArgument.INSTANCE.parse(reader))
+                .isEqualTo("\"Steve Jobs\"");
+        Assertions.assertThat(reader.getRemaining()).isEqualTo(" -r x");
     }
 }

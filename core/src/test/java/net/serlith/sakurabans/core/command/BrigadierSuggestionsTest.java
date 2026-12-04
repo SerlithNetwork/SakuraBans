@@ -1,17 +1,21 @@
 package net.serlith.sakurabans.core.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.Suggestion;
+import io.leangen.geantyref.TypeToken;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
+import net.serlith.sakurabans.core.command.parser.TokenParsers;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.brigadier.CloudBrigadierManager;
+import org.incendo.cloud.parser.ArgumentParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +24,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Suggestions through a real Brigadier tree, built by cloud-brigadier like Paper builds it, so a
- * client would get them: flag values after the reason, templates, categories.
+ * Suggestions through a real Brigadier tree, built by cloud-brigadier like the platforms build
+ * it ({@code string()} for the token parsers), so a client would get them: flag values after
+ * the reason, templates, categories, values in quotes.
  */
 class BrigadierSuggestionsTest extends CommandTest {
 
@@ -44,6 +49,10 @@ class BrigadierSuggestionsTest extends CommandTest {
     void brigadier() {
         final CloudBrigadierManager<CommandActor, CommandActor> brigadier =
                 new CloudBrigadierManager<>(this.manager, SenderMapper.identity());
+        for (final Class<? extends ArgumentParser<CommandActor, ?>> type
+                : TokenParsers.CLASSES) {
+            map(brigadier, type);
+        }
         for (final Command<CommandActor> command : this.manager.commands()) {
             final String name = command.rootComponent().name();
             if (this.dispatcher.getRoot().getChild(name) == null) {
@@ -60,6 +69,39 @@ class BrigadierSuggestionsTest extends CommandTest {
         this.templates.create(TemplateBuilder.preset("spam", PunishmentType.MUTE)
                 .reason("Spam")
                 .build(), CONSOLE).join();
+    }
+
+    private static <K extends ArgumentParser<CommandActor, ?>> void map(
+            final CloudBrigadierManager<CommandActor, CommandActor> brigadier,
+            final Class<K> type) {
+        brigadier.registerMapping(TypeToken.get(type),
+                builder -> builder.cloudSuggestions().toConstant(StringArgumentType.string()));
+    }
+
+    @Test
+    void tokenArgumentsSuggestInQuotesWhatTheClientRefusesWithoutThem() {
+        this.names.put(STEVE, "Steve");
+
+        Assertions.assertThat(this.suggest(this.console, "sakurabans edit 73 scope "))
+                .contains("global", "\"category:pvp\"").doesNotContain("category:pvp");
+        Assertions.assertThat(this.suggest(this.console, "sakurabans edit 73 scope cat"))
+                .containsExactly("\"category:pvp\"");
+        Assertions.assertThat(this.suggest(this.console, "ban Ste")).containsExactly("Steve");
+        // Flags are free text for the client.
+        Assertions.assertThat(this.suggest(this.console, "ban Steve --scope "))
+                .contains("global", "category:pvp");
+
+        // An opened quote is part of what a suggestion replaces.
+        final String opened = "sakurabans edit 73 scope \"cat";
+        final List<Suggestion> suggestions = this.dispatcher.getCompletionSuggestions(
+                this.dispatcher.parse(opened, this.console)).join().getList();
+        Assertions.assertThat(suggestions).singleElement().satisfies(suggestion -> {
+            Assertions.assertThat(suggestion.getText()).isEqualTo("\"category:pvp\"");
+            Assertions.assertThat(suggestion.getRange().getStart())
+                    .isEqualTo(opened.indexOf('"'));
+        });
+        Assertions.assertThat(this.suggest(this.console, "ban \"Ste"))
+                .containsExactly("\"Steve\"");
     }
 
     private List<String> suggest(final CommandActor actor, final String line) {

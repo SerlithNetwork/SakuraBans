@@ -7,9 +7,11 @@ import org.incendo.cloud.parser.ArgumentParseResult;
 import org.incendo.cloud.parser.ArgumentParser;
 import org.incendo.cloud.parser.ParserDescriptor;
 
+import java.util.Optional;
+
 /**
- * One whitespace-delimited token, read like a single-word {@code StringParser} (quotes are kept),
- * but its own class so the platforms can map it to a Brigadier type that accepts any character
+ * One whitespace-delimited token of any characters, without the double quotes it may be written
+ * in ({@link QuotedTokens}). Its own class so the platforms can map it to a Brigadier type
  * ({@link TokenParsers}). For ids, setting keys, addresses and links.
  */
 public final class TokenParser implements ArgumentParser<CommandActor, String> {
@@ -21,6 +23,12 @@ public final class TokenParser implements ArgumentParser<CommandActor, String> {
     @Override
     public ArgumentParseResult<String> parse(final CommandContext<CommandActor> context,
             final CommandInput input) {
-        return ArgumentParseResult.success(input.readString());
+        final String raw = input.peekString();
+        final Optional<String> token = QuotedTokens.unquote(raw);
+        if (token.isEmpty()) {
+            return QuotedTokens.failure(context, raw);
+        }
+        input.readString();
+        return ArgumentParseResult.success(token.get());
     }
 }

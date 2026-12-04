@@ -410,6 +410,7 @@ command:
       target: '<danger>''<input>'' is not a player, UUID, address or #id.</danger>'
       duration: '<danger>''<input>'' is not a duration (like 30m, 7d or 1mo).</danger>'
       scope: '<danger>''<input>'' is not a scope (global, local, server:<name> or category:<name>; all only when lifting punishments).</danger>'
+      quote: '<danger><input> is not a complete quoted value. A value in double quotes can''t contain spaces and ends at its closing quote.</danger>'
   description:
     sakurabans: 'SakuraBans help'
     ban: 'Ban a player or address'

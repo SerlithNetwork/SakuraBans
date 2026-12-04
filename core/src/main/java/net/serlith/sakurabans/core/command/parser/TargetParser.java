@@ -49,10 +49,14 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
     @Override
     public ArgumentParseResult<TargetInput> parse(final CommandContext<CommandActor> context,
             final CommandInput input) {
-        final String token = input.peekString();
-        final Optional<TargetInput> parsed = parse(token, this.displayIds);
+        final String raw = input.peekString();
+        final Optional<String> token = QuotedTokens.unquote(raw);
+        if (token.isEmpty()) {
+            return QuotedTokens.failure(context, raw);
+        }
+        final Optional<TargetInput> parsed = parse(token.get(), this.displayIds);
         if (parsed.isEmpty()) {
-            return ArgumentParseResult.failure(new TargetException(context, token));
+            return ArgumentParseResult.failure(new TargetException(context, token.get()));
         }
         input.readString();
         return ArgumentParseResult.success(parsed.get());
@@ -106,7 +110,8 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
         if (!this.lifecycle.running()) {
             return Set.of();
         }
-        final String prefix = input.peekString().toLowerCase(Locale.ROOT);
+        final String prefix =
+                QuotedTokens.typed(input.peekString()).toLowerCase(Locale.ROOT);
         final Set<String> suggestions = new LinkedHashSet<>();
         for (final OnlinePlayer player : this.platform.onlinePlayers()) {
             if (player.name().toLowerCase(Locale.ROOT).startsWith(prefix)) {
@@ -114,7 +119,8 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
             }
         }
         suggestions.addAll(this.names.suggestions(prefix, SUGGESTIONS));
-        return suggestions.stream().limit(SUGGESTIONS).toList();
+        return QuotedTokens.suggestions(suggestions.stream().limit(SUGGESTIONS).toList(),
+                input);
     }
 
     public static final class TargetException extends ParserException {

@@ -6,19 +6,24 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import io.leangen.geantyref.TypeToken;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import net.serlith.sakurabans.core.command.CommandActor;
+import net.serlith.sakurabans.core.command.parser.QuotedTokens;
 import net.serlith.sakurabans.core.command.parser.TokenParsers;
 import org.incendo.cloud.brigadier.CloudBrigadierManager;
 import org.incendo.cloud.parser.ArgumentParser;
 
-/** One token up to the next space, whatever its characters; Cloud parses it afterwards. */
+/**
+ * One token up to the next space, whatever its characters, or a value in double quotes; Cloud
+ * parses it afterwards.
+ */
 @SuppressWarnings("UnstableApiUsage")
 final class PaperTokenArgument implements CustomArgumentType<String, String> {
 
     /*
-     * Only decides what the client shows while typing (highlighting, where the argument ends);
-     * the server accepts any token. word() or greedyString(): to be chosen with a real client.
+     * Only decides what the client shows while typing (highlighting, where the argument ends):
+     * a value with other characters than 0-9 A-Z a-z _ - . + is typed in double quotes there.
+     * The server accepts any token, quoted or not (QuotedTokens). The same type as on Velocity.
      */
-    static final ArgumentType<String> CLIENT_TYPE = StringArgumentType.word();
+    static final ArgumentType<String> CLIENT_TYPE = StringArgumentType.string();
 
     static final PaperTokenArgument INSTANCE = new PaperTokenArgument();
 
@@ -41,9 +46,7 @@ final class PaperTokenArgument implements CustomArgumentType<String, String> {
     @Override
     public String parse(final StringReader reader) {
         final int start = reader.getCursor();
-        while (reader.canRead() && reader.peek() != ' ') {
-            reader.skip();
-        }
+        reader.setCursor(QuotedTokens.end(reader.getString(), start));
         return reader.getString().substring(start, reader.getCursor());
     }
 

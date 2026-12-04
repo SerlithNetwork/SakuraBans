@@ -136,13 +136,20 @@ public final class PunishFlags {
     }
 
     public CommandFlag<Scope> scope() {
-        return CommandFlag.<CommandActor>builder(SCOPE).withComponent(this.scopes.descriptor())
+        return CommandFlag.<CommandActor>builder(SCOPE)
+                .withComponent(CommandComponent.<CommandActor, Scope>builder()
+                        .name(SCOPE)
+                        .parser(this.scopes.descriptor())
+                        .suggestionProvider(this.scopes.flagSuggestions(false)))
                 .build();
     }
 
     public CommandFlag<ScopeFilter> scopeFilter() {
         return CommandFlag.<CommandActor>builder(SCOPE)
-                .withComponent(this.scopes.filterDescriptor())
+                .withComponent(CommandComponent.<CommandActor, ScopeFilter>builder()
+                        .name(SCOPE)
+                        .parser(this.scopes.filterDescriptor())
+                        .suggestionProvider(this.scopes.flagSuggestions(true)))
                 .build();
     }
 

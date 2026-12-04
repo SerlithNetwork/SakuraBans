@@ -9,6 +9,7 @@ import net.serlith.sakurabans.core.admin.InstanceRegistry;
 import net.serlith.sakurabans.core.admin.SakuraMessageTemplateService;
 import net.serlith.sakurabans.core.admin.SakuraSettingsService;
 import net.serlith.sakurabans.core.command.*;
+import net.serlith.sakurabans.core.command.parser.QuotedTokens;
 import net.serlith.sakurabans.core.command.parser.ScopeParser;
 import net.serlith.sakurabans.core.command.parser.TokenParser;
 import net.serlith.sakurabans.core.configuration.EnvironmentOverrides;
@@ -74,8 +75,10 @@ public final class OverrideCommands implements CommandModule {
                     manager.command(settings.literal("reset")
                             .required("key", TokenParser.descriptor(),
                                     SuggestionProvider.blockingStrings((context, input) ->
-                                            this.settingKeys(context.<Scope>optional(SCOPE)
-                                                    .orElse(GlobalScope.INSTANCE))))
+                                            QuotedTokens.suggestions(this.settingKeys(
+                                                    context.<Scope>optional(SCOPE)
+                                                            .orElse(GlobalScope.INSTANCE)),
+                                                    input)))
                             .optional(SCOPE, this.scopes.configDescriptor())
                             .flag(CommandFlag.builder(CONFIRM).build())
                             .futureHandler(context -> this.runner.run(context.sender(),

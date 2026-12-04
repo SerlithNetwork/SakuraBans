@@ -4,7 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import io.leangen.geantyref.TypeToken;
+import net.serlith.sakurabans.core.command.parser.QuotedTokens;
 import net.serlith.sakurabans.core.command.parser.TokenParsers;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.Command;
@@ -32,14 +34,15 @@ import java.util.stream.Stream;
 
 /**
  * Every command parsed through the Brigadier tree cloud-brigadier builds from it, as a platform
- * sends it to clients and parses it before Cloud does (S76, D47). Unmapped is what Velocity
- * does; mapped is what Paper and Fidorial do with {@link TokenParsers}.
+ * sends it to clients and parses it before Cloud does (S76, S85, D47). Clients are told that a
+ * {@link TokenParsers} argument is {@code string()} on every platform. Velocity also parses
+ * with it; Paper and Fidorial parse with a token type of their own that needs no quotes.
  */
 class BrigadierTreeTest extends CommandTest {
 
     private static final String UUID = "11111111-2222-3333-4444-555555555555";
 
-    /** Accepted with and without the token mapping. */
+    /** Accepted by {@code string()} as they are. */
     private static final List<String> PLAIN = List.of(
             "ban Steve", "ban Steve -r some reason", "ban Steve -s -d 1h -r some reason",
             "ban 203.0.113.7 -r x", "ban " + UUID, "ban Steve --scope server:survival -r x",
@@ -95,8 +98,8 @@ class BrigadierTreeTest extends CommandTest {
             "sakurabans addlogin Fake " + UUID + " 10.9.8.7");
 
     /**
-     * Rejected by Brigadier without the token mapping, with "Expected whitespace to end one
-     * argument": the table in the docs (getting-started/installation).
+     * Rejected by {@code string()} unless the value is in double quotes, with "Expected
+     * whitespace to end one argument": the table in the docs (getting-started/installation).
      */
     private static final List<String> SPECIAL = List.of(
             // A punishment id as a target.
@@ -129,9 +132,14 @@ class BrigadierTreeTest extends CommandTest {
             "sakurabans settings reset limits:groups server:survival --confirm",
             // Evidence links.
             "sakurabans evidence 73 add https://example.org/clip",
-            "sakurabans evidence 73 remove https://example.org/clip",
-            // Quotes: a token keeps them, word() refuses them.
-            "ban \"Steve\"", "sakurabans settings reset \"limits:groups\"");
+            "sakurabans evidence 73 remove https://example.org/clip");
+
+    /** Values that need no quotes may have them; a flag may follow a quoted value. */
+    private static final List<String> QUOTED = List.of(
+            "ban \"Steve\"", "tempban \"Steve\" \"1h\" -r x", "sakurabans info \"56\"",
+            "sakurabans edit 73 scope \"global\"", "unban \"Steve\" --scope all",
+            "ban \"10.0.0.0/8\" -d 1h -r some reason",
+            "ban \"10.0.0.0/8\" -d \"1h\" --scope \"server:survival\" -r some reason");
 
     /** Single-word {@link StringParser}s whose values are word() characters only. */
     private static final Set<String> WORD_STRINGS = Set.of(
@@ -145,27 +153,32 @@ class BrigadierTreeTest extends CommandTest {
             CommandFlagParser.class, StringParser.class, IntegerParser.class, EnumParser.class,
             UUIDParser.class);
 
-    /** What the platforms map the token parsers to: one token up to the next space. */
+    /** What Paper parses the token parsers with: {@code PaperTokenArgument}. */
     private static final class Token implements ArgumentType<String> {
 
         @Override
         public String parse(final StringReader reader) {
             final int start = reader.getCursor();
-            while (reader.canRead() && reader.peek() != ' ') {
-                reader.skip();
-            }
+            reader.setCursor(QuotedTokens.end(reader.getString(), start));
             return reader.getString().substring(start, reader.getCursor());
         }
     }
 
-    private CommandDispatcher<CommandActor> dispatcher(final boolean mapped) {
+    /** Of the captions Cloud answers with when it can't parse a line. */
+    private static final List<String> PARSE_ERRORS = List.of("is not a player, UUID",
+            "is not a duration", "is not a scope", "is not a complete quoted value",
+            "is not valid text", "is not a number", "Usage:", "Unknown flag");
+
+    private static final ArgumentType<String> PAPER = new Token();
+    /** What Velocity parses them with, and what every client is told they are. */
+    private static final ArgumentType<String> VELOCITY = StringArgumentType.string();
+
+    private CommandDispatcher<CommandActor> dispatcher(final ArgumentType<String> token) {
         final CloudBrigadierManager<CommandActor, CommandActor> brigadier =
                 new CloudBrigadierManager<>(this.manager, SenderMapper.identity());
-        if (mapped) {
-            for (final Class<? extends ArgumentParser<CommandActor, ?>> type
-                    : TokenParsers.CLASSES) {
-                map(brigadier, type);
-            }
+        for (final Class<? extends ArgumentParser<CommandActor, ?>> type
+                : TokenParsers.CLASSES) {
+            map(brigadier, type, token);
         }
         final CommandDispatcher<CommandActor> dispatcher = new CommandDispatcher<>();
         for (final Command<CommandActor> command : this.manager.commands()) {
@@ -181,9 +194,9 @@ class BrigadierTreeTest extends CommandTest {
 
     private static <K extends ArgumentParser<CommandActor, ?>> void map(
             final CloudBrigadierManager<CommandActor, CommandActor> brigadier,
-            final Class<K> type) {
+            final Class<K> type, final ArgumentType<String> token) {
         brigadier.registerMapping(TypeToken.get(type),
-                builder -> builder.cloudSuggestions().toConstant(new Token()));
+                builder -> builder.cloudSuggestions().toConstant(token));
     }
 
     /** {@code null} when the whole line parses to an executable node. */
@@ -206,16 +219,33 @@ class BrigadierTreeTest extends CommandTest {
         return Stream.concat(PLAIN.stream(), SPECIAL.stream()).toList();
     }
 
-    @Test
-    void withoutTheMappingExactlyTheSpecialInputsAreRejected() {
-        final CommandDispatcher<CommandActor> dispatcher = this.dispatcher(false);
-        final Map<String, String> rejected = new LinkedHashMap<>();
-        for (final String line : all()) {
-            final String problem = this.problem(dispatcher, line);
-            if (problem != null) {
-                rejected.put(line, problem);
+    /** The line as it is typed in game: the values {@code string()} refuses in double quotes. */
+    private static String quoted(final String line) {
+        final List<String> words = new ArrayList<>(List.of(line.split(" ")));
+        for (int i = 0; i < words.size() && !words.get(i).startsWith("-"); i++) {
+            if (!QuotedTokens.plain(words.get(i))) {
+                words.set(i, QuotedTokens.quote(words.get(i)));
             }
         }
+        return String.join(" ", words);
+    }
+
+    private Map<String, String> problems(final ArgumentType<String> token,
+            final List<String> lines) {
+        final CommandDispatcher<CommandActor> dispatcher = this.dispatcher(token);
+        final Map<String, String> problems = new LinkedHashMap<>();
+        for (final String line : lines) {
+            final String problem = this.problem(dispatcher, line);
+            if (problem != null) {
+                problems.put(line, problem);
+            }
+        }
+        return problems;
+    }
+
+    @Test
+    void onVelocityExactlyTheUnquotedSpecialInputsAreRejected() {
+        final Map<String, String> rejected = this.problems(VELOCITY, all());
 
         Assertions.assertThat(rejected.keySet()).containsExactlyElementsOf(SPECIAL);
         Assertions.assertThat(rejected.values()).allSatisfy(problem -> Assertions
@@ -223,17 +253,52 @@ class BrigadierTreeTest extends CommandTest {
     }
 
     @Test
-    void withTheMappingEveryInputParsesToAnExecutableNode() {
-        final CommandDispatcher<CommandActor> dispatcher = this.dispatcher(true);
-        final Map<String, String> problems = new LinkedHashMap<>();
-        for (final String line : all()) {
-            final String problem = this.problem(dispatcher, line);
-            if (problem != null) {
-                problems.put(line, problem);
+    void inQuotesEveryInputParsesOnVelocity() {
+        final List<String> lines = Stream.concat(SPECIAL.stream().map(BrigadierTreeTest::quoted),
+                QUOTED.stream()).toList();
+
+        Assertions.assertThat(lines).allSatisfy(line -> Assertions.assertThat(line)
+                .contains("\""));
+        Assertions.assertThat(this.problems(VELOCITY, lines)).isEmpty();
+    }
+
+    @Test
+    void onPaperEveryInputParsesQuotedOrNot() {
+        final List<String> lines = Stream.of(PLAIN.stream(), SPECIAL.stream(),
+                SPECIAL.stream().map(BrigadierTreeTest::quoted), QUOTED.stream())
+                .flatMap(stream -> stream).toList();
+
+        Assertions.assertThat(this.problems(PAPER, lines)).isEmpty();
+    }
+
+    /** Cloud gets the raw line: what Brigadier accepted in quotes must run like the plain form. */
+    @Test
+    void everyQuotedInputReachesItsHandlerLikeThePlainOne() {
+        final List<String> refused = new ArrayList<>();
+        for (final String line : SPECIAL) {
+            for (final String form : List.of(line, quoted(line))) {
+                this.console.clear();
+                this.run(this.console, form);
+                if (this.console.texts().stream().anyMatch(text -> PARSE_ERRORS.stream()
+                        .anyMatch(text::contains))) {
+                    refused.add(form + " -> " + this.console.texts());
+                }
             }
         }
 
-        Assertions.assertThat(problems).isEmpty();
+        Assertions.assertThat(refused).isEmpty();
+    }
+
+    @Test
+    void quotedValuesWithSpacesGetToCloudWhichRefusesThem() {
+        final String line = "ban \"Steve Jobs\" -r x";
+
+        Assertions.assertThat(this.problems(VELOCITY, List.of(line))).isEmpty();
+        Assertions.assertThat(this.problems(PAPER, List.of(line))).isEmpty();
+        this.run(this.console, line);
+        Assertions.assertThat(this.console.last()).endsWith(" \"Steve is not a complete quoted "
+                + "value. A value in double quotes can't contain spaces and ends at its closing "
+                + "quote.");
     }
 
     @Test

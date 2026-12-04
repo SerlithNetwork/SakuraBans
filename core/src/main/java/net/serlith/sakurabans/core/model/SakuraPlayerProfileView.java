@@ -10,16 +10,31 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-public record SakuraPlayerProfileView(UUID uuid, String name, Instant firstSeen, Instant lastSeen,
-        @Nullable InetAddress lastAddressOrNull) implements PlayerProfileView {
+/** {@code knownNameOrNull}: null for an account whose name was erased; it is named by its UUID. */
+public record SakuraPlayerProfileView(UUID uuid, @Nullable String knownNameOrNull,
+        Instant firstSeen, Instant lastSeen, @Nullable InetAddress lastAddressOrNull)
+        implements PlayerProfileView {
 
     public SakuraPlayerProfileView {
         Preconditions.checkNotNull(uuid, "uuid");
-        ModelChecks.name(name, Lengths.MAX_PLAYER_NAME, "name");
+        if (knownNameOrNull != null) {
+            ModelChecks.name(knownNameOrNull, Lengths.MAX_PLAYER_NAME, "name");
+        }
         ModelChecks.seen(firstSeen, lastSeen);
         if (lastAddressOrNull != null) {
             lastAddressOrNull = ModelChecks.address(lastAddressOrNull, "lastAddress");
         }
+    }
+
+    @Override
+    public String name() {
+        return this.knownNameOrNull == null ? this.uuid.toString() : this.knownNameOrNull;
+    }
+
+    /** The profile's name unless it only stands for an erased one: never cache or suggest that. */
+    public static Optional<String> knownName(final PlayerProfileView profile) {
+        final String name = profile.name();
+        return name.equals(profile.uuid().toString()) ? Optional.empty() : Optional.of(name);
     }
 
     @Override

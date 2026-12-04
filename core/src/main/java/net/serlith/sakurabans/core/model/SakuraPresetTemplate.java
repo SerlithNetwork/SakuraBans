@@ -1,11 +1,11 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
-import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.api.template.TemplateDuration;
+import net.serlith.sakurabans.api.template.TemplateType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -15,9 +15,8 @@ import java.util.Optional;
 /** Made by {@link TemplateBuilder}, which validates it. */
 public record SakuraPresetTemplate(
         String name,
-        PunishmentType type,
+        TemplateType type,
         TemplateDuration duration,
-        boolean ip,
         boolean shadow,
         @Nullable Scope scopeOrNull,
         String reason,

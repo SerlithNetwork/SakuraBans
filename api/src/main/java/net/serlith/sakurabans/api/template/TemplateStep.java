@@ -25,12 +25,14 @@ public interface TemplateStep {
     int MAX_MESSAGE_LENGTH = 4096;
 
     /**
-     * The type of the punishment at this step ({@code warn}, {@code kick}, {@code mute 1h},
-     * {@code ban 7d}).
+     * What this step results in ({@code warn}, {@code kick}, {@code mute 1h}, {@code ban 7d},
+     * {@code ipban 7d}). A ladder may mix types: each step decides for itself whether it
+     * punishes the account or its address (see {@link TemplateType#address()}); the use counts
+     * for the victim the ladder was applied to either way.
      *
      * @return the type, or empty when the step punishes nothing and only runs its actions
      */
-    Optional<PunishmentType> type();
+    Optional<TemplateType> type();
 
     /**
      * How long the punishment at this step lasts. Open means the type's default (a warning's
@@ -70,7 +72,7 @@ public interface TemplateStep {
     /**
      * Creates a step.
      *
-     * @param type the punishment's type, or {@code null} for no punishment
+     * @param type what the step results in, or {@code null} for no punishment
      * @param duration how long it lasts, see {@link #duration()}
      * @param reason the step's reason, or {@code null} for the template's
      * @param message what the punished player is shown, see {@link #message()}, or
@@ -83,10 +85,10 @@ public interface TemplateStep {
      *         {@value #MAX_MESSAGE_LENGTH} characters, or a step without a punishment has a
      *         message or no action
      */
-    static TemplateStep of(final @Nullable PunishmentType type, final TemplateDuration duration,
+    static TemplateStep of(final @Nullable TemplateType type, final TemplateDuration duration,
             final @Nullable String reason, final @Nullable String message,
             final List<String> actions) {
-        record Impl(Optional<PunishmentType> type, TemplateDuration duration,
+        record Impl(Optional<TemplateType> type, TemplateDuration duration,
                 Optional<String> reason, Optional<String> message, List<String> actions)
                 implements TemplateStep {
         }
@@ -94,11 +96,14 @@ public interface TemplateStep {
         Objects.requireNonNull(duration, "duration");
         Objects.requireNonNull(actions, "actions");
         final boolean open = duration instanceof TemplateDuration.Open;
+        final PunishmentType punishment = type == null ? null : type.punishment();
         final Validator errors = Validator.create()
-                .check(open || type != null && !type.instant(), "duration", Code.NOT_ALLOWED,
+                .check(open || punishment != null && !punishment.instant(), "duration",
+                        Code.NOT_ALLOWED,
                         type == null ? "a step without a punishment has no duration"
                                 : "a kick has no duration")
-                .check(!open || type == null || type.instant() || type == PunishmentType.WARN,
+                .check(!open || punishment == null || punishment.instant()
+                                || punishment == PunishmentType.WARN,
                         "duration", Code.NOT_ALLOWED,
                         "a ban or mute step needs a duration or permanent")
                 .check(type != null || message == null, "message", Code.NOT_ALLOWED,
@@ -117,13 +122,13 @@ public interface TemplateStep {
     /**
      * Creates a step of a type, with the template's reason and message and no actions.
      *
-     * @param type the punishment's type
+     * @param type what the step results in
      * @param duration how long it lasts, see {@link #duration()}
      * @return the step
      * @throws net.serlith.sakurabans.api.validation.ValidationException if the duration doesn't
      *         suit the type
      */
-    static TemplateStep of(final PunishmentType type, final TemplateDuration duration) {
+    static TemplateStep of(final TemplateType type, final TemplateDuration duration) {
         return of(Objects.requireNonNull(type, "type"), duration, null, null, List.of());
     }
 

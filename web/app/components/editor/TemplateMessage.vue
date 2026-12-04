@@ -8,11 +8,11 @@ import { messageOverride } from '#shared/editor/draft'
 import { fileText } from '#shared/editor/layers'
 import { messageStyles, STYLE_COMPONENTS } from '#shared/editor/styles'
 import { GLOBAL } from '#shared/protocol/schema'
-import type { PunishmentType } from '#shared/protocol/schema'
+import type { TemplateType } from '#shared/protocol/schema'
 import { sampleFor } from '~/utils/samples'
 
 const props = defineProps<{
-  type: PunishmentType
+  type: TemplateType
   label: string
   /** What an empty field means, when not the network's message. */
   fallback?: string
@@ -27,7 +27,7 @@ const networkKey = computed(() => NETWORK_MESSAGE_KEYS[props.type])
 const networkField = computed(() => store.payload.value.messages?.fields.find(field => field.key === networkKey.value))
 const placeholders = computed(() => networkField.value?.placeholders ?? [...FALLBACK_MESSAGE_PLACEHOLDERS[props.type]])
 const samples = computed(() => Object.fromEntries(messageTagsKnown(placeholders.value).map(name => [name, sampleFor(name)])))
-const screen = computed(() => props.type === 'ban' || props.type === 'kick')
+const screen = computed(() => props.type === 'ban' || props.type === 'ipban' || props.type === 'kick')
 // One text for every locale: previewed with the global English <prefix>, <plugin> and palette.
 const styles = computed(() => messageStyles(key => store.payload.value.messages?.fields.some(field => field.key === key)
   ? messageOverride(store.payload.value, GLOBAL, 'en_US', key) ?? fileText(store.payload.value, 'en_US', key)

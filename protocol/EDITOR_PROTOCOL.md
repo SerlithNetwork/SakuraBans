@@ -197,10 +197,13 @@ in the order of 5.1, else the global definition; from a category: its variant, e
 A punishment remembers the variant it came from, and every server shows its message from that
 variant (from the global definition once the variant is deleted).
 
-- `type` (required): `ban`, `mute`, `warn` or `kick` for a **preset** (one punishment of that
-  type), or `ladder`.
+- `type` (required): `ban`, `ipban`, `mute`, `ipmute`, `warn` or `kick` for a **preset** (one
+  punishment of that type), or `ladder`. `ipban` and `ipmute` are types of their own: they
+  punish the account together with its address, where `ban` and `mute` punish the account.
+  The earlier `ip` key is no longer read; a definition that has it is refused with an error
+  naming the two types.
 - `reason` (required).
-- optional on both: `ip`, `shadow` (a mute preset, or a ladder with a mute step), `scope`,
+- optional on both: `shadow` (a mute or ipmute preset, or a ladder with such a step), `scope`,
   `permission-required`, `actions` (array), `groups` (object: group → weight; a preset in a
   group counts towards its group mates' ladders), `message` (MiniMessage: what the
   punished player is shown, instead of the network's message for that type) and `display`
@@ -219,7 +222,7 @@ variant (from the global definition once the variant is deleted).
   is a text or an object:
   - the text is `none` (no punishment, only actions), `kick`, `warn` (a warning with the
     configured expiry), or a type and a duration or `permanent` (`warn 30d`, `mute 1h`,
-    `ban 7d`, `ban permanent`); every step names its type;
+    `ban 7d`, `ban permanent`, `ipban 7d`, `ipmute 1h`); every step names its type;
   - the object is `{step, reason, message, actions}` with that text as `step` (required) and
     the others optional: the step's reason and message win over the template's, its actions
     run after the template's. A `none` step has at least one action and no message.

@@ -10,6 +10,7 @@ import net.serlith.sakurabans.api.punish.LadderResult;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.storage.repository.NewTemplateUse;
@@ -35,13 +36,13 @@ class ConcurrentLadderTest extends ServiceTest {
         this.templates.create(TemplateBuilder.ladder("race").reason("Race")
                 .steps(List.of(
                         // Warnings stack, so no step is refused as ALREADY_PUNISHED.
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open(), "first",
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open(), "first",
                                 null, List.of()),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open(), "second",
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open(), "second",
                                 null, List.of()),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open(), "third",
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open(), "third",
                                 null, List.of()),
-                        TemplateStep.of(PunishmentType.BAN,
+                        TemplateStep.of(TemplateType.BAN,
                                 TemplateDuration.fixed(Duration.ofDays(1)), "fourth", null,
                                 List.of())))
                 .build(), CONSOLE).join();

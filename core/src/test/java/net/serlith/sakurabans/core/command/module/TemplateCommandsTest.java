@@ -63,7 +63,7 @@ class TemplateCommandsTest extends CommandTest {
     @Test
     void wrongTypesPermissionsAndShortcutsAreHandled() {
         this.run(this.console, "mute Steve -t hacking");
-        Assertions.assertThat(this.console.last()).contains("hacking is a ban template");
+        Assertions.assertThat(this.console.last()).contains("hacking is a template of type ban");
 
         final FakeCommandActor mod = FakeCommandActor.player(UUID.randomUUID(), "Mod")
                 .grant(Permissions.punish(PunishmentType.BAN));

@@ -429,7 +429,7 @@ class NotificationServiceTest extends ServiceTest {
     }
 
     @Test
-    void serverScopesAreAnnouncedWhereTheyApply() {
+    void anotherServersPunishmentIsAnnouncedHereToo() {
         // This instance is "lobby".
         this.ban(Visibility.QUIET);
         this.punish(PunishmentType.BAN, PlayerVictim.of(STEVE), MODERATOR, Visibility.NORMAL,
@@ -437,16 +437,27 @@ class NotificationServiceTest extends ServiceTest {
 
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
                 .satisfies(text -> Assertions.assertThat(text).contains("banned"));
-        Assertions.assertThat(this.player.messages()).isEmpty();
+        Assertions.assertThat(texts(this.player)).singleElement()
+                .satisfies(text -> Assertions.assertThat(text).contains("was banned"));
 
         this.punish(PunishmentType.WARN, PlayerVictim.of(STEVE), MODERATOR, Visibility.NORMAL,
                 ServerScope.of("lobby"), false);
-        Assertions.assertThat(texts(this.player)).singleElement()
+        Assertions.assertThat(texts(this.player)).last()
                 .satisfies(text -> Assertions.assertThat(text).contains("was warned"));
     }
 
     @Test
-    void categoryScopesApplyOnTheirMembersOnly() {
+    void notificationsPublicStillDecidesForAnotherServersPunishment() {
+        this.publicTypes("mute");
+
+        this.punish(PunishmentType.BAN, PlayerVictim.of(STEVE), MODERATOR, Visibility.NORMAL,
+                ServerScope.of("survival"), false);
+
+        Assertions.assertThat(this.player.messages()).isEmpty();
+    }
+
+    @Test
+    void categoriesThisServerIsNotInAreAnnouncedHereToo() {
         Assertions.assertThat(this.settingsService.change(GlobalScope.INSTANCE,
                 Map.of("scopes.categories", Map.of("arena", List.of("lobby"), "pit",
                         List.of("survival"))), Set.of(),
@@ -455,11 +466,11 @@ class NotificationServiceTest extends ServiceTest {
 
         this.punish(PunishmentType.BAN, PlayerVictim.of(STEVE), MODERATOR, Visibility.NORMAL,
                 CategoryScope.of("pit"), false);
-        Assertions.assertThat(this.player.messages()).isEmpty();
+        Assertions.assertThat(this.player.messages()).hasSize(1);
 
         this.punish(PunishmentType.BAN, PlayerVictim.of(STEVE), MODERATOR, Visibility.NORMAL,
                 CategoryScope.of("arena"), false);
-        Assertions.assertThat(this.player.messages()).hasSize(1);
+        Assertions.assertThat(this.player.messages()).hasSize(2);
     }
 
     @Test

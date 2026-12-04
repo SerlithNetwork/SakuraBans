@@ -9,8 +9,8 @@ import java.util.Optional;
 /**
  * A template, as currently stored. Templates live in the database and are shared by every
  * instance; {@code templates.yml} seeds them. A template is either a {@link PresetTemplate} (one
- * punishment type, used by that type's commands) or a {@link LadderTemplate} (escalating steps,
- * applied with {@code /punish}). Names are unique across both. A template may have
+ * {@link TemplateType}, used by that type's commands) or a {@link LadderTemplate} (escalating
+ * steps, applied with {@code /punish}). Names are unique across both. A template may have
  * <em>variants</em>: whole definitions of the same kind for a server or category, in force
  * there instead of the global definition (see {@link TemplateService#template(String, Scope)}).
  * Implemented by SakuraBans; don't implement it.
@@ -32,14 +32,6 @@ public sealed interface TemplateInfo permits PresetTemplate, LadderTemplate {
      * @return the variant's scope, or empty for the global definition
      */
     Optional<Scope> variant();
-
-    /**
-     * Whether its punishments target the player's current address instead of the player, as an
-     * IP ban or IP mute does.
-     *
-     * @return {@code true} if they target the address
-     */
-    boolean ip();
 
     /**
      * Whether its mutes are shadow mutes: the muted player's messages are shown to themselves

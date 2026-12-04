@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.player;
 
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
+import net.serlith.sakurabans.core.model.SakuraPlayerProfileView;
 import net.serlith.sakurabans.core.model.TargetInput;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
@@ -80,8 +81,12 @@ public final class TargetResolver {
     }
 
     private ResolvedTarget.Player known(final PlayerProfileView profile) {
-        this.names.put(profile.uuid(), profile.name());
-        return new ResolvedTarget.Player(profile.uuid(), profile.name(),
+        // An erased account has no name: it is shown by its UUID and never cached as a name.
+        final String name = SakuraPlayerProfileView.knownName(profile).orElse(null);
+        if (name != null) {
+            this.names.put(profile.uuid(), name);
+        }
+        return new ResolvedTarget.Player(profile.uuid(), name,
                 profile.lastAddress().orElse(null));
     }
 }

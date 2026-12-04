@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.model.ActorSources;
 import net.serlith.sakurabans.core.model.PlayerCounts;
 import net.serlith.sakurabans.core.util.InetAddresses;
@@ -21,7 +22,8 @@ public final class Placeholders {
             "player_warns", "player_kicks", "player_active_warns");
 
     public static final Set<String> PLAYER_COUNT_KEYS = Set.of("screen.ban",
-            "screen.ban_temporary", "screen.kick", "victim.banned_admitted",
+            "screen.ban_temporary", "screen.ipban", "screen.ipban_temporary", "screen.kick",
+            "victim.banned_admitted",
             "victim.banned_admitted_temporary", "victim.muted", "victim.muted_temporary",
             "victim.warned", "victim.warned_away", "dialog.muted_title", "dialog.warned_title",
             "chat.muted", "chat.muted_temporary", "chat.command_muted", "notify.ban",
@@ -209,6 +211,14 @@ public final class Placeholders {
             case GlobalScope global -> "";
             case ServerScope server -> server.server();
             case CategoryScope category -> category.category();
+        };
+    }
+
+    public static MessageKey typeKey(final TemplateType type) {
+        return switch (type) {
+            case IP_BAN -> MessageKey.TYPE_IPBAN;
+            case IP_MUTE -> MessageKey.TYPE_IPMUTE;
+            case BAN, MUTE, WARN, KICK -> typeKey(type.punishment());
         };
     }
 

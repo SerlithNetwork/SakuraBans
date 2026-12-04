@@ -32,7 +32,6 @@ public final class TemplateBuilder {
 
     private final String name;
     private final TemplateKind kind;
-    private boolean ip;
     private boolean shadow;
     private @Nullable Scope scope;
     private String reason = "";
@@ -68,7 +67,6 @@ public final class TemplateBuilder {
     /** A copy of every field, to change some and build again. */
     public static TemplateBuilder from(final TemplateInfo template) {
         final TemplateBuilder builder = of(template.name(), TemplateKind.of(template))
-                .ip(template.ip())
                 .shadow(template.shadow())
                 .scope(template.scope().orElse(null))
                 .reason(template.reason())
@@ -85,11 +83,6 @@ public final class TemplateBuilder {
                     .expiry(ladder.expiry().orElse(null))
                     .addressShared(ladder.addressShared());
         };
-    }
-
-    public TemplateBuilder ip(final boolean ip) {
-        this.ip = ip;
-        return this;
     }
 
     public TemplateBuilder shadow(final boolean shadow) {
@@ -179,10 +172,12 @@ public final class TemplateBuilder {
                             "steps", Code.OUT_OF_RANGE, "must have 1-" + MAX_STEPS
                                     + " steps")
                     .check(!this.shadow || this.steps.stream().anyMatch(step ->
-                                    step.type().orElse(null) == PunishmentType.MUTE),
+                                    step.type().map(TemplateType::punishment).orElse(null)
+                                            == PunishmentType.MUTE),
                             "shadow", Code.NOT_ALLOWED, "needs a mute step")
                     .check(this.display == TemplateDisplay.CHAT
                                     || this.steps.stream().anyMatch(step -> step.type()
+                                            .map(TemplateType::punishment)
                                             .filter(TemplateBuilder::notifies)
                                             .isPresent()),
                             "display", Code.NOT_ALLOWED, "needs a mute or warn step");
@@ -190,7 +185,7 @@ public final class TemplateBuilder {
                 TemplateDuration.validateLength(errors, "expiry", this.expiry);
             }
         } else {
-            final PunishmentType type = this.kind.type().orElseThrow();
+            final PunishmentType type = this.kind.type().orElseThrow().punishment();
             errors.check(this.steps.isEmpty(), "steps", Code.NOT_ALLOWED,
                             "only a ladder has steps (type: ladder)")
                     .check(this.expiry == null, "expiry", Code.NOT_ALLOWED,
@@ -237,12 +232,12 @@ public final class TemplateBuilder {
                             step.actions()))
                     .toList();
             return new SakuraLadderTemplate(normalizedName, checkedSteps, this.expiry,
-                    this.addressShared, this.ip, this.shadow, checkedScope, this.reason.strip(),
+                    this.addressShared, this.shadow, checkedScope, this.reason.strip(),
                     this.permissionRequired, normalizedActions, normalizedGroups, this.message,
                     this.display, this.silent, checkedVariant);
         }
         return new SakuraPresetTemplate(normalizedName, this.kind.type().orElseThrow(),
-                this.duration, this.ip, this.shadow, checkedScope, this.reason.strip(),
+                this.duration, this.shadow, checkedScope, this.reason.strip(),
                 this.permissionRequired, normalizedActions, normalizedGroups, this.message,
                 this.display, this.silent, checkedVariant);
     }

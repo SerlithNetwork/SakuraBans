@@ -1,6 +1,6 @@
 package net.serlith.sakurabans.core.storage.dbo.records;
 
-import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.storage.dbo.DurationMode;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.jooq.impl.UpdatableRecordImpl;
@@ -45,7 +45,7 @@ public final class SbTemplateStepsRecord extends UpdatableRecordImpl<SbTemplateS
         return this;
     }
 
-    public @Nullable PunishmentType type() {
+    public @Nullable TemplateType type() {
         return this.get(SakuraTables.TEMPLATE_STEPS.TYPE);
     }
 

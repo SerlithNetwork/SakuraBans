@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
@@ -40,11 +41,11 @@ class ActionOnlyAuditAndPresetPermissionTest extends ServiceTest {
     void templates() {
         this.templates.create(TemplateBuilder.ladder("probation").reason("Probation")
                 .steps(List.of(TemplateStep.none(List.of("say {victim} is on probation")),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())))
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open())))
                 .build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.ladder("probation").reason("Probation here")
                 .steps(List.of(TemplateStep.none(List.of("say {victim} is on probation here")),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())))
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open())))
                 .variant(CategoryScope.of("pvp")).build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.preset("secret", PunishmentType.BAN)
                 .reason("Secret").permissionRequired(true).build(), CONSOLE).join();

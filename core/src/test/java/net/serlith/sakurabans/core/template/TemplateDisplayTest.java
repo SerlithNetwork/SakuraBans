@@ -10,6 +10,7 @@ import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.enforce.ChatDecision;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
@@ -46,8 +47,8 @@ class TemplateDisplayTest extends ServiceTest {
         this.templates.create(TemplateBuilder.ladder("conduct")
                 .reason("Conduct")
                 .steps(List.of(
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.KICK, TemplateDuration.open())))
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.KICK, TemplateDuration.open())))
                 .display(TemplateDisplay.DIALOG)
                 .build(), CONSOLE).join();
     }

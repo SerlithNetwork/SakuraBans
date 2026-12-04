@@ -141,9 +141,6 @@ public final class TemplateCommands implements CommandModule {
 
     static String modifiers(final TemplateInfo template) {
         final List<String> modifiers = new ArrayList<>();
-        if (template.ip()) {
-            modifiers.add("ip");
-        }
         if (template.shadow()) {
             modifiers.add("shadow");
         }

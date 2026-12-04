@@ -473,11 +473,20 @@ public final class PunishmentRepository {
                 .fetch()));
     }
 
+    /**
+     * The ended punishments of a victim. A player's include those of the account plus an
+     * address (its IP punishments); an address or a range means that victim only.
+     */
     public CompletableFuture<List<Punishment>> endedOf(final Victim victim,
             final @Nullable Instant before) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
+        final SbVictims victims = SakuraTables.VICTIMS;
+        final Condition who = victim instanceof PlayerVictim player
+                ? victims.UUID.eq(player.uuid())
+                        .and(victims.KIND.in(VictimKind.PLAYER, VictimKind.COMPOSITE))
+                : StoredVictim.of(victim, this.hasher).matches(victims);
         return this.storage.read(dsl -> this.mapper.map(dsl, PunishmentMapper.select(dsl)
-                .where(StoredVictim.of(victim, this.hasher).matches(SakuraTables.VICTIMS))
+                .where(who)
                 .and(p.ID.notIn(DSL.select(SakuraTables.ACTIVE_PUNISHMENTS.PUNISHMENT_ID)
                         .from(SakuraTables.ACTIVE_PUNISHMENTS)))
                 .and(before == null ? DSL.noCondition() : p.CREATED_AT.lt(before))

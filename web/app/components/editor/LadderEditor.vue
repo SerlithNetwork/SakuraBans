@@ -4,9 +4,9 @@
 // Drag and drop with the mouse, or the move buttons from the keyboard; a step's reason, message
 // and actions belong to it and move with it.
 import { MAX_REASON, MAX_STEPS } from '#shared/editor/limits'
-import { emptyStep, setStepType, stepLabel } from '#shared/editor/templates'
+import { emptyStep, hasMuteStep, setStepType, stepLabel } from '#shared/editor/templates'
 import type { LadderForm, TemplateStepForm } from '#shared/editor/templates'
-import type { PunishmentType } from '#shared/protocol/schema'
+import type { TemplateType } from '#shared/protocol/schema'
 
 const props = defineProps<{
   index: number
@@ -94,19 +94,21 @@ const NONE = 'none'
 
 function setType(position: number, value: string) {
   const step = form.value.steps[position]!
-  setStepType(step, value === NONE ? null : value as PunishmentType)
+  setStepType(step, value === NONE ? null : value as TemplateType)
   if (step.type === null) {
     // A step without a punishment needs an action: show where it goes.
     open.value = new Set([...open.value, position])
   }
-  if (!form.value.steps.some(other => other.type === 'mute')) {
+  if (!hasMuteStep(form.value)) {
     form.value.shadow = false
   }
 }
 
 const typeItems = [
   { label: 'Ban', value: 'ban' },
+  { label: 'IP ban', value: 'ipban' },
   { label: 'Mute', value: 'mute' },
+  { label: 'IP mute', value: 'ipmute' },
   { label: 'Warn', value: 'warn' },
   { label: 'Kick', value: 'kick' },
   { label: 'No punishment', value: NONE }
@@ -132,7 +134,9 @@ function detailsLabel(step: TemplateStepForm): string {
   return step.type === null ? 'Actions' : 'Reason, message, actions'
 }
 
-const CHIP_COLOR: Record<PunishmentType, 'neutral' | 'warning' | 'info' | 'error'> = { kick: 'neutral', warn: 'info', mute: 'warning', ban: 'error' }
+const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'> = {
+  kick: 'neutral', warn: 'info', mute: 'warning', ipmute: 'warning', ban: 'error', ipban: 'error'
+}
 </script>
 
 <template>

@@ -10,16 +10,29 @@
 #
 # A template has a type, and there are two shapes:
 #
-#   Presets (type: ban, mute, warn or kick) fill in one punishment: its reason, duration,
-#   message, actions and options. Use them with -t on the command of their type:
+#   Presets (type: ban, ipban, mute, ipmute, warn or kick) fill in one punishment: its reason,
+#   duration, message, actions and options. Use them with -t on the command of their type:
 #     /ban Steve -t hacking
 #     /mute Steve -t spam -r flooding the chat
+#     /ipban Steve -t ban-evasion
+#
+#   A ban and an IP ban are different types (and so are a mute and an IP mute): an ipban or
+#   ipmute preset punishes the player together with their address, as /ipban and /ipmute do,
+#   and its message is the one every account on that address sees. It is used with /ipban or
+#   /ipmute (or /ban, /tempban, /mute, /tempmute with --ip, or without it where
+#   enforcement.composite-by-default is on) and is refused elsewhere; a ban or mute preset is
+#   refused with /ipban, /ipmute, --ip, and on an address or a range. Where
+#   composite-by-default is on, a ban or mute preset still punishes the account only.
 #
 #   Ladders (type: ladder) escalate: each use goes one step further, and each step names its
 #   own type, or none (no punishment, only actions). Every step may have its own reason,
 #   message and actions. Apply them with /punish and the ladder's name:
 #     /punish Steve misconduct
 #     /punish Steve misconduct -s -r spamming in chat
+#   An ipban or ipmute step punishes the player together with their address; the use still
+#   counts for the player. A ladder may mix both kinds. A ban or mute step is refused for an
+#   address, a range or with --ip (nothing is applied and the step isn't used up); warn, kick
+#   and none steps take any target.
 #   /punish needs sakurabans.punish (its flags sakurabans.punish.<flag>), not the permission of
 #   the type the step results in. Duration limits (limits.yml) don't cut a ladder's step;
 #   cooldowns and exemption apply by the step's type.
@@ -35,12 +48,11 @@
 # both shapes.
 #
 # Keys of every template (type and reason are required):
-#   type                 ban, mute, warn, kick (a preset) or ladder
+#   type                 ban, ipban, mute, ipmute, warn, kick (a preset) or ladder
 #   reason               the reason when the command gives none
-#   ip                   true: punish the player's current address instead of the player, like
-#                        /ipban and /ipmute
 #   shadow               true: its mutes are shadow mutes; the muted player's messages are
-#                        shown to them only (a mute preset, or a ladder with a mute step)
+#                        shown to them only (a mute or ipmute preset, or a ladder with such a
+#                        step)
 #   scope                where it applies when the command names no scope: global,
 #                        server:<name> or category:<name>. Left out: scopes.default in
 #                        config.yml. A scope given with the command (-g, --server, ...) wins
@@ -53,7 +65,10 @@
 #                        group mates (uses whose punishment was voided never count)
 #   message              what the punished player is shown instead of the network's message for
 #                        the type (ban and kick screens, the mute notice, the warning):
-#                        MiniMessage with the same placeholders, one text for every language
+#                        MiniMessage with the same placeholders, one text for every language.
+#                        An ipban's message replaces screen.ipban, which every account on the
+#                        address sees: <victim> there names the banned account and its
+#                        (censored) address
 #   display              chat (the default) or dialog: how the mute notice and the warning
 #                        reach a player who is online (a mute or warn preset, or a ladder with
 #                        a mute or warn step; not a shadow mute). A dialog has the message, a
@@ -79,6 +94,7 @@
 #                          kick                   a kick
 #                          warn                   a warning (warnings.expire-after)
 #                          warn 30d, mute 1h, ban 7d, ban permanent
+#                          ipmute 1h, ipban 7d, ipban permanent
 #                        or a map with that text as 'step' and its own reason, message (wins
 #                        over the template's) and actions (run after the template's):
 #                          - {step: ban 7d, message: "<red>Last chance.</red>"}
@@ -160,6 +176,12 @@ templates:
   #   address-shared: true
   #   groups:
   #     cheating: 1
+
+  # An IP ban: the account together with its address. Used with /ipban Steve -t ban-evasion.
+  # ban-evasion:
+  #   type: ipban
+  #   reason: Ban evasion
+  #   duration: 30d
 
   # A ban for one game mode only. It is in no group, so it never counts towards another
   # template's ladder (and theirs don't count towards it).

@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.event.SakuraPunishmentRevokedEvent;
@@ -122,7 +123,7 @@ abstract class VisibilityResolutionTest extends CommandTest {
     @Test
     void ladderStepsFollowTheLaddersSilentSetting() {
         this.templates.create(TemplateBuilder.ladder("abuse").reason("Abuse").silent(true)
-                .steps(List.of(TemplateStep.of(PunishmentType.BAN, TemplateDuration.permanent())))
+                .steps(List.of(TemplateStep.of(TemplateType.BAN, TemplateDuration.permanent())))
                 .build(), CONSOLE).join();
 
         this.run(this.console, "punish Steve abuse");

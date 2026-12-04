@@ -14,13 +14,13 @@ import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.enforce.AltAutoBans;
 import net.serlith.sakurabans.core.message.MessageKey;
-import net.serlith.sakurabans.core.message.Placeholders;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.model.StoredTemplate;
 import net.serlith.sakurabans.core.model.TargetInput;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.NameCache;
 import net.serlith.sakurabans.core.player.TargetResolver;
+import net.serlith.sakurabans.core.punish.PunishmentFactory;
 import net.serlith.sakurabans.core.punish.SakuraPunishmentService;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import net.serlith.sakurabans.core.template.SakuraTemplateService;
@@ -194,9 +194,13 @@ public final class PunishCommands implements CommandModule {
         if (evidence == null) {
             return CompletableFuture.completedFuture(null);
         }
+        // Asked for with /ipban, /ipmute or --ip; else composite-by-default, unless a ban or
+        // mute template says it punishes the account.
+        final PresetTemplate preset = shortcut.template();
         final boolean address = spec.mode() == Mode.ADDRESS || flags.isPresent(PunishFlags.IP)
                 || this.config.settings().enforcement().compositeByDefault()
-                        && type != PunishmentType.KICK;
+                        && type != PunishmentType.KICK
+                        && (preset == null || !PunishmentFactory.accountOnly(preset.type()));
         if (type == PunishmentType.KICK && (flags.isPresent(PunishFlags.NO_RECORD)
                 || shortcut.reason() != null && this.config.settings().enforcement()
                         .kickReasonIgnored(shortcut.reason()))) {
@@ -208,6 +212,9 @@ public final class PunishCommands implements CommandModule {
                     this.kickUnrecorded(actor, issuer, target, shortcut.reason()));
         }
         return this.targets.resolve(input).thenCompose(target -> {
+            if (preset != null && !this.fits(actor, preset, target, address)) {
+                return CompletableFuture.completedFuture(null);
+            }
             final Victim victim = this.support.victim(actor,
                     Permissions.flag(type, PunishFlags.IP), Permissions.range(type), target,
                     address);
@@ -237,6 +244,31 @@ public final class PunishCommands implements CommandModule {
                             .exceptionally(failure -> this.support.invalidOrRethrow(actor,
                                     failure)));
         });
+    }
+
+    /**
+     * A ban and an IP ban (a mute and an IP mute) are different template types: the preset
+     * must be of the kind the command results in. {@code address}: a player is punished with
+     * their address.
+     */
+    private boolean fits(final CommandActor actor, final PresetTemplate preset,
+            final ResolvedTarget target, final boolean address) {
+        final boolean player = target instanceof ResolvedTarget.Player;
+        final boolean withAddress = player ? address
+                : target instanceof ResolvedTarget.Address
+                        || target instanceof ResolvedTarget.Range;
+        final MessageKey refusal;
+        if (PunishmentFactory.accountOnly(preset.type()) && withAddress) {
+            refusal = MessageKey.PUNISH_FAILURE_TEMPLATE_ACCOUNT;
+        } else if (preset.type().address() && player && !address) {
+            refusal = MessageKey.PUNISH_FAILURE_TEMPLATE_ADDRESS;
+        } else {
+            return true;
+        }
+        this.runner.send(actor, refusal, Placeholder.unparsed("name", preset.name()),
+                this.support.templateType(actor, preset.type()),
+                this.support.command(PunishSupport.plain(preset.type())));
+        return false;
     }
 
     private CompletableFuture<Boolean> confirmed(final CommandActor actor,
@@ -279,7 +311,7 @@ public final class PunishCommands implements CommandModule {
                 .exceptionally(failure -> this.support.invalidOrRethrow(actor, failure));
     }
 
-    private record Shortcut(@Nullable TemplateInfo template, @Nullable String reason) {
+    private record Shortcut(@Nullable PresetTemplate template, @Nullable String reason) {
     }
 
     private @Nullable Shortcut shortcut(final CommandActor actor, final Spec spec,
@@ -302,12 +334,11 @@ public final class PunishCommands implements CommandModule {
                         this.support.command(LadderCommands.PUNISH));
                 return null;
             }
-            if (preset.type() != spec.type()) {
+            if (preset.type().punishment() != spec.type()) {
                 this.runner.send(actor, MessageKey.PUNISH_FAILURE_TEMPLATE_TYPE,
                         TagResolver.resolver(names),
                         this.support.command(PunishSupport.plain(preset.type())),
-                        Placeholder.component("type", this.runner.render(actor,
-                                Placeholders.typeKey(preset.type()))));
+                        this.support.templateType(actor, preset.type()));
                 return null;
             }
             if (withDuration && !(preset.duration() instanceof TemplateDuration.Open)) {
@@ -322,7 +353,7 @@ public final class PunishCommands implements CommandModule {
                         Placeholder.unparsed("name", template.name()));
                 return null;
             }
-            return new Shortcut(template, reason);
+            return new Shortcut(preset, reason);
         }
         final String text = this.config.settings().reasons().shortcuts().get(name);
         if (text == null) {
@@ -333,13 +364,24 @@ public final class PunishCommands implements CommandModule {
         return new Shortcut(null, reason == null ? text : text + " " + reason);
     }
 
-    /** Presets of the command's type; a temp command only those that leave the duration open. */
+    /**
+     * Presets of the command's type: on /ipban and /ipmute (or after --ip, or with
+     * composite-by-default) the IP ones, else those that punish an account; a temp command
+     * only those that leave the duration open.
+     */
     private SuggestionProvider<CommandActor> templateNames(final Spec spec) {
         return SuggestionProvider.blockingStrings((context, input) -> {
             final CommandActor actor = context.sender();
+            // Only bans and mutes have an IP type.
+            final boolean address = (spec.type() == PunishmentType.BAN
+                    || spec.type() == PunishmentType.MUTE)
+                    && (spec.mode() == Mode.ADDRESS || context.flags().isPresent(PunishFlags.IP)
+                            || this.config.settings().enforcement().compositeByDefault());
             final List<String> names = new ArrayList<>();
             for (final TemplateInfo template : this.templates.templates()) {
-                if (template instanceof PresetTemplate preset && preset.type() == spec.type()
+                if (template instanceof PresetTemplate preset
+                        && preset.type().punishment() == spec.type()
+                        && preset.type().address() == address
                         && (spec.mode() != Mode.TEMPORARY
                                 || preset.duration() instanceof TemplateDuration.Open)
                         && (!template.permissionRequired()

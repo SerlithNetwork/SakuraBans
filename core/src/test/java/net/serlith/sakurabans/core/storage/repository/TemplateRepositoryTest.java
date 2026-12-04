@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.punish.OverridePolicy;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.model.*;
 import net.serlith.sakurabans.core.storage.DatabaseTest;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
@@ -44,15 +45,14 @@ class TemplateRepositoryTest extends DatabaseTest {
 
     private static TemplateInfo hacking() {
         return TemplateBuilder.ladder("hacking")
-                .ip(true)
                 .scope(ServerScope.of("survival"))
                 .reason("Hacking")
-                .steps(List.of(TemplateStep.of(PunishmentType.BAN,
+                .steps(List.of(TemplateStep.of(TemplateType.IP_BAN,
                                 TemplateDuration.fixed(Duration.ofDays(1))),
                         TemplateStep.none(List.of("say {victim} is gone")),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open(),
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open(),
                                 "Hacking again", null, List.of()),
-                        TemplateStep.of(PunishmentType.MUTE, TemplateDuration.permanent(), null,
+                        TemplateStep.of(TemplateType.MUTE, TemplateDuration.permanent(), null,
                                 "<red>Muted</red>", List.of())))
                 .expiry(Duration.ofDays(30))
                 .actions(List.of("say once", "say twice"))
@@ -96,7 +96,8 @@ class TemplateRepositoryTest extends DatabaseTest {
             Assertions.assertThat(ladder.expiry()).contains(Duration.ofDays(30));
             Assertions.assertThat(stored.template().groups()).containsEntry("cheating", 2);
             Assertions.assertThat(stored.version()).isEqualTo(1);
-            Assertions.assertThat(stored.template().ip()).isTrue();
+            Assertions.assertThat(ladder.steps().getFirst().type())
+                    .contains(TemplateType.IP_BAN);
             Assertions.assertThat(stored.template().scope())
                     .contains(ServerScope.of("survival"));
         });

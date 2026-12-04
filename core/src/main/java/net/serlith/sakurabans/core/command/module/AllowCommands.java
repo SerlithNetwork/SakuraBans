@@ -16,12 +16,10 @@ import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.NameCache;
 import net.serlith.sakurabans.core.player.TargetResolver;
-import net.serlith.sakurabans.core.util.InetAddresses;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.StringParser;
 
-import java.net.InetAddress;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -123,12 +121,7 @@ public final class AllowCommands implements CommandModule {
                 }
                 case ResolvedTarget.Address address -> {
                     shown = this.replies.victim(actor, AddressVictim.of(address.address()));
-                    final InetAddress normalized = InetAddresses.normalize(address.address());
-                    found = this.allowList.entries().stream()
-                            .filter(entry -> entry instanceof AllowedAddress allowed
-                                    && allowed.address().map(InetAddresses::normalize)
-                                            .filter(normalized::equals).isPresent())
-                            .findFirst();
+                    found = this.allowList.entry(address.address()).map(AllowEntry.class::cast);
                 }
                 default -> {
                     this.runner.send(actor, MessageKey.ALLOW_TARGET);

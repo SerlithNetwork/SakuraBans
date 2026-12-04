@@ -13,6 +13,7 @@ import net.serlith.sakurabans.core.event.SakuraPunishmentRevokedEvent;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.model.SakuraRevokeResult;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
+import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
@@ -138,14 +139,14 @@ class SakuraPunishmentServiceTest extends ServiceTest {
     }
 
     @Test
-    void anIpTemplateBansTheLastKnownAddress() {
+    void anIpBanTemplateBansTheAccountWithItsLastKnownAddress() {
         this.players.recordConnection(STEVE, "Steve", this.now.get(), this.home, null).join();
-        this.template(TemplateBuilder.preset("ip-hacking", PunishmentType.BAN).ip(true));
+        this.template(TemplateBuilder.of("ip-hacking", TemplateKind.IPBAN));
 
         final Punishment ipBan =
                 this.punished(this.draft(PunishmentType.BAN).template("ip-hacking"));
 
-        Assertions.assertThat(ipBan.victim()).isEqualTo(AddressVictim.of(this.home));
+        Assertions.assertThat(ipBan.victim()).isEqualTo(CompositeVictim.of(STEVE, this.home));
         Assertions.assertThatThrownBy(() -> this.punish(DraftPunishment.builder(
                         PunishmentType.BAN, PlayerVictim.of(ALEX), MODERATOR)
                         .template("ip-hacking")))
@@ -374,5 +375,29 @@ class SakuraPunishmentServiceTest extends ServiceTest {
         Assertions.assertThat(this.service.byDisplayId(Long.toString(ban.id())).join())
                 .contains(ban);
         Assertions.assertThat(this.service.byDisplayId("not-an-id").join()).isEmpty();
+    }
+
+    @Test
+    void banTemplatesRefuseVictimsWithAnAddress() {
+        this.template(TemplateBuilder.preset("hacking", PunishmentType.BAN));
+        this.template(TemplateBuilder.preset("language", PunishmentType.WARN));
+        this.template(TemplateBuilder.of("evasion", TemplateKind.IPBAN));
+
+        for (final Victim victim : List.of(CompositeVictim.of(STEVE, this.home),
+                AddressVictim.of(this.home), AddressRangeVictim.of(this.home, 24))) {
+            Assertions.assertThat(this.punish(DraftPunishment.builder(PunishmentType.BAN, victim,
+                    MODERATOR).template("hacking"))).isInstanceOfSatisfying(
+                            PunishResult.Failure.class, failure -> Assertions
+                                    .assertThat(failure.reason()).isEqualTo(
+                                            PunishResult.Failure.Reason
+                                                    .TEMPLATE_VICTIM_MISMATCH));
+        }
+        // An IP ban template keeps a victim that has an address; a warning has no IP type.
+        Assertions.assertThat(this.punished(DraftPunishment.builder(PunishmentType.BAN,
+                AddressVictim.of(this.home), MODERATOR).template("evasion")).victim())
+                .isEqualTo(AddressVictim.of(this.home));
+        Assertions.assertThat(this.punished(DraftPunishment.builder(PunishmentType.WARN,
+                CompositeVictim.of(STEVE, this.home), MODERATOR).template("language")).victim())
+                .isEqualTo(CompositeVictim.of(STEVE, this.home));
     }
 }

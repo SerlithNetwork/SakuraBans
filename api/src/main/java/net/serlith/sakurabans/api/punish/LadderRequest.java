@@ -24,8 +24,10 @@ public interface LadderRequest {
     String ladder();
 
     /**
-     * Who it applies to. A ladder with {@code ip} punishes the player's current address, but
-     * the use counts for this victim.
+     * Who it applies to. A step of an IP type ({@code ipban}, {@code ipmute}) punishes the
+     * player together with their current address, but the use counts for this victim. A ban or
+     * mute step of another type refuses a victim with an address
+     * ({@code TEMPLATE_VICTIM_MISMATCH}).
      *
      * @return the victim
      */

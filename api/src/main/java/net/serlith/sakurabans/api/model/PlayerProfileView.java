@@ -19,9 +19,10 @@ public interface PlayerProfileView {
     UUID uuid();
 
     /**
-     * The last name seen.
+     * The last name seen. An account whose personal data was erased has no name until it joins
+     * again: this is then the text of its {@link #uuid()}.
      *
-     * @return the name, at most {@link Lengths#MAX_PLAYER_NAME} characters
+     * @return the name, at most {@link Lengths#MAX_PLAYER_NAME} characters, or the UUID's text
      */
     String name();
 

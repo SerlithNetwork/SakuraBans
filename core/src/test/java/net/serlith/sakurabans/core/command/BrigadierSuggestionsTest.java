@@ -5,6 +5,7 @@ import com.mojang.brigadier.suggestion.Suggestion;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -85,8 +86,8 @@ class BrigadierSuggestionsTest extends CommandTest {
     void laddersAreNotOfferedOnThePunishCommands() {
         this.templates.create(TemplateBuilder.ladder("toxicity")
                 .reason("Toxic")
-                .steps(List.of(TemplateStep.of(PunishmentType.KICK, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.BAN,
+                .steps(List.of(TemplateStep.of(TemplateType.KICK, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.BAN,
                                 TemplateDuration.fixed(Duration.ofDays(1)))))
                 .build(), CONSOLE).join();
         for (final String command : List.of("ban", "mute", "warn", "kick")) {
@@ -114,11 +115,11 @@ class BrigadierSuggestionsTest extends CommandTest {
                 .reason("Flood").duration(TemplateDuration.fixed(Duration.ofHours(1)))
                 .build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.ladder("misconduct").reason("Misconduct")
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())))
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open())))
                 .build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.ladder("hidden").reason("Hidden")
                 .permissionRequired(true)
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())))
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open())))
                 .build(), CONSOLE).join();
 
         Assertions.assertThat(this.suggest(this.console, "ban Steve -t "))

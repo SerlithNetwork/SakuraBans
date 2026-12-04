@@ -5,14 +5,15 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.LadderRequest;
 import net.serlith.sakurabans.api.punish.LadderResult;
 import net.serlith.sakurabans.api.punish.OverridePolicy;
+import net.serlith.sakurabans.api.punish.PunishResult.Failure.Reason;
 import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
-import net.serlith.sakurabans.core.message.Placeholders;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.model.SakuraPunishResult;
 import net.serlith.sakurabans.core.model.StoredTemplate;
@@ -130,8 +131,7 @@ public final class LadderCommands implements CommandModule {
                     Placeholder.unparsed("name", name),
                     Placeholder.unparsed("player", PunishCommands.inputText(input)),
                     this.support.command(PunishSupport.plain(preset.type())),
-                    Placeholder.component("type", this.runner.render(actor,
-                            Placeholders.typeKey(preset.type()))));
+                    this.support.templateType(actor, preset.type()));
             return CompletableFuture.completedFuture(null);
         }
         if (template.permissionRequired()
@@ -148,7 +148,8 @@ public final class LadderCommands implements CommandModule {
             return CompletableFuture.completedFuture(null);
         }
         final String reason = PunishSupport.reason(flags);
-        // A composite victim only with -I: a step may be a kick.
+        // A composite victim only with -I. Without it the step decides: an ipban or ipmute step
+        // punishes the player with their address, any other step the account.
         final boolean address = flags.isPresent(PunishFlags.IP);
         return this.targets.resolve(input).thenCompose(target -> {
             final Victim victim = this.support.victim(actor,
@@ -171,9 +172,36 @@ public final class LadderCommands implements CommandModule {
             final String shown = target instanceof ResolvedTarget.Player player
                     ? PunishCommands.displayName(player) : PunishCommands.inputText(input);
             return this.punishments.applyLadder(request, PunishSupport.options(flags, visibility))
-                    .thenAccept(result -> this.reply(actor, template.name(), shown, result,
-                            PunishSupport.options(flags, visibility).override()))
+                    .thenCompose(result -> {
+                        if (result instanceof LadderResult.Failure failure
+                                && failure.reason() == Reason.TEMPLATE_VICTIM_MISMATCH
+                                && template instanceof LadderTemplate ladder) {
+                            return this.stepMismatch(actor, ladder, victim);
+                        }
+                        this.reply(actor, template.name(), shown, result,
+                                PunishSupport.options(flags, visibility).override());
+                        return CompletableFuture.<Void>completedFuture(null);
+                    })
                     .exceptionally(failure -> this.support.invalidOrRethrow(actor, failure));
+        });
+    }
+
+    /**
+     * The step refused the victim: a ban or mute step that isn't of an IP type, and a victim
+     * with an address. Nothing was stored, so the victim's step is still the one refused.
+     */
+    private CompletableFuture<Void> stepMismatch(final CommandActor actor,
+            final LadderTemplate ladder, final Victim victim) {
+        return this.templates.step(ladder, victim).thenAccept(step -> {
+            final Optional<TemplateType> type = ladder.step(step).type();
+            if (type.isEmpty()) {
+                this.support.replyFailure(actor, Reason.TEMPLATE_VICTIM_MISMATCH);
+                return;
+            }
+            this.runner.send(actor, MessageKey.PUNISH_FAILURE_LADDER_STEP_ACCOUNT,
+                    Placeholder.unparsed("name", ladder.name()),
+                    Placeholder.unparsed("step", Integer.toString(step + 1)),
+                    this.support.templateType(actor, type.get()));
         });
     }
 

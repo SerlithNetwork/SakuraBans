@@ -3,17 +3,17 @@ package net.serlith.sakurabans.core.model;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.util.Durations;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
-import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
  * A ladder step as text (protocol 5.4): {@code none}, {@code kick}, {@code warn}, or a type and a
- * duration ({@code warn 30d}, {@code mute 1h}, {@code ban permanent}); and a preset's duration.
+ * duration ({@code warn 30d}, {@code mute 1h}, {@code ban permanent}, {@code ipban 7d}); and a
+ * preset's duration.
  */
 public final class TemplateSteps {
 
@@ -26,7 +26,7 @@ public final class TemplateSteps {
     /**
      * The parts of a step's text, or why it isn't one. {@code type} null: no punishment.
      */
-    public record Parsed(@Nullable PunishmentType type, TemplateDuration duration,
+    public record Parsed(@Nullable TemplateType type, TemplateDuration duration,
             @Nullable String error) {
 
         static Parsed error(final String error) {
@@ -41,21 +41,24 @@ public final class TemplateSteps {
                     + " and a duration: ban 7d, mute 1h, ban permanent)");
         }
         final boolean none = words[0].equalsIgnoreCase(NONE);
-        final PunishmentType type = type(words[0]).orElse(null);
+        final TemplateType type = TemplateType.parse(words[0]).orElse(null);
         if (!none && type == null) {
             return Parsed.error(Durations.isPermanentToken(words[0])
                     || Durations.parse(words[0]).isPresent()
                     ? "\"" + text + "\" names no type: a step is none, kick, warn, or a type and"
                             + " a duration (ban 7d, mute 1h, ban permanent)"
-                    : "\"" + words[0] + "\" is not a type (none, ban, mute, warn or kick)");
+                    : "\"" + words[0] + "\" is not a type (none, ban, ipban, mute, ipmute, warn"
+                            + " or kick)");
         }
+        final PunishmentType punishment = type == null ? null : type.punishment();
         if (words.length == 1) {
-            if (none || type.instant() || type == PunishmentType.WARN) {
+            if (punishment == null || punishment.instant()
+                    || punishment == PunishmentType.WARN) {
                 return new Parsed(type, TemplateDuration.open(), null);
             }
             return Parsed.error("\"" + text + "\" needs a duration or 'permanent' after the type");
         }
-        if (none || type.instant()) {
+        if (punishment == null || punishment.instant()) {
             return Parsed.error(none ? "a step without a punishment has no duration"
                     : "a kick has no duration");
         }
@@ -102,25 +105,16 @@ public final class TemplateSteps {
     }
 
     public static String format(final TemplateStep step) {
-        final PunishmentType type = step.type().orElse(null);
+        final TemplateType type = step.type().orElse(null);
         if (type == null) {
             return NONE;
         }
-        return format(step.duration()).map(text -> lower(type) + " " + text)
-                .orElse(lower(type));
+        return format(step.duration()).map(text -> type.key() + " " + text)
+                .orElse(type.key());
     }
 
     public static String compact(final Duration duration) {
         return Durations.formatCompact(duration).replace(" ", "");
     }
 
-    private static Optional<PunishmentType> type(final String word) {
-        return Arrays.stream(PunishmentType.values())
-                .filter(value -> value.name().equalsIgnoreCase(word))
-                .findFirst();
-    }
-
-    private static String lower(final PunishmentType type) {
-        return type.name().toLowerCase(Locale.ROOT);
-    }
 }

@@ -8,10 +8,12 @@ import net.serlith.sakurabans.api.punish.OverridePolicy;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.api.template.TemplateInfo;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.api.validation.Validator;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.message.Placeholders;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.player.NameCache;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
@@ -51,6 +53,17 @@ final class PunishSupport {
     /** The command of a type that takes its presets (and an open duration). */
     static String plain(final PunishmentType type) {
         return type.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** The command of a template type: {@code ban}, {@code ipban}, ... */
+    static String plain(final TemplateType type) {
+        return type.key();
+    }
+
+    /** {@code <type>}: a template type by its name in the language file. */
+    TagResolver templateType(final CommandActor actor, final TemplateType type) {
+        return Placeholder.component("type",
+                this.runner.render(actor, Placeholders.typeKey(type)));
     }
 
     TagResolver command(final String command) {
@@ -262,6 +275,8 @@ final class PunishSupport {
             case TEMPLATE_REQUIRED -> MessageKey.PUNISH_FAILURE_TEMPLATE_REQUIRED;
             case UNKNOWN_TEMPLATE -> MessageKey.PUNISH_FAILURE_UNKNOWN_TEMPLATE;
             case TEMPLATE_TYPE_MISMATCH -> MessageKey.PUNISH_FAILURE_TEMPLATE_TYPE_MISMATCH;
+            case TEMPLATE_VICTIM_MISMATCH ->
+                    MessageKey.PUNISH_FAILURE_TEMPLATE_VICTIM_MISMATCH;
             case FORBIDDEN -> MessageKey.PUNISH_FAILURE_FORBIDDEN;
             case TEMPLATE_PROTECTED -> MessageKey.PUNISH_FAILURE_TEMPLATE_PROTECTED;
         };

@@ -27,6 +27,8 @@ public record MessageKey(String key) {
     public static final MessageKey TYPE_MUTE = new MessageKey("type.mute");
     public static final MessageKey TYPE_WARN = new MessageKey("type.warn");
     public static final MessageKey TYPE_KICK = new MessageKey("type.kick");
+    public static final MessageKey TYPE_IPBAN = new MessageKey("type.ipban");
+    public static final MessageKey TYPE_IPMUTE = new MessageKey("type.ipmute");
 
     public static final MessageKey SCOPE_GLOBAL = new MessageKey("scope.global");
     public static final MessageKey SCOPE_SERVER = new MessageKey("scope.server");
@@ -49,6 +51,9 @@ public record MessageKey(String key) {
 
     public static final MessageKey SCREEN_BAN = new MessageKey("screen.ban");
     public static final MessageKey SCREEN_BAN_TEMPORARY = new MessageKey("screen.ban_temporary");
+    public static final MessageKey SCREEN_IPBAN = new MessageKey("screen.ipban");
+    public static final MessageKey SCREEN_IPBAN_TEMPORARY =
+            new MessageKey("screen.ipban_temporary");
     public static final MessageKey SCREEN_KICK = new MessageKey("screen.kick");
     public static final MessageKey SCREEN_KICK_UNRECORDED =
             new MessageKey("screen.kick_unrecorded");
@@ -271,6 +276,14 @@ public record MessageKey(String key) {
             new MessageKey("punish.failure.unknown_template");
     public static final MessageKey PUNISH_FAILURE_TEMPLATE_TYPE_MISMATCH =
             new MessageKey("punish.failure.template_type_mismatch");
+    public static final MessageKey PUNISH_FAILURE_TEMPLATE_VICTIM_MISMATCH =
+            new MessageKey("punish.failure.template_victim_mismatch");
+    public static final MessageKey PUNISH_FAILURE_TEMPLATE_ADDRESS =
+            new MessageKey("punish.failure.template_address");
+    public static final MessageKey PUNISH_FAILURE_TEMPLATE_ACCOUNT =
+            new MessageKey("punish.failure.template_account");
+    public static final MessageKey PUNISH_FAILURE_LADDER_STEP_ACCOUNT =
+            new MessageKey("punish.failure.ladder_step_account");
     public static final MessageKey PUNISH_FAILURE_TEMPLATE_LADDER =
             new MessageKey("punish.failure.template_ladder");
     public static final MessageKey PUNISH_FAILURE_TEMPLATE_DURATION =

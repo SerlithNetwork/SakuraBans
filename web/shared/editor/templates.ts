@@ -1,8 +1,9 @@
 // Templates in the editor: an editable form model, its conversion to and from the protocol's
 // definition (protocol section 5.4), validation and the summary line.
 //
-// A template has a kind. A preset (`type: ban|mute|warn|kick`) fills in one
-// punishment of its type and may fix its duration. A ladder (`type: ladder`) holds the
+// A template has a kind. A preset (`type: ban|ipban|mute|ipmute|warn|kick`) fills in one
+// punishment of its type and may fix its duration; `ipban` and `ipmute` punish the account
+// together with its address and are types of their own. A ladder (`type: ladder`) holds the
 // escalation: steps that each name their own type, or `none` (no punishment, only actions).
 // The definition is the templates.yml tree as the plugin writes it (TemplateFiles.tree):
 // formToDefinition writes the same keys, in the same order, with the same canonical texts, so an
@@ -11,7 +12,7 @@
 import { checkDuration, describeDuration, formatCompact, isPermanentToken, parseDuration } from '../duration'
 import { canonicalJson } from '../json'
 import { PLAYER_COUNT_TAGS } from './countTags'
-import type { JsonValue, PunishmentType, TemplateDefinition, TemplateDisplay, TemplateKind } from '../protocol/schema'
+import type { JsonValue, PunishmentType, TemplateDefinition, TemplateDisplay, TemplateKind, TemplateType } from '../protocol/schema'
 import { SCOPE_PATTERN } from '../protocol/schema'
 import {
   actionProblem, IDENTIFIER_HINT, isIdentifier, MAX_ACTIONS, MAX_GROUPS, MAX_MESSAGE, MAX_REASON,
@@ -32,7 +33,7 @@ export interface DurationForm {
 
 export interface TemplateStepForm {
   /** Null: no punishment, only actions (`none`). */
-  type: PunishmentType | null
+  type: TemplateType | null
   duration: DurationForm
   /** Empty: the template's reason. */
   reason: string
@@ -51,7 +52,6 @@ export interface TemplateGroupForm {
 interface CommonForm {
   name: string
   reason: string
-  ip: boolean
   shadow: boolean
   /** Empty for "scopes.default of the server". */
   scope: string
@@ -73,7 +73,7 @@ interface CommonForm {
 
 export interface PresetForm extends CommonForm {
   kind: 'preset'
-  type: PunishmentType
+  type: TemplateType
   duration: DurationForm
 }
 
@@ -87,22 +87,33 @@ export interface LadderForm extends CommonForm {
 
 export type TemplateForm = PresetForm | LadderForm
 
-export const PUNISHMENT_TYPES: readonly PunishmentType[] = ['ban', 'mute', 'warn', 'kick']
-export const TEMPLATE_KINDS: readonly TemplateKind[] = ['ban', 'mute', 'warn', 'kick', 'ladder']
+export const TEMPLATE_TYPES: readonly TemplateType[] = ['ban', 'ipban', 'mute', 'ipmute', 'warn', 'kick']
+export const TEMPLATE_KINDS: readonly TemplateKind[] = ['ban', 'ipban', 'mute', 'ipmute', 'warn', 'kick', 'ladder']
+
+/** The punishment a type creates: `ipban` a ban, `ipmute` a mute. */
+export function punishmentOf(type: TemplateType): PunishmentType {
+  return type === 'ipban' ? 'ban' : type === 'ipmute' ? 'mute' : type
+}
+
+/** Whether the type punishes the account together with its address. */
+export function punishesAddress(type: TemplateType): boolean {
+  return type === 'ipban' || type === 'ipmute'
+}
 export const TEMPLATE_DISPLAYS: readonly TemplateDisplay[] = ['chat', 'dialog']
 
 export const NONE = 'none'
 const PERMANENT = 'permanent'
 
 /** Keys of a definition, in the order templates.yml writes them (TemplateFiles.KEYS). */
-const PRESET_KEYS = new Set(['type', 'ip', 'shadow', 'scope', 'reason', 'duration',
+const PRESET_KEYS = new Set(['type', 'shadow', 'scope', 'reason', 'duration',
   'permission-required', 'actions', 'groups', 'message', 'display', 'silent'])
-const LADDER_KEYS = new Set(['type', 'ip', 'shadow', 'scope', 'reason', 'steps', 'expiry',
+const LADDER_KEYS = new Set(['type', 'shadow', 'scope', 'reason', 'steps', 'expiry',
   'address-shared', 'permission-required', 'actions', 'groups', 'message', 'display', 'silent'])
 const STEP_KEYS = new Set(['step', 'reason', 'message', 'actions'])
 
-/** Keys of the format before typed templates, with what replaced them (TemplateFiles.REPLACED). */
+/** Keys of earlier formats, with what replaced them (TemplateFiles.REPLACED). */
 export const REPLACED_KEYS: Readonly<Record<string, string>> = {
+  'ip': 'an IP ban or IP mute is its own type: use \'type: ipban\' or \'type: ipmute\' (in a ladder, steps such as \'ipban 7d\' or \'ipmute 1h\')',
   'ladder': 'use \'type: ladder\' and \'steps\' (each step names its type: warn, kick, mute 1h, ban 7d, none)',
   'ladder-expiry': 'use \'expiry\'',
   'step-actions': 'use \'actions\' inside the step ({step: ..., actions: [...]})',
@@ -122,24 +133,31 @@ export const TEMPLATE_ACTION_PLACEHOLDERS = ['victim', 'uuid', 'address', 'id', 
   'reason', 'template', 'step', 'duration'] as const
 
 /** The network message a template's or step's message replaces, by type (lang/en_US.yml). */
-export const NETWORK_MESSAGE_KEYS: Record<PunishmentType, string> = {
+export const NETWORK_MESSAGE_KEYS: Record<TemplateType, string> = {
   ban: 'screen.ban',
+  ipban: 'screen.ipban',
   kick: 'screen.kick',
   mute: 'victim.muted',
+  ipmute: 'victim.muted',
   warn: 'victim.warned'
 }
 
 /** Placeholders of those messages when the payload has no messages section (lang/en_US.yml). */
-export const FALLBACK_MESSAGE_PLACEHOLDERS: Record<PunishmentType, readonly string[]> = {
+export const FALLBACK_MESSAGE_PLACEHOLDERS: Record<TemplateType, readonly string[]> = {
   ban: ['victim', 'created', 'reason', 'operator', 'duration', 'remaining', 'expires', 'id', 'display_id', 'scope', 'type', 'server', ...PLAYER_COUNT_TAGS],
+  ipban: ['victim', 'created', 'reason', 'operator', 'duration', 'remaining', 'expires', 'id', 'display_id', 'scope', 'type', 'server', ...PLAYER_COUNT_TAGS],
   kick: ['victim', 'created', 'reason', 'operator', 'duration', 'remaining', 'expires', 'id', 'display_id', 'scope', 'type', 'server', ...PLAYER_COUNT_TAGS],
   mute: ['operator', 'remaining', 'reason', 'duration', ...PLAYER_COUNT_TAGS],
+  ipmute: ['operator', 'remaining', 'reason', 'duration', ...PLAYER_COUNT_TAGS],
   warn: ['operator', 'remaining', 'reason', ...PLAYER_COUNT_TAGS]
 }
 
-export const TYPE_LABEL: Record<PunishmentType, string> = { ban: 'Ban', mute: 'Mute', warn: 'Warn', kick: 'Kick' }
+export const TYPE_LABEL: Record<TemplateType, string> = {
+  ban: 'Ban', ipban: 'IP ban', mute: 'Mute', ipmute: 'IP mute', warn: 'Warn', kick: 'Kick'
+}
 export const KIND_LABEL: Record<TemplateKind, string> = {
-  ban: 'Ban preset', mute: 'Mute preset', warn: 'Warn preset', kick: 'Kick preset', ladder: 'Ladder'
+  ban: 'Ban preset', ipban: 'IP ban preset', mute: 'Mute preset', ipmute: 'IP mute preset',
+  warn: 'Warn preset', kick: 'Kick preset', ladder: 'Ladder'
 }
 
 /** The definition's `type` of a form. */
@@ -154,7 +172,7 @@ export function openDuration(length = ''): DurationForm {
 }
 
 /** The modes a type allows: a preset's, or a step's (`step`), which are fewer. */
-export function durationModes(type: PunishmentType | null, step: boolean): DurationMode[] {
+export function durationModes(type: TemplateType | null, step: boolean): DurationMode[] {
   if (type === null || type === 'kick') {
     return ['open']
   }
@@ -212,7 +230,7 @@ function secondsProblem(millis: number): string | null {
 // ---- Steps ----------------------------------------------------------------------------------
 
 export interface ParsedStep {
-  type: PunishmentType | null
+  type: TemplateType | null
   duration: DurationForm
   /** Why the text isn't a step (the plugin's words); absent when it is one. */
   error?: string
@@ -228,11 +246,11 @@ export function parseStepText(text: string): ParsedStep {
   }
   const lower = first.toLowerCase()
   const none = lower === NONE
-  const type = (PUNISHMENT_TYPES as readonly string[]).includes(lower) ? lower as PunishmentType : null
+  const type = (TEMPLATE_TYPES as readonly string[]).includes(lower) ? lower as TemplateType : null
   if (!none && type === null) {
     return fail(isPermanentToken(first) || parseDuration(first) !== null
       ? `"${text}" names no type: a step is none, kick, warn, or a type and a duration (ban 7d, mute 1h, ban permanent)`
-      : `"${first}" is not a type (none, ban, mute, warn or kick)`)
+      : `"${first}" is not a type (none, ban, ipban, mute, ipmute, warn or kick)`)
   }
   if (words.length === 1) {
     if (type === null || type === 'kick' || type === 'warn') {
@@ -256,14 +274,14 @@ export function formatStep(step: Pick<TemplateStepForm, 'type' | 'duration'>): s
   return duration === null ? step.type : `${step.type} ${duration}`
 }
 
-export function emptyStep(type: PunishmentType | null = 'ban'): TemplateStepForm {
+export function emptyStep(type: TemplateType | null = 'ban'): TemplateStepForm {
   const step: TemplateStepForm = { type: null, duration: openDuration('1d'), reason: '', message: '', actions: [], extra: {} }
   setStepType(step, type)
   return step
 }
 
 /** Changes a step's type, keeping its duration where the new type allows it. */
-export function setStepType(step: TemplateStepForm, type: PunishmentType | null): void {
+export function setStepType(step: TemplateStepForm, type: TemplateType | null): void {
   step.type = type
   const modes = durationModes(type, true)
   if (!modes.includes(step.duration.mode)) {
@@ -282,7 +300,6 @@ function common(name: string): CommonForm {
   return {
     name,
     reason: '',
-    ip: false,
     shadow: false,
     scope: '',
     permissionRequired: false,
@@ -295,7 +312,7 @@ function common(name: string): CommonForm {
   }
 }
 
-export function emptyPreset(name: string, type: PunishmentType = 'ban'): PresetForm {
+export function emptyPreset(name: string, type: TemplateType = 'ban'): PresetForm {
   return { ...common(name), kind: 'preset', type, duration: openDuration() }
 }
 
@@ -307,8 +324,15 @@ export function emptyTemplate(name: string, kind: TemplateKind = 'ban'): Templat
   return kind === 'ladder' ? emptyLadder(name) : emptyPreset(name, kind)
 }
 
+/** Whether a punishment of this type tells the online player with a notice (a mute or a warning). */
+function notifies(type: TemplateType): boolean {
+  const punishment = punishmentOf(type)
+  return punishment === 'mute' || punishment === 'warn'
+}
+
 export function hasMuteStep(form: TemplateForm): boolean {
-  return form.kind === 'ladder' ? form.steps.some(step => step.type === 'mute') : form.type === 'mute'
+  const mutes = (type: TemplateType | null) => type !== null && punishmentOf(type) === 'mute'
+  return form.kind === 'ladder' ? form.steps.some(step => mutes(step.type)) : mutes(form.type)
 }
 
 /**
@@ -318,9 +342,9 @@ export function hasMuteStep(form: TemplateForm): boolean {
  */
 export function canShowDialog(form: TemplateForm): boolean {
   if (form.kind === 'ladder') {
-    return form.steps.some(step => step.type === 'mute' || step.type === 'warn')
+    return form.steps.some(step => step.type !== null && notifies(step.type))
   }
-  return form.type === 'warn' || (form.type === 'mute' && !form.shadow)
+  return form.type === 'warn' || (notifies(form.type) && !form.shadow)
 }
 
 /**
@@ -332,7 +356,6 @@ export function changeKind(form: TemplateForm, kind: TemplateKind): TemplateForm
   const base: CommonForm = {
     name: form.name,
     reason: form.reason,
-    ip: form.ip,
     shadow: form.shadow,
     scope: form.scope,
     permissionRequired: form.permissionRequired,
@@ -423,7 +446,7 @@ export function readTemplate(name: string, tree: unknown): ReadTemplate {
     ? typeText.toLowerCase() as TemplateKind
     : null
   if (kind === null) {
-    add('type', typeText === '' ? 'is required' : `"${typeText}" is not a type (ban, mute, warn, kick or ladder)`)
+    add('type', typeText === '' ? 'is required' : `"${typeText}" is not a type (ban, ipban, mute, ipmute, warn, kick or ladder)`)
   }
   const text = (key: string): string | undefined => {
     const value = tree[key]
@@ -459,7 +482,6 @@ export function readTemplate(name: string, tree: unknown): ReadTemplate {
   const base: CommonForm = {
     name,
     reason: text('reason') ?? '',
-    ip: flag('ip'),
     shadow: flag('shadow'),
     scope: text('scope') ?? '',
     permissionRequired: flag('permission-required'),
@@ -651,9 +673,6 @@ function stepTree(step: TemplateStepForm): JsonValue {
  */
 export function formToDefinition(form: TemplateForm): TemplateDefinition {
   const definition: Record<string, JsonValue> = { type: kindOf(form) }
-  if (form.ip) {
-    definition.ip = true
-  }
   if (form.shadow) {
     definition.shadow = true
   }
@@ -750,12 +769,12 @@ export function validateTemplate(form: TemplateForm, otherNames: ReadonlySet<str
         add('duration', problem)
       }
     }
-    if (form.shadow && form.type !== 'mute') {
+    if (form.shadow && punishmentOf(form.type) !== 'mute') {
       add('shadow', 'only a mute is a shadow mute')
     }
-    if (form.display === 'dialog' && form.type !== 'mute' && form.type !== 'warn') {
+    if (form.display === 'dialog' && !notifies(form.type)) {
       add('display', 'only a mute or a warning is shown as a dialog')
-    } else if (form.display === 'dialog' && form.type === 'mute' && form.shadow) {
+    } else if (form.display === 'dialog' && punishmentOf(form.type) === 'mute' && form.shadow) {
       add('display', 'a shadow mute shows the player nothing')
     }
   } else {
@@ -856,7 +875,7 @@ export function permissionNode(name: string): string {
   return `sakurabans.template.${name}`
 }
 
-/** How staff use it, with the default command names: `/mute <player> -t spam`, `/punish <player> toxicity`. */
+/** How staff use it, with the default command names: `/mute <player> -t spam`, `/ipban <player> -t evasion`, `/punish <player> toxicity`. */
 export function usageHint(form: TemplateForm): string {
   const name = form.name || '<name>'
   return form.kind === 'ladder' ? `/punish <player> ${name}` : `/${form.type} <player> -t ${name}`
@@ -892,7 +911,8 @@ export function stepLabel(step: TemplateStepForm): string {
 }
 
 function presetText(form: PresetForm): string {
-  const subject = form.type === 'mute' && form.shadow ? 'shadow mute' : form.type === 'warn' ? 'warning' : form.type
+  const plain = form.type === 'warn' ? 'warning' : punishesAddress(form.type) ? `IP ${punishmentOf(form.type)}` : form.type
+  const subject = punishmentOf(form.type) === 'mute' && form.shadow ? `shadow ${plain}` : plain
   const upper = subject.charAt(0).toUpperCase() + subject.slice(1)
   if (form.type === 'kick') {
     return 'Kick'
@@ -914,7 +934,7 @@ function presetText(form: PresetForm): string {
 export function summarizeTemplate(form: TemplateForm, all: readonly TemplateForm[]): string {
   const parts: string[] = []
   if (form.kind === 'preset') {
-    parts.push(form.ip ? `${presetText(form)}, on the address` : presetText(form))
+    parts.push(punishesAddress(form.type) ? `${presetText(form)}, on the account and its address` : presetText(form))
   } else {
     const steps = form.steps.map(step => stepLabel(step).toLowerCase())
     if (steps.length === 1) {

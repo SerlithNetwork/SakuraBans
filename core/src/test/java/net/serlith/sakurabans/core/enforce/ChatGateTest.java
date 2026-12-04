@@ -13,6 +13,7 @@ import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
+import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -154,5 +155,27 @@ class ChatGateTest extends ServiceTest {
         Assertions.assertThat(this.events(PunishmentExpiredEvent.class)).singleElement()
                 .satisfies(event -> Assertions.assertThat(event.punishment().id())
                         .isEqualTo(mute.id()));
+    }
+
+    @Test
+    void staffAreToldOfBlockedCommandsByNameOnly() {
+        final FakeOnlinePlayer staff = this.platform.join(MOD, "Mod",
+                InetAddresses.parseLiteral("198.51.100.1").orElseThrow())
+                .grant(Permissions.NOTIFY_ATTEMPT_CHAT)
+                .grant(staffPermissions());
+        this.mute(this.muteDraft());
+        final int before = staff.messages().size();
+
+        this.chatGate.checkCommand(this.steve, "/msg Alex meet me at the secret base");
+        // Chat and commands share one throttle.
+        this.chatGate.checkChat(this.steve, "hello?");
+
+        Assertions.assertThat(staff.messages()).hasSize(before + 1);
+        Assertions.assertThat(plain(staff.messages().getLast())).contains("Steve")
+                .endsWith(": /msg").doesNotContain("secret", "Alex");
+        Assertions.assertThat(this.published).filteredOn(
+                        SyncPacket.ChatAttemptPacket.class::isInstance).singleElement()
+                .satisfies(packet -> Assertions.assertThat(
+                        ((SyncPacket.ChatAttemptPacket) packet).message()).isEqualTo("/msg"));
     }
 }

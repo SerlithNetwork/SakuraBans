@@ -84,6 +84,28 @@ public final class SakuraAllowListService implements AllowListService, AltPolicy
         return this.snapshot.get().entries();
     }
 
+    /** The entry of an address, by its hash: one whose text was erased is found too. */
+    public Optional<AllowedAddress> entry(final InetAddress address) {
+        final String hash = this.hasher.hex(address);
+        return this.snapshot.get().entries().stream()
+                .filter(AllowedAddress.class::isInstance)
+                .map(AllowedAddress.class::cast)
+                .filter(entry -> entry.hash().equals(hash))
+                .findFirst();
+    }
+
+    /**
+     * A join stored this address: an entry that had lost its text to an erase has it back, so
+     * the list is read again, here and on the other instances.
+     */
+    public CompletableFuture<Void> addressStored(final InetAddress address) {
+        if (this.entry(address).filter(entry -> entry.address().isEmpty()).isEmpty()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        this.sync.publish(new SyncPacket.AllowListChangedPacket());
+        return this.reload();
+    }
+
     @Override
     public CompletableFuture<Boolean> allow(final UUID uuid, final Actor actor,
             final @Nullable String note) {

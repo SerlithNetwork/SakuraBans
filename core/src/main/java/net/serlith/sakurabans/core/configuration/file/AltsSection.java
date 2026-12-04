@@ -25,7 +25,7 @@ public final class AltsSection {
     public static final class JoinNotificationSection {
         private boolean enabled = true;
         private boolean onlyIfPunished = true;
-        private int threshold = 2;
+        private int threshold = 1;
         private int limit = 20;
     }
 }

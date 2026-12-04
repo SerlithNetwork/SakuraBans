@@ -13,7 +13,7 @@ export interface YamlImport {
 
 const HEADER = `# SakuraBans templates, exported from the web editor.
 # Import them on a server with /sb templates import (see templates.yml for every key).
-# Presets (type: ban, mute, warn, kick) are used with -t on the command of their type,
+# Presets (type: ban, ipban, mute, ipmute, warn, kick) are used with -t on the command of their type,
 # ladders (type: ladder) with /punish <player> <name>.
 `
 

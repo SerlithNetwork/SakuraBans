@@ -7,6 +7,7 @@ import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.ImportedPlayer;
 import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
+import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.DisplayIdCodec;
 import net.serlith.sakurabans.core.storage.SchemaManager;
@@ -66,9 +67,8 @@ class SelfImportTest extends ImportTest {
                 this.executors, this.log.logger());
         source.start();
         try {
-            new TemplateRepository(source, hasher, AltPolicy.NONE).create(TemplateBuilder.preset(
-                            "lifesteal", PunishmentType.BAN)
-                    .ip(true)
+            new TemplateRepository(source, hasher, AltPolicy.NONE).create(TemplateBuilder.of(
+                            "lifesteal", TemplateKind.IPBAN)
                     .scope(CategoryScope.of("lifesteal"))
                     .reason("Out of hearts")
                     .build(), CONSOLE, this.ago(Duration.ofDays(8))).join();
@@ -139,7 +139,8 @@ class SelfImportTest extends ImportTest {
                 SakuraTables.SCOPES.VALUE.eq("survival"))).isEqualTo(1);
         Assertions.assertThat(this.templates.template("lifesteal")).hasValueSatisfying(
                 template -> {
-                    Assertions.assertThat(template.ip()).isTrue();
+                    Assertions.assertThat(TemplateKind.of(template))
+                            .isEqualTo(TemplateKind.IPBAN);
                     Assertions.assertThat(template.scope())
                             .contains(CategoryScope.of("lifesteal"));
                     Assertions.assertThat(template.silent()).as("never set").isEmpty();

@@ -7,7 +7,7 @@ import {
 } from '../shared/editor/draft'
 import {
   changeKind, definitionToForm, emptyLadder, emptyPreset, emptyStep, emptyTemplate, formatStep, formToDefinition,
-  parseStepText, readTemplate, sameDefinition, stepLabel, summarizeTemplate, usageHint, validateTemplate
+  hasMuteStep, parseStepText, readTemplate, sameDefinition, stepLabel, summarizeTemplate, usageHint, validateTemplate
 } from '../shared/editor/templates'
 import type { TemplateForm } from '../shared/editor/templates'
 import { exportTemplatesYaml, importTemplatesYaml } from '../shared/editor/templatesYaml'
@@ -185,7 +185,7 @@ describe('template steps', () => {
     expect(errors).toEqual([
       '"7d" names no type: a step is none, kick, warn, or a type and a duration (ban 7d, mute 1h, ban permanent)',
       '"permanent" names no type: a step is none, kick, warn, or a type and a duration (ban 7d, mute 1h, ban permanent)',
-      '"slap" is not a type (none, ban, mute, warn or kick)',
+      '"slap" is not a type (none, ban, ipban, mute, ipmute, warn or kick)',
       '"ban" needs a duration or \'permanent\' after the type',
       '"mute" needs a duration or \'permanent\' after the type',
       'a kick has no duration',
@@ -215,7 +215,7 @@ describe('template steps', () => {
 
   it('round-trips a preset of each type and their duration states', () => {
     const presets: TemplateDefinition[] = [
-      { 'type': 'ban', 'ip': true, 'scope': 'category:lifesteal', 'reason': 'Out of hearts', 'duration': '3d', 'permission-required': true, 'groups': { a: 1, b: 2 } },
+      { 'type': 'ipban', 'scope': 'category:lifesteal', 'reason': 'Out of hearts', 'duration': '3d', 'permission-required': true, 'groups': { a: 1, b: 2 } },
       { type: 'ban', reason: 'Command decides' },
       { type: 'mute', shadow: true, reason: 'Spam', duration: 'permanent', actions: ['say {victim} muted'], message: '<red>Muted' },
       { type: 'warn', reason: 'Language', duration: '30d' },
@@ -400,7 +400,16 @@ describe('template steps', () => {
       '1st: kick, 2nd: mute 1 hour, 3rd: no punishment, then ban permanent; uses older than 30 days don\'t count; counts with: spam (weight 2)')
     expect(summarizeTemplate(spam, [toxicity, spam])).toBe('Shadow mute for 1 hour; counts with: toxicity (weight 1)')
     expect(summarizeTemplate(emptyPreset('a', 'ban'), [])).toBe('Ban; the command decides how long')
-    expect(summarizeTemplate(definitionToForm('a', { type: 'ban', ip: true, reason: 'x', duration: 'permanent' }), [])).toBe('Permanent ban, on the address')
+    expect(summarizeTemplate(definitionToForm('a', { type: 'ipban', reason: 'x', duration: 'permanent' }), [])).toBe('Permanent IP ban, on the account and its address')
+    expect(parseStepText('ipban 7d')).toEqual({ type: 'ipban', duration: { mode: 'fixed', length: '7d' } })
+    expect(formatStep({ type: 'ipmute', duration: { mode: 'fixed', length: '60m' } })).toBe('ipmute 1h')
+    expect(parseStepText('ipmute').error).toContain('needs a duration')
+    const shadow = definitionToForm('s', { type: 'ipmute', shadow: true, reason: 'x' })
+    expect(hasMuteStep(shadow)).toBe(true)
+    expect(issuesOf(shadow)).toEqual([])
+    // The key the types replaced is an error that names them, as in the plugin.
+    expect(readTemplate('old', { type: 'ban', ip: true, reason: 'x' } as never).errors)
+      .toEqual([{ path: 'ip', message: expect.stringContaining('type: ipban') }])
     expect(summarizeTemplate(emptyPreset('k', 'kick'), [])).toBe('Kick')
     expect(summarizeTemplate(definitionToForm('w', { type: 'warn', reason: 'x', duration: '30d' }), [])).toBe('Warning for 30 days')
     expect(usageHint(spam)).toBe('/mute <player> -t spam')
@@ -540,7 +549,7 @@ describe('templates.yml', () => {
     expect(imported.errors).toEqual([
       'templates.old.ladder: is no longer read: use \'type: ladder\' and \'steps\' (each step names its type: warn, kick, mute 1h, ban 7d, none)',
       'templates.old.ladder-expiry: is no longer read: use \'expiry\'',
-      'templates.broken.type: "slap" is not a type (ban, mute, warn, kick or ladder)',
+      'templates.broken.type: "slap" is not a type (ban, ipban, mute, ipmute, warn, kick or ladder)',
       'templates.bad-step.steps[0]: "7d" names no type: a step is none, kick, warn, or a type and a duration (ban 7d, mute 1h, ban permanent)',
       'templates.bad-step.steps[1].actions: a step without a punishment needs an action',
       'templates.kick-with-time.duration: a kick has no duration'

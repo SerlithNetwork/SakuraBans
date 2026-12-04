@@ -86,7 +86,7 @@ public final class PunishmentFactory {
                 .flatMap(name -> this.templates.resolve(name, null, draft.actor()))
                 .map(StoredTemplate::template)
                 .filter(template -> template instanceof PresetTemplate preset
-                        && preset.type() == draft.type())
+                        && preset.type().punishment() == draft.type())
                 .flatMap(TemplateInfo::scope));
     }
 
@@ -101,7 +101,8 @@ public final class PunishmentFactory {
                         draft.actor()))
                 .map(StoredTemplate::template)
                 .filter(template -> template.permissionRequired()
-                        && TemplateKind.of(template).type().orElse(null) == draft.type())
+                        && TemplateKind.of(template).type().map(TemplateType::punishment)
+                                .orElse(null) == draft.type())
                 .map(TemplateInfo::name)
                 .orElse(null);
     }
@@ -123,7 +124,7 @@ public final class PunishmentFactory {
                 return refused(Reason.UNKNOWN_TEMPLATE);
             }
             if (!(found.template() instanceof PresetTemplate given)
-                    || given.type() != draft.type()) {
+                    || given.type().punishment() != draft.type()) {
                 return refused(Reason.TEMPLATE_TYPE_MISMATCH);
             }
             if (draft.duration().isPresent()
@@ -147,7 +148,7 @@ public final class PunishmentFactory {
         }
         final TemplateStep step = ladder.step(index);
         Preconditions.checkArgument(step.type().isPresent(), "a step without a punishment");
-        return this.prepare(new Input(step.type().orElseThrow(), request.victim(),
+        return this.prepare(new Input(step.type().orElseThrow().punishment(), request.victim(),
                 request.actor(), request.scope().orElse(null), request.reason().orElse(null),
                 null, false, request.evidence(), ladder, index, step), options);
     }
@@ -191,8 +192,13 @@ public final class PunishmentFactory {
                 && (input.shadow() || template != null && template.shadow());
         final Instant now = this.clock.instant();
         final Scope variant = template == null ? null : template.variant().orElse(null);
-        final CompletableFuture<Victim> victim = template != null && template.ip()
-                ? this.address(input.victim())
+        final TemplateType kind = step != null ? step.type().orElseThrow()
+                : template instanceof PresetTemplate preset ? preset.type() : null;
+        if (accountOnly(kind) && !(input.victim() instanceof PlayerVictim)) {
+            return refused(Reason.TEMPLATE_VICTIM_MISMATCH);
+        }
+        final CompletableFuture<Victim> victim = kind != null && kind.address()
+                ? this.withAddress(input.victim())
                 : CompletableFuture.completedFuture(input.victim());
         final Origin origin = template == null ? Origin.PLAIN
                 : step == null ? Origin.PRESET : Origin.LADDER_STEP;
@@ -256,14 +262,23 @@ public final class PunishmentFactory {
                 : this.platform.player(uuid).map(OnlinePlayer::address).orElse(null);
     }
 
-    private CompletableFuture<Victim> address(final Victim given) {
-        return switch (given) {
-            case PlayerVictim player -> this.address(player.uuid())
-                    .thenApply(address -> (Victim) AddressVictim.of(address));
-            case CompositeVictim composite ->
-                    CompletableFuture.completedFuture(AddressVictim.of(composite.address()));
-            default -> CompletableFuture.completedFuture(given);
-        };
+    /**
+     * A ban or a mute from a template that isn't of an IP type punishes an account: it has the
+     * account's screen and notices, so it refuses a victim with an address. Warnings and kicks
+     * have no IP type and take any victim.
+     */
+    public static boolean accountOnly(final @Nullable TemplateType type) {
+        return type != null && !type.address()
+                && (type.punishment() == PunishmentType.BAN
+                        || type.punishment() == PunishmentType.MUTE);
+    }
+
+    /** What an IP type punishes: a player with their address, as {@code /ipban} does. */
+    private CompletableFuture<Victim> withAddress(final Victim given) {
+        return given instanceof PlayerVictim player
+                ? this.address(player.uuid())
+                        .thenApply(address -> (Victim) CompositeVictim.of(player.uuid(), address))
+                : CompletableFuture.completedFuture(given);
     }
 
     private CompletableFuture<InetAddress> address(final UUID uuid) {

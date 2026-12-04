@@ -288,7 +288,7 @@ class EditorSiteInteropTest extends CommandTest {
         final List<String> lines = EditorTest.lines(this.applied(code));
 
         Assertions.assertThat(lines).contains(
-                "Setting alts.join-notification.threshold: published from lobby (2 → 4)",
+                "Setting alts.join-notification.threshold: published from lobby (1 → 4)",
                 "Setting reasons.default in server:skywars: No reason specified → Skywars rules",
                 "Setting webhooks:url in server:skywars: set (hidden)",
                 "Message chat.muted (en_US) in category:minigames: set to <red>Minigames</red>",

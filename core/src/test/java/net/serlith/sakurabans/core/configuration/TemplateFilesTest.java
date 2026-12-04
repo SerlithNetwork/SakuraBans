@@ -36,21 +36,20 @@ class TemplateFilesTest {
 
     private static TemplateInfo ladder() {
         return TemplateBuilder.ladder("misconduct")
-                .ip(true)
                 .shadow(true)
                 .scope(CategoryScope.of("survival"))
                 .reason("Misconduct")
                 .steps(List.of(
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.KICK, TemplateDuration.open(), null,
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.KICK, TemplateDuration.open(), null,
                                 "<red>Kicked</red>", List.of()),
-                        TemplateStep.of(PunishmentType.MUTE,
+                        TemplateStep.of(TemplateType.MUTE,
                                 TemplateDuration.fixed(Duration.ofDays(1))),
                         TemplateStep.none(List.of("say {victim} is on probation")),
-                        TemplateStep.of(PunishmentType.WARN,
+                        TemplateStep.of(TemplateType.WARN,
                                 TemplateDuration.fixed(Duration.ofDays(30)), "Last warning",
                                 null, List.of("say {victim} {step}")),
-                        TemplateStep.of(PunishmentType.BAN, TemplateDuration.permanent())))
+                        TemplateStep.of(TemplateType.BAN, TemplateDuration.permanent())))
                 .expiry(Duration.ofDays(90))
                 .addressShared(true)
                 .permissionRequired(true)
@@ -88,8 +87,8 @@ class TemplateFilesTest {
                 .orElseThrow();
         Assertions.assertThat(((LadderTemplate) misconduct).steps())
                 .extracting(step -> step.type().orElseThrow())
-                .containsExactly(PunishmentType.WARN, PunishmentType.KICK, PunishmentType.MUTE,
-                        PunishmentType.BAN, PunishmentType.BAN);
+                .containsExactly(TemplateType.WARN, TemplateType.KICK, TemplateType.MUTE,
+                        TemplateType.BAN, TemplateType.BAN);
         Assertions.assertThat(this.dir.resolve(TemplateFiles.FILE)).exists();
     }
 
@@ -212,11 +211,10 @@ class TemplateFilesTest {
                 """
                 templates:
                   elimination:
-                    type: ban
+                    type: ipban
                     reason: Out of hearts
                     duration: 3d
                     scope: category:lifesteal
-                    ip: true
                   quiet:
                     type: mute
                     reason: Spam
@@ -263,9 +261,8 @@ class TemplateFilesTest {
         Assertions.assertThat(read.templates()).extracting(TemplateInfo::name)
                 .containsExactly("elimination", "quiet");
         final TemplateInfo elimination = read.templates().getFirst();
-        Assertions.assertThat(TemplateKind.of(elimination)).isEqualTo(TemplateKind.BAN);
+        Assertions.assertThat(TemplateKind.of(elimination)).isEqualTo(TemplateKind.IPBAN);
         Assertions.assertThat(elimination.scope()).contains(CategoryScope.of("lifesteal"));
-        Assertions.assertThat(elimination.ip()).isTrue();
         Assertions.assertThat(read.templates().get(1).shadow()).isTrue();
         Assertions.assertThat(read.errors()).extracting(ConfigIssue::path)
                 .containsExactlyInAnyOrder("templates.untyped.type", "templates.wrong.type",
@@ -439,7 +436,7 @@ class TemplateFilesTest {
                                 + " whole seconds: a template's durations are whole seconds"),
                         Assertions.tuple("templates.expiry.expiry", "must be whole seconds"));
         Assertions.assertThatThrownBy(() -> TemplateBuilder.ladder("x").reason("R")
-                        .steps(List.of(TemplateStep.of(PunishmentType.KICK,
+                        .steps(List.of(TemplateStep.of(TemplateType.KICK,
                                 TemplateDuration.open())))
                         .expiry(Duration.ofMillis(500)).build())
                 .hasMessageContaining("expiry");
@@ -552,5 +549,42 @@ class TemplateFilesTest {
                         "ban 1d 2d", "jail 1d", "none 1d", ""))
                 .allSatisfy(text -> Assertions.assertThat(TemplateSteps.parse(text).error())
                         .as(text).isNotNull());
+    }
+
+    @Test
+    void ipBansAndIpMutesAreTypesOfTheirOwn() throws Exception {
+        final TemplateFiles.Read read = this.read(
+                """
+                templates:
+                  evasion:
+                    type: ipban
+                    reason: Ban evasion
+                    duration: 30d
+                  ads:
+                    type: ipmute
+                    reason: Advertising
+                  escalating:
+                    type: ladder
+                    reason: Escalating
+                    steps: [ipmute 1h, ban 1d, ipban permanent]
+                  flagged:
+                    type: ban
+                    reason: Reason
+                    ip: true
+                """);
+
+        Assertions.assertThat(read.templates()).extracting(TemplateKind::of)
+                .containsExactly(TemplateKind.IPBAN, TemplateKind.IPMUTE, TemplateKind.LADDER);
+        Assertions.assertThat(((LadderTemplate) read.templates().get(2)).steps())
+                .extracting(step -> step.type().orElseThrow())
+                .containsExactly(TemplateType.IP_MUTE, TemplateType.BAN, TemplateType.IP_BAN);
+        Assertions.assertThat(read.errors()).singleElement().satisfies(error -> {
+            Assertions.assertThat(error.path()).isEqualTo("templates.flagged.ip");
+            Assertions.assertThat(error.message()).contains("type: ipban", "type: ipmute");
+        });
+        Assertions.assertThat(TemplateFiles.tree(read.templates().getFirst()))
+                .containsEntry("type", "ipban").doesNotContainKey("ip");
+        Assertions.assertThat(TemplateFiles.tree(read.templates().get(2)).get("steps"))
+                .isEqualTo(List.of("ipmute 1h", "ban 1d", "ipban permanent"));
     }
 }

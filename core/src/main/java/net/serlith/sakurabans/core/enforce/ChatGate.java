@@ -116,9 +116,9 @@ public final class ChatGate {
         if (mute.shadow()) {
             return new ChatDecision.ShadowMuted();
         }
-        if (!command) {
-            this.notifications.attemptedChat(player, mute, text);
-        }
+        // Staff see which command it was, never its arguments (a private message's text).
+        this.notifications.attemptedChat(player, mute,
+                command ? "/" + CommandBlacklist.label(text) : text);
         return new ChatDecision.Denied(event.message());
     }
 }

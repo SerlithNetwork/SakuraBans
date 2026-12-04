@@ -154,7 +154,7 @@ class PlayerDataTest extends ServiceTest {
             Assertions.assertThat(address.hash()).isEqualTo(this.hex(this.home));
         });
         Assertions.assertThat(export.profile()).hasValueSatisfying(profile ->
-                Assertions.assertThat(profile.name()).isEqualTo("erased"));
+                Assertions.assertThat(profile.name()).isEqualTo(STEVE.toString()));
         Assertions.assertThat(export.auditEntries()).anySatisfy(entry -> Assertions
                 .assertThat(entry.oldValue()).contains("erased"));
         Assertions.assertThat(export.auditEntries().toString())
@@ -248,9 +248,11 @@ class PlayerDataTest extends ServiceTest {
         Assertions.assertThat(this.service.activeBan(STEVE, null,
                 GlobalScope.INSTANCE).join()).isPresent();
 
-        // The profile row stays (its history hangs off it) without his name.
+        // The profile row stays (its history hangs off it) without his name: it reads as his
+        // UUID, which is no name to look him up by.
         Assertions.assertThat(this.players.profile(STEVE).join()).hasValueSatisfying(profile ->
-                Assertions.assertThat(profile.name()).isEqualTo("erased"));
+                Assertions.assertThat(profile.name()).isEqualTo(STEVE.toString()));
+        Assertions.assertThat(this.players.profile(STEVE.toString()).join()).isEmpty();
         Assertions.assertThat(this.players.profile("Steve").join()).isEmpty();
         Assertions.assertThat(this.players.profile("erased").join()).isEmpty();
         Assertions.assertThat(this.players.lastUuid("Steve").join()).isEmpty();
@@ -329,7 +331,7 @@ class PlayerDataTest extends ServiceTest {
         Assertions.assertThat(this.altService.alts(ALEX, strictness).join()).singleElement()
                 .satisfies(alt -> {
                     Assertions.assertThat(alt.account().uuid()).isEqualTo(STEVE);
-                    Assertions.assertThat(alt.account().name()).isEqualTo("erased");
+                    Assertions.assertThat(alt.account().name()).isEqualTo(STEVE.toString());
                     Assertions.assertThat(alt.sharedAddresses()).singleElement()
                             .satisfies(address -> {
                                 Assertions.assertThat(address.redacted()).isTrue();

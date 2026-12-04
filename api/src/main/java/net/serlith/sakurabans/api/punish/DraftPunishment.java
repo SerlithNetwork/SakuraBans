@@ -75,8 +75,11 @@ public interface DraftPunishment {
     Optional<Duration> duration();
 
     /**
-     * The preset to apply: a {@link net.serlith.sakurabans.api.template.PresetTemplate} of this
-     * draft's type. Another type or a ladder fails with {@code TEMPLATE_TYPE_MISMATCH}. A preset
+     * The preset to apply: a {@link net.serlith.sakurabans.api.template.PresetTemplate} whose
+     * type creates this draft's type. Another type or a ladder fails with
+     * {@code TEMPLATE_TYPE_MISMATCH}. An IP ban or IP mute preset punishes a player victim
+     * together with their current (else last known) address; a ban or mute preset that isn't one
+     * refuses a victim with an address ({@code TEMPLATE_VICTIM_MISMATCH}). A preset
      * with a fixed or permanent duration refuses a duration in the draft; one that leaves it open
      * takes the draft's. A preset with {@code permission-required} also needs
      * {@code sakurabans.template.<name>}, checked like the type's permission, whether the draft

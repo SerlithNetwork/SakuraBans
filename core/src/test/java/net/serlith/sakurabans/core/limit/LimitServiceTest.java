@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
@@ -157,7 +158,7 @@ class LimitServiceTest extends ServiceTest {
                 .reason("Hacking")
                 .duration(TemplateDuration.fixed(Duration.ofDays(30))).build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.ladder("cheating").reason("Cheating")
-                .steps(List.of(TemplateStep.of(PunishmentType.BAN,
+                .steps(List.of(TemplateStep.of(TemplateType.BAN,
                         TemplateDuration.fixed(Duration.ofDays(30)))))
                 .build(), CONSOLE).join();
         final PunishmentFactory factory = new PunishmentFactory(this.scopes, this.config,

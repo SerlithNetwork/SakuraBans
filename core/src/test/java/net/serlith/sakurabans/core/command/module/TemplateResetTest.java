@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.punish.LadderRequest;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
@@ -35,11 +36,11 @@ class TemplateResetTest extends CommandTest {
         this.known(STEVE, "Steve");
         this.known(ALEX, "Alex");
         final List<TemplateStep> warnings = List.of(
-                TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()));
+                TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                TemplateStep.of(TemplateType.WARN, TemplateDuration.open()));
         this.templates.create(TemplateBuilder.ladder("chat").reason("Chat").steps(warnings)
                 .addressShared(true).groups(Map.of("talk", 1)).build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.preset("caps", PunishmentType.WARN)

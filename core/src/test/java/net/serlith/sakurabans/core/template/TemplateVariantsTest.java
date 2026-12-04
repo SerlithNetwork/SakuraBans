@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
@@ -171,14 +172,14 @@ class TemplateVariantsTest extends ServiceTest {
     @Test
     void ladderProgressIsSharedByNameAcrossVariants() {
         this.create(TemplateBuilder.ladder("misconduct").reason("Global")
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.KICK, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())))
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.KICK, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open())))
                 .groups(Map.of("conduct", 1)).build());
         this.create(TemplateBuilder.ladder("misconduct").reason("Pvp")
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.MUTE,
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.MUTE,
                                 TemplateDuration.fixed(Duration.ofDays(1)))))
                 .variant(CategoryScope.of("pvp")).build());
 

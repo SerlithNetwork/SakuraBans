@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
@@ -159,8 +160,8 @@ class ResetCommandsTest extends CommandTest {
     void deletedPunishmentsTakeTheirTemplateUsesAlong() {
         this.reset("--mode delete");
         this.templates.create(TemplateBuilder.ladder("toxicity").reason("Toxic")
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.BAN, TemplateDuration.permanent())))
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.BAN, TemplateDuration.permanent())))
                 .build(), CONSOLE).join();
         this.run(this.console, "punish Steve toxicity");
         this.run(this.console, "punish Steve toxicity");

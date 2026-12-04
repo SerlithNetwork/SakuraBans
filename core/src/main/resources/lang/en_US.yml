@@ -74,6 +74,10 @@ type:
   mute: mute
   warn: warning
   kick: kick
+  # Template types only (templates.yml: "type: ipban", "type: ipmute"); the punishment such a
+  # template creates is a ban or a mute.
+  ipban: IP ban
+  ipmute: IP mute
 
 scope:
   global: everywhere
@@ -120,6 +124,39 @@ screen:
     <light_purple><st>          </st></light_purple>
 
     <light_purple>Username:</light_purple> <white><victim></white>
+    <light_purple>Issued on:</light_purple> <white><created></white>
+    <light_purple>Staff:</light_purple> <white><operator></white>
+    <light_purple>Reason:</light_purple> <red><reason></red>
+
+    <light_purple>Expires on:</light_purple> <white><expires></white>
+    <light_purple>Expiration:</light_purple> <white><remaining></white>
+
+    <light_purple><st>          </st></light_purple>
+
+    <blue>ID:</blue> <white><display_id></white>
+  # A ban of an address: /ipban, /ban --ip, a ban of an address or a range. Every account the
+  # ban reaches sees this screen, so by default it names neither the banned account nor the
+  # address. The placeholders of screen.ban work here too; <victim> is the account's name
+  # followed by its censored address in brackets (the censored address or range alone when the
+  # ban names no account).
+  ipban: |-
+    <plugin>
+    <light_purple><st>          </st></light_purple>
+
+    <light_purple>Issued on:</light_purple> <white><created></white>
+    <light_purple>Staff:</light_purple> <white><operator></white>
+    <light_purple>Reason:</light_purple> <red><reason></red>
+
+    <light_purple>Expires on:</light_purple> <white><expires></white>
+    <light_purple>Expiration:</light_purple> <white><remaining></white>
+
+    <light_purple><st>          </st></light_purple>
+
+    <blue>ID:</blue> <white><display_id></white>
+  ipban_temporary: |-
+    <plugin>
+    <light_purple><st>          </st></light_purple>
+
     <light_purple>Issued on:</light_purple> <white><created></white>
     <light_purple>Staff:</light_purple> <white><operator></white>
     <light_purple>Reason:</light_purple> <red><reason></red>
@@ -223,8 +260,10 @@ victim:
     <light_purple>■■■■■■■</light_purple>  <light_purple>Expiration:</light_purple> <white><remaining></white>
     <light_purple>■■■<white>■</white>■■■</light_purple>  <light_purple>Reason:</light_purple> <white><reason></white>
     <light_purple>■■■■■■■</light_purple>
-  # When staff lift a mute or a warning of a player who is online (not when it expires or is
-  # replaced, and not for a quiet revocation). Always a chat line, never a dialog.
+  # When staff lift a mute or a warning of a player who is online and the public line
+  # (broadcast.unmute, broadcast.unwarn) doesn't tell them: a silent or hidden revocation, or
+  # a type that isn't in notifications.public. Not when it expires or is replaced, and not for a
+  # quiet revocation. Always a chat line, never a dialog.
   # <revoke_reason_suffix> is revoke_reason_suffix below when a reason was given, else empty.
   unmuted: '<prefix><light_purple>Your mute was lifted by <white><revoker></white><revoke_reason_suffix>.</light_purple>'
   unwarned: '<prefix><light_purple>A warning of yours was removed by <white><revoker></white><revoke_reason_suffix>.</light_purple>'
@@ -308,6 +347,8 @@ notify:
   unwarn: '<prefix><silent><white><revoker></white> <blue>removed a warning of</blue> <white><victim></white><revoke_reason_suffix>'
   revoke_reason_suffix: '<gray>:</gray> <light_purple><revoke_reason></light_purple>'
   attempt_join: '<prefix><gray><white><name></white> tried to join but is banned (<duration>, by <white><operator></white>):</gray> <light_purple><reason></light_purple>'
+  # <message> is what they wrote, or for a blocked command its name only (/msg), never its
+  # arguments.
   attempt_chat: '<prefix><gray><white><name></white> tried to chat but is muted:</gray> <light_purple><message></light_purple>'
   # A login turned away by the GeoIP country lists; <country> is geoip.unknown_country when it
   # isn't known.
@@ -318,8 +359,8 @@ notify:
     punished_name: '<red><name></red>'
 
 # The line players without the staff notify permission see when a punishment or revocation with
-# normal visibility is announced (notifications.public). It never names the scope, the id or an
-# address (<victim> of an address is censored).
+# normal visibility is announced (notifications.public), on every server whatever the scope. It
+# never names the scope, the id or an address (<victim> of an address is censored).
 broadcast:
   ban: '<prefix><white><victim></white> was <red>banned</red> by <white><operator></white> <gray>(<duration>):</gray> <light_purple><reason></light_purple>'
   mute: '<prefix><white><victim></white> was <red>muted</red> by <white><operator></white> <gray>(<duration>):</gray> <light_purple><reason></light_purple>'
@@ -451,13 +492,19 @@ punish:
     template_required: '<prefix><danger>Use a template (--template).</danger>'
     unknown_template: '<prefix><danger>There is no such template.</danger>'
     template_type_mismatch: '<prefix><danger>That template doesn''t fit this command.</danger>'
+    # A ban and an IP ban (a mute and an IP mute) are different template types. <type> is the
+    # template's type (type.* above); <command> the command of that type.
+    template_victim_mismatch: '<prefix><danger>That template''s type doesn''t fit the target: a ban or mute template punishes an account, an IP ban or IP mute template an address.</danger>'
+    template_address: '<prefix><danger><name> is a template of type <type>: it punishes an address. Use it with /<command> or with --ip.</danger>'
+    template_account: '<prefix><danger><name> is a template of type <type>: it punishes an account, not an address. Use it with /<command> on a player, without --ip.</danger>'
+    ladder_step_account: '<prefix><danger>Step <step> of <name> is of type <type>: it punishes an account, not an address. Apply the ladder to a player, without --ip.</danger>'
     no_template: '<prefix><danger>There is no template or reason shortcut called <name>.</danger>'
     template_no_permission: '<prefix><danger>You can''t use the template <name>.</danger>'
-    template_type: '<prefix><danger><name> is a <type> template; use it with /<command>.</danger>'
+    template_type: '<prefix><danger><name> is a template of type <type>; use it with /<command>.</danger>'
     template_ladder: '<prefix><danger><name> is a ladder; apply it with /<command> <player> <name>.</danger>'
     template_duration: '<prefix><danger>The template <name> has its own duration; use it without one: /<command> <player> -t <name>.</danger>'
     no_ladder: '<prefix><danger>There is no ladder called <name>.</danger>'
-    not_a_ladder: '<prefix><danger><name> is a <type> template, not a ladder; use /<command> <player> -t <name>.</danger>'
+    not_a_ladder: '<prefix><danger><name> is a template of type <type>, not a ladder; use /<command> <player> -t <name>.</danger>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
     template_protected: '<prefix><danger>The active punishment there was made from a template that needs its permission: you may not replace it.</danger>'
     unrecorded_options: '<prefix><danger>A kick that leaves no record (--no-record, or a reason from enforcement.kick-ignored-reasons) can''t take a scope, evidence or a template.</danger>'

@@ -26,8 +26,8 @@ public interface TemplateAppliedEvent extends SakuraEvent {
     Optional<Punishment> punishment();
 
     /**
-     * Whom the template was applied to. A template with {@code ip} punishes the player's
-     * address, but this is still the player.
+     * Whom the template was applied to. A template or step of an IP type punishes the player
+     * together with their address, but this is still the victim that was named.
      *
      * @return the victim
      */

@@ -39,9 +39,6 @@ public final class SbTemplates extends SbTable<SbTemplatesRecord> {
     public final TableField<SbTemplatesRecord, Duration> DURATION_MS = createField(
             DSL.name("duration_ms"), SbTypes.DURATION.nullable(true), this, "");
 
-    public final TableField<SbTemplatesRecord, Boolean> IP = createField(
-            DSL.name("ip"), SbTypes.FLAG.nullable(false), this, "");
-
     public final TableField<SbTemplatesRecord, Boolean> SHADOW = createField(
             DSL.name("shadow"), SbTypes.FLAG.nullable(false), this, "");
 

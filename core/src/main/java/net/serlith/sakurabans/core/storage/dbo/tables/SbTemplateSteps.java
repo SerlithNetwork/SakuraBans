@@ -1,6 +1,6 @@
 package net.serlith.sakurabans.core.storage.dbo.tables;
 
-import net.serlith.sakurabans.api.model.PunishmentType;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.storage.dbo.DurationMode;
 import net.serlith.sakurabans.core.storage.dbo.Keys;
 import net.serlith.sakurabans.core.storage.dbo.SbTable;
@@ -27,8 +27,8 @@ public final class SbTemplateSteps extends SbTable<SbTemplateStepsRecord> {
             DSL.name("position"), SQLDataType.SMALLINT.nullable(false), this, "");
 
     /** Null: no punishment, only the step's actions. */
-    public final TableField<SbTemplateStepsRecord, PunishmentType> TYPE = createField(
-            DSL.name("type"), SbTypes.PUNISHMENT_TYPE.nullable(true), this, "");
+    public final TableField<SbTemplateStepsRecord, TemplateType> TYPE = createField(
+            DSL.name("type"), SbTypes.TEMPLATE_TYPE.nullable(true), this, "");
 
     public final TableField<SbTemplateStepsRecord, String> MESSAGE = createField(
             DSL.name("message"), SQLDataType.VARCHAR(4096).nullable(true), this, "");

@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
@@ -40,7 +41,7 @@ class TemplatePolicyTest extends ServiceTest {
     void silentTemplatesMakeTheirPunishmentsSilentUnlessHiddenFurther() {
         this.create(TemplateBuilder.preset("raid", PunishmentType.BAN).reason("Raid").silent(true));
         this.create(TemplateBuilder.ladder("abuse").reason("Abuse").silent(true)
-                .steps(java.util.List.of(TemplateStep.of(PunishmentType.WARN,
+                .steps(java.util.List.of(TemplateStep.of(TemplateType.WARN,
                         TemplateDuration.open(), null, null, java.util.List.of()))));
         this.create(TemplateBuilder.preset("loud", PunishmentType.BAN).reason("Loud"));
 

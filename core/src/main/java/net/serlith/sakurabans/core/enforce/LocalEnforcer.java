@@ -98,11 +98,13 @@ public final class LocalEnforcer implements Enforcer {
         final CompletableFuture<Void> ended = this.ended(punishment);
         final boolean revoked = punishment.end().map(PunishmentEnd::kind)
                 .filter(kind -> kind == EndKind.REVOKED).isPresent();
-        // The victim of a lifted mute or warning is told, unless nobody is to be told; a shadow
-        // mute was never noticed, so its end isn't either.
+        // The victim of a lifted mute or warning is told once: with their own line only where
+        // the public line doesn't tell them. Never for a quiet revoke; a shadow mute was never
+        // noticed, so its end isn't either.
         if (!revoked || visibility == Visibility.QUIET || punishment.shadow()
                 || punishment.type() != PunishmentType.MUTE
-                && punishment.type() != PunishmentType.WARN) {
+                && punishment.type() != PunishmentType.WARN
+                || this.notifications.announcedPublicly(visibility, punishment.type())) {
             return ended;
         }
         final CompletableFuture<Void> work = ended

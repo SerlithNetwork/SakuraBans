@@ -148,4 +148,30 @@ class AdminCommandsTest extends CommandTest {
         this.run(player, "sb reload");
         Assertions.assertThat(player.texts()).noneMatch(text -> text.contains("Reloaded"));
     }
+
+    @Test
+    void pruningPlayersTakesTheirEndedIpPunishmentsToo() {
+        this.known(STEVE, "Steve");
+        final Punishment ipBan = ((PunishResult.Success) this.service.punish(
+                DraftPunishment.builder(PunishmentType.BAN,
+                        CompositeVictim.of(STEVE, this.home), MODERATOR).build(),
+                PunishOptions.defaults()).join()).punishment();
+        final Punishment address = ((PunishResult.Success) this.service.punish(
+                DraftPunishment.builder(PunishmentType.MUTE, AddressVictim.of(this.home),
+                        MODERATOR).build(), PunishOptions.defaults()).join()).punishment();
+        for (final Punishment ended : List.of(ipBan, address)) {
+            this.service.revoke(RevocationRequest.builder(
+                    RevocationTarget.ById.of(ended.id()), MODERATOR).build()).join();
+        }
+
+        this.run(this.console, "prunehistory Steve");
+        Assertions.assertThat(this.console.last()).contains("deletes 1 ended");
+        this.run(this.console, "prunehistory Steve --confirm");
+        Assertions.assertThat(this.console.last()).contains("Deleted 1 of 1");
+        // The address's own punishment is another victim's: pruning the address takes it.
+        Assertions.assertThat(this.service.query(PunishmentQuery.builder().build()).join()
+                .items()).extracting(Punishment::id).containsExactly(address.id());
+        this.run(this.console, "prunehistory 203.0.113.7");
+        Assertions.assertThat(this.console.last()).contains("deletes 1 ended");
+    }
 }

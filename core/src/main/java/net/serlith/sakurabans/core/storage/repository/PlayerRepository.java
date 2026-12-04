@@ -259,7 +259,9 @@ public final class PlayerRepository {
 
     private static PlayerProfileView toProfile(final Record row) {
         final SbPlayersRecord player = row.into(SakuraTables.PLAYERS);
-        return new SakuraPlayerProfileView(player.uuid(), player.lastName(), player.firstSeen(),
+        // An erase leaves a marker as the name and an empty lower-case name: no name is known.
+        return new SakuraPlayerProfileView(player.uuid(),
+                player.lastNameLower().isEmpty() ? null : player.lastName(), player.firstSeen(),
                 player.lastSeen(), row.get(lastAddress().ADDRESS));
     }
 }

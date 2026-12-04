@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.enforce;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.TemplateRef;
@@ -53,9 +54,15 @@ public final class EnforcementMessages {
         this.countries = countries;
     }
 
+    /**
+     * A ban of an address (alone, with an account, erased, or a range) has its own screen: it
+     * is also shown to the other accounts it reaches, who aren't to learn whose ban it is.
+     */
     public Component banScreen(final Punishment ban, final Locale locale) {
-        return this.victim(ban.permanent() ? MessageKey.SCREEN_BAN
-                : MessageKey.SCREEN_BAN_TEMPORARY, ban, locale);
+        final MessageKey key = ban.victim() instanceof PlayerVictim
+                ? ban.permanent() ? MessageKey.SCREEN_BAN : MessageKey.SCREEN_BAN_TEMPORARY
+                : ban.permanent() ? MessageKey.SCREEN_IPBAN : MessageKey.SCREEN_IPBAN_TEMPORARY;
+        return this.victim(key, ban, locale);
     }
 
     public Component bannedAdmitted(final Punishment ban, final Locale locale) {

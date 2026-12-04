@@ -39,22 +39,22 @@ class TemplateStepTest {
                 .isInstanceOfSatisfying(ValidationException.class, e -> Assertions
                         .assertThat(e.errors()).singleElement().satisfies(error -> Assertions
                                 .assertThat(error.message()).isEqualTo("must be whole seconds")));
-        Assertions.assertThatThrownBy(() -> TemplateStep.of(PunishmentType.MUTE,
+        Assertions.assertThatThrownBy(() -> TemplateStep.of(TemplateType.MUTE,
                         TemplateDuration.ofNullable(Duration.ofMillis(90_500))))
                 .isInstanceOf(ValidationException.class);
     }
 
     @Test
     void durationsSuitTheStepsType() {
-        Assertions.assertThat(TemplateStep.of(PunishmentType.BAN, TemplateDuration.permanent())
-                .type()).contains(PunishmentType.BAN);
-        Assertions.assertThat(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())
+        Assertions.assertThat(TemplateStep.of(TemplateType.BAN, TemplateDuration.permanent())
+                .type()).contains(TemplateType.BAN);
+        Assertions.assertThat(TemplateStep.of(TemplateType.WARN, TemplateDuration.open())
                 .duration()).isInstanceOf(TemplateDuration.Open.class);
-        Assertions.assertThat(TemplateStep.of(PunishmentType.KICK, TemplateDuration.open())
+        Assertions.assertThat(TemplateStep.of(TemplateType.KICK, TemplateDuration.open())
                 .duration().fixedLength()).isEmpty();
-        Assertions.assertThatThrownBy(() -> TemplateStep.of(PunishmentType.KICK,
+        Assertions.assertThatThrownBy(() -> TemplateStep.of(TemplateType.KICK,
                 TemplateDuration.permanent())).isInstanceOf(ValidationException.class);
-        Assertions.assertThatThrownBy(() -> TemplateStep.of(PunishmentType.MUTE,
+        Assertions.assertThatThrownBy(() -> TemplateStep.of(TemplateType.MUTE,
                 TemplateDuration.open())).isInstanceOf(ValidationException.class);
     }
 
@@ -76,11 +76,26 @@ class TemplateStepTest {
 
     @Test
     void reasonsAndMessagesAreChecked() {
-        Assertions.assertThatThrownBy(() -> TemplateStep.of(PunishmentType.WARN,
+        Assertions.assertThatThrownBy(() -> TemplateStep.of(TemplateType.WARN,
                 TemplateDuration.open(), " ", null, List.of()))
                 .isInstanceOf(ValidationException.class);
-        Assertions.assertThatThrownBy(() -> TemplateStep.of(PunishmentType.WARN,
+        Assertions.assertThatThrownBy(() -> TemplateStep.of(TemplateType.WARN,
                 TemplateDuration.open(), null, "x".repeat(TemplateStep.MAX_MESSAGE_LENGTH + 1),
                 List.of())).isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void ipTypesAreTypesOfTheirOwn() {
+        Assertions.assertThat(TemplateType.parse(" IPBan ")).contains(TemplateType.IP_BAN);
+        Assertions.assertThat(TemplateType.parse("ipmute")).contains(TemplateType.IP_MUTE);
+        Assertions.assertThat(TemplateType.parse("ip")).isEmpty();
+        Assertions.assertThat(TemplateType.IP_BAN.punishment()).isEqualTo(PunishmentType.BAN);
+        Assertions.assertThat(TemplateType.IP_MUTE.address()).isTrue();
+        Assertions.assertThat(TemplateType.of(PunishmentType.BAN)).isEqualTo(TemplateType.BAN);
+        Assertions.assertThat(TemplateType.BAN.address()).isFalse();
+        Assertions.assertThat(TemplateStep.of(TemplateType.IP_BAN, TemplateDuration.permanent())
+                .type()).contains(TemplateType.IP_BAN);
+        Assertions.assertThatThrownBy(() -> TemplateStep.of(TemplateType.IP_MUTE,
+                TemplateDuration.open())).isInstanceOf(ValidationException.class);
     }
 }

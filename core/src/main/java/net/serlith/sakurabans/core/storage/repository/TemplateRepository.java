@@ -570,7 +570,6 @@ public final class TemplateRepository {
         final Scope scope = row.scopeId() == null ? null : scopeById(dsl, row.scopeId());
         final Scope variant = scopeById(dsl, row.variantScopeId());
         return new StoredTemplate(TemplateBuilder.of(row.name(), row.kind())
-                .ip(row.ip())
                 .shadow(row.shadow())
                 .scope(scope)
                 .reason(row.reason())
@@ -603,7 +602,6 @@ public final class TemplateRepository {
         values.put(t.KIND, TemplateKind.of(template));
         values.put(t.DURATION_MODE, DurationMode.of(duration));
         values.put(t.DURATION_MS, duration.fixedLength().orElse(null));
-        values.put(t.IP, template.ip());
         values.put(t.SHADOW, template.shadow());
         values.put(t.SCOPE_ID, template.scope()
                 .map(scope -> ScopeRepository.resolve(dsl, scope)).orElse(null));

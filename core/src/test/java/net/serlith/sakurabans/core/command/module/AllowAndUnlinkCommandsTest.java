@@ -1,6 +1,9 @@
 package net.serlith.sakurabans.core.command.module;
 
+import net.serlith.sakurabans.api.allow.AllowedAddress;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.model.LoginAttempt;
+import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,5 +82,27 @@ class AllowAndUnlinkCommandsTest extends CommandTest {
 
     private InetAddress alsoHome() {
         return InetAddresses.parseLiteral("198.51.100.9").orElseThrow();
+    }
+
+    @Test
+    void anErasedAddressIsStillFoundAndReadsAgainOnceItIsSeen() {
+        this.run(this.console, "sakurabans allow add 203.0.113.7");
+        this.playerData.erase(STEVE, CONSOLE).join();
+        this.run(this.console, "sakurabans allow list");
+        Assertions.assertThat(this.console.last()).contains("erased address");
+
+        this.run(this.console, "sakurabans allow check 203.0.113.7");
+        Assertions.assertThat(this.console.last()).contains("is allow-listed");
+
+        this.published.clear();
+        this.loginGate.check(new LoginAttempt(ALEX, "Alex", this.home, null)).join();
+        eventually(() -> this.allowList.entries().stream().anyMatch(entry ->
+                entry instanceof AllowedAddress allowed && allowed.address().isPresent()));
+        this.run(this.console, "sakurabans allow list");
+        Assertions.assertThat(this.console.last()).contains("203.0.113.7")
+                .doesNotContain("erased address");
+        // The other servers read the list again too.
+        Assertions.assertThat(this.published)
+                .contains(new SyncPacket.AllowListChangedPacket());
     }
 }

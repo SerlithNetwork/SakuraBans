@@ -425,7 +425,10 @@ public final class LoginGate {
         final boolean withAddress = addressAllowed && (server == null
                 || !settings.alts().serversWithoutIpRegistration().contains(server));
         return Futures.logged(this.players.recordConnection(attempt.uuid(), attempt.name(),
-                this.clock.instant(), withAddress ? attempt.address() : null, server),
+                        this.clock.instant(), withAddress ? attempt.address() : null, server)
+                .thenCompose(ignored -> withAddress
+                        ? this.allowList.addressStored(attempt.address())
+                        : CompletableFuture.<Void>completedFuture(null)),
                 this.logger, "record the connection of " + attempt.name());
     }
 

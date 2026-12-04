@@ -109,7 +109,7 @@ class EditorCommandsTest extends EditorTest {
 
         Assertions.assertThat(lines).containsExactly(
                 "Setting reasons.default: No reason specified → " + "x".repeat(59) + "…",
-                "Setting alts.join-notification.threshold: 2 → 4",
+                "Setting alts.join-notification.threshold: 1 → 4",
                 "Setting enforcement.address-strictness: reset, now NORMAL",
                 "Message chat.muted (fr_FR): set to <red>Muet : <reason></red>",
                 "Template advertising: created",
@@ -496,8 +496,9 @@ class EditorCommandsTest extends EditorTest {
         // The state payload-v1.json describes: global settings at version 3, the minigames
         // category at 1, skywars at 2, global en_US at 2, hacking at 4; lifesteal changed
         // since (version 2), so deleting version 1 conflicts as in result-v1.json. This
-        // server is lobby, whose file sets the alt threshold to 3.
+        // server is lobby, whose file sets the alt threshold to 3; the network's is 2.
         this.settingsService.update(Map.of("enforcement.address-strictness", "STRICT",
+                "alts.join-notification.threshold", 2,
                 "webhooks:enabled", true, "webhooks:url",
                 "https://discord.example/api/webhooks/1/global"), 1, CONSOLE).join();
         this.settingsService.update(Map.of("scopes.categories",

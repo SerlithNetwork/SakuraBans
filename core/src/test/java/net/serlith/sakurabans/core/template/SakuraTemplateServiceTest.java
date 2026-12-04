@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.configuration.TemplateFiles;
@@ -28,7 +29,7 @@ import java.util.UUID;
 class SakuraTemplateServiceTest extends ServiceTest {
 
     private static List<TemplateStep> bans(final Duration... steps) {
-        return Arrays.stream(steps).map(step -> TemplateStep.of(PunishmentType.BAN,
+        return Arrays.stream(steps).map(step -> TemplateStep.of(TemplateType.BAN,
                 TemplateDuration.ofNullable(step))).toList();
     }
 
@@ -167,7 +168,7 @@ class SakuraTemplateServiceTest extends ServiceTest {
     void actionsRunWithPlaceholders() {
         this.names.put(STEVE, "Steve");
         this.create(TemplateBuilder.ladder("hacking").reason("Hacking")
-                .steps(List.of(TemplateStep.of(PunishmentType.BAN,
+                .steps(List.of(TemplateStep.of(TemplateType.BAN,
                         TemplateDuration.fixed(Duration.ofDays(1)), null, null,
                         List.of("/say step {step}: {duration}"))))
                 .actions(List.of("note {victim} {uuid} {template} #{id} by {operator}: {reason}"))
@@ -253,7 +254,7 @@ class SakuraTemplateServiceTest extends ServiceTest {
         // Built without the builder's checks: the service checks again.
         final TemplateInfo loud = template("loud", PunishmentType.MUTE).shadow(true).build();
         Assertions.assertThat(this.templates.create(new SakuraPresetTemplate(loud.name(),
-                PunishmentType.BAN, TemplateDuration.open(), false, true, null, loud.reason(),
+                TemplateType.BAN, TemplateDuration.open(), true, null, loud.reason(),
                 false, List.of(), Map.of(), null, TemplateDisplay.CHAT, false, null),
                 CONSOLE).join())
                 .isInstanceOf(AdminResult.ValidationFailed.class);

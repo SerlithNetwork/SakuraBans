@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.player;
 
+import net.serlith.sakurabans.core.model.SakuraPlayerProfileView;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 
 import java.util.ArrayList;
@@ -31,14 +32,15 @@ public final class NameLookup {
     /**
      * Puts the names of these accounts in the cache. Completes at once when all are there;
      * otherwise after one read per missing account, on the worker. An account unknown to the
-     * database stays out of the cache.
+     * database, or whose name was erased, stays out of the cache.
      */
     public CompletableFuture<Void> warm(final Collection<UUID> uuids) {
         final List<CompletableFuture<?>> reads = new ArrayList<>();
         for (final UUID uuid : uuids) {
             if (this.names.name(uuid).isEmpty()) {
                 reads.add(this.players.profile(uuid).thenAccept(profile -> profile
-                        .ifPresent(found -> this.names.put(uuid, found.name()))));
+                        .flatMap(SakuraPlayerProfileView::knownName)
+                        .ifPresent(name -> this.names.put(uuid, name))));
             }
         }
         return reads.isEmpty()

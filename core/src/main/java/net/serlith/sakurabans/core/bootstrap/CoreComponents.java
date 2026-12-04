@@ -240,8 +240,7 @@ final class CoreComponents {
                 environment.logger());
         this.notifications = new NotificationService(this.platform, this.messages,
                 this.placeholders, new NameLookup(this.names, this.players), this.config,
-                this.scopeService, this.events, new Throttle(clock), this.sync,
-                this.executors.worker(),
+                this.events, new Throttle(clock), this.sync, this.executors.worker(),
                 clock, this.counts, environment.logger());
 
         this.enforcementMessages =

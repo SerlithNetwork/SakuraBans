@@ -11,6 +11,7 @@ import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.data.SakuraPlayerDataService;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
+import net.serlith.sakurabans.core.model.SakuraPlayerProfileView;
 import net.serlith.sakurabans.core.model.TargetInput;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.TargetResolver;
@@ -161,7 +162,9 @@ public final class PrivacyCommands implements CommandModule {
         json.addProperty("exportedAt", export.exportedAt().toString());
         json.add("profile", export.profile().<JsonElement>map(profile -> {
             final JsonObject object = new JsonObject();
-            object.addProperty("name", profile.name());
+            // Null once the name was erased.
+            object.addProperty("name",
+                    SakuraPlayerProfileView.knownName(profile).orElse(null));
             object.addProperty("firstSeen", profile.firstSeen().toString());
             object.addProperty("lastSeen", profile.lastSeen().toString());
             return object;

@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import org.assertj.core.api.Assertions;
@@ -33,10 +34,10 @@ class TemplateAppliedTest extends ServiceTest {
                 CONSOLE).join();
         this.templates.create(TemplateBuilder.ladder("conduct").reason("Conduct")
                 .steps(List.of(
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
                         TemplateStep.of(null, TemplateDuration.open(), "Watched", null,
                                 List.of("say {victim} is watched: {reason}")),
-                        TemplateStep.of(PunishmentType.BAN,
+                        TemplateStep.of(TemplateType.BAN,
                                 TemplateDuration.fixed(Duration.ofDays(1)))))
                 .build(), CONSOLE).join();
     }
@@ -104,7 +105,7 @@ class TemplateAppliedTest extends ServiceTest {
         this.config.reload();
         // One step only: the variant is past its end where the global ladder isn't.
         this.templates.create(TemplateBuilder.ladder("conduct").reason("Conduct in pvp")
-                .steps(List.of(TemplateStep.of(PunishmentType.KICK, TemplateDuration.open())))
+                .steps(List.of(TemplateStep.of(TemplateType.KICK, TemplateDuration.open())))
                 .variant(CategoryScope.of("pvp")).build(), CONSOLE).join();
         this.ladder(null);
         this.ladder(null);

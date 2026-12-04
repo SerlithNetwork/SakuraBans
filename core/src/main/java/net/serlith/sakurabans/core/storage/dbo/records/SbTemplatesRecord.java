@@ -55,15 +55,6 @@ public final class SbTemplatesRecord extends UpdatableRecordImpl<SbTemplatesReco
         return this.get(SakuraTables.TEMPLATES.DURATION_MS);
     }
 
-    public Boolean ip() {
-        return this.get(SakuraTables.TEMPLATES.IP);
-    }
-
-    public SbTemplatesRecord ip(final Boolean value) {
-        this.set(SakuraTables.TEMPLATES.IP, value);
-        return this;
-    }
-
     public Boolean shadow() {
         return this.get(SakuraTables.TEMPLATES.SHADOW);
     }

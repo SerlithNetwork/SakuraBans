@@ -150,7 +150,7 @@ alts:
     # Only when one of the alts has an active punishment.
     only-if-punished: true
     # The fewest alts that trigger a notice.
-    threshold: 2
+    threshold: 1
     # The most alts listed in one notice (at most 50).
     limit: 20
   # Accounts and addresses that /alts, /ipreport and the join notification never list (staff
@@ -233,8 +233,8 @@ warnings:
   # name), {uuid}, {address}, {id} (the warning), {operator}, {reason}, {duration} and {count}.
   # Quote the commands, because YAML reads {...} as a section. For example:
   #   actions:
-  #     3: ["tempmute {victim} 1h Three active warnings"]
-  #     5: ["tempban {victim} 1d Five active warnings"]
+  #     3: ["tempmute {victim} 1h -r Three active warnings"]
+  #     5: ["tempban {victim} 1d -r Five active warnings"]
   actions: {}
 
 display:
@@ -256,7 +256,8 @@ lockdown:
 
 notifications:
   # The shortest time between two "tried to join while banned" or "tried to chat while muted"
-  # notices about the same player (a duration, for example 30s).
+  # notices about the same player (a duration, for example 30s). A blocked command of a muted
+  # player counts as chat: staff see its name (/msg), never its arguments.
   # 0s turns the throttle off: every attempt is announced. The server where the attempt happened
   # decides and tells the other servers. After a ban, the join notices of the banned player are
   # held this long (at least 10s, also with 0s): the proxy's fallback connection is no attempt.
@@ -270,7 +271,8 @@ notifications:
   # give one with normal visibility (not -s, --hide or --quiet), and the same for revocations:
   # "<victim> was banned by <operator>: <reason>". Any of ban, mute, warn, kick; [] turns the
   # announcements off. Staff with sakurabans.<type>.notify get the longer staff notice instead.
-  # Per server: each server decides what its own players are told.
+  # Per server: each server decides what its own players are told. The scope doesn't matter:
+  # a punishment for one server or category is announced on the others too.
   public: [ban, mute, warn, kick]
 
 players:

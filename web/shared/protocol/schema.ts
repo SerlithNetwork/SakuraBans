@@ -141,12 +141,19 @@ export const messageScopeSchema = z.object({
 })
 export type MessageScope = z.infer<typeof messageScopeSchema>
 
-/** The four punishment types: of a preset, and of a ladder step. */
+/** The four punishment types. */
 export const punishmentTypeSchema = z.enum(['ban', 'mute', 'warn', 'kick'])
 export type PunishmentType = z.infer<typeof punishmentTypeSchema>
 
-/** A template's `type` (protocol 5.4): a preset of one punishment type, or a ladder. */
-export const templateKindSchema = z.enum(['ban', 'mute', 'warn', 'kick', 'ladder'])
+/**
+ * What a preset or a ladder step results in: a punishment of an account, or of an address
+ * (`ipban`, `ipmute`: a ban and an IP ban are different types).
+ */
+export const templateTypeSchema = z.enum(['ban', 'ipban', 'mute', 'ipmute', 'warn', 'kick'])
+export type TemplateType = z.infer<typeof templateTypeSchema>
+
+/** A template's `type` (protocol 5.4): a preset of one type, or a ladder. */
+export const templateKindSchema = z.enum(['ban', 'ipban', 'mute', 'ipmute', 'warn', 'kick', 'ladder'])
 export type TemplateKind = z.infer<typeof templateKindSchema>
 
 /** How the mute notice and the warning reach an online player. */
@@ -170,7 +177,6 @@ export type TemplateStepDefinition = z.infer<typeof templateStepSchema>
 // plugin does (it also refuses unknown keys).
 export const templateDefinitionSchema = z.looseObject({
   'type': templateKindSchema,
-  'ip': z.boolean().optional(),
   'shadow': z.boolean().optional(),
   'scope': z.string().optional(),
   'reason': z.string(),

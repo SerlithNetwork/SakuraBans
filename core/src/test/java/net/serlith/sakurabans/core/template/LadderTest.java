@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.enforce.ChatDecision;
@@ -37,14 +38,14 @@ class LadderTest extends ServiceTest {
         this.templates.create(TemplateBuilder.ladder("misconduct")
                 .reason("Misconduct")
                 .steps(List.of(
-                        TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
-                        TemplateStep.of(PunishmentType.KICK, TemplateDuration.open(), null,
+                        TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
+                        TemplateStep.of(TemplateType.KICK, TemplateDuration.open(), null,
                                 "<red>Kicked for misconduct: <reason></red>", List.of()),
-                        TemplateStep.of(PunishmentType.MUTE,
+                        TemplateStep.of(TemplateType.MUTE,
                                 TemplateDuration.fixed(Duration.ofHours(1))),
                         TemplateStep.of(null, TemplateDuration.open(), "On probation", null,
                                 List.of("say {victim} {reason} step {step} id '{id}'")),
-                        TemplateStep.of(PunishmentType.BAN,
+                        TemplateStep.of(TemplateType.BAN,
                                 TemplateDuration.fixed(Duration.ofDays(7)), "Repeated misconduct",
                                 null, List.of())))
                 .expiry(Duration.ofDays(30))
@@ -188,7 +189,7 @@ class LadderTest extends ServiceTest {
 
         this.templates.create(TemplateBuilder.ladder("secret").reason("Secret")
                 .permissionRequired(true)
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open())))
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open())))
                 .build(), CONSOLE).join();
         Assertions.assertThat(this.apply("secret", ALEX, HELPER_ACTOR, PunishOptions.defaults()))
                 .isInstanceOfSatisfying(LadderResult.Failure.class, failure -> Assertions

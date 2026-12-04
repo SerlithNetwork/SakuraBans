@@ -189,7 +189,7 @@ public abstract class ServiceTest extends DatabaseTest {
                         this.clock, this.counts, new DelegatingCountries());
         this.notifications = new NotificationService(this.platform, this.messages,
                 this.placeholders, new NameLookup(this.names, this.players), this.config,
-                this.scopes, this.bus, new Throttle(this.clock), this.syncService,
+                this.bus, new Throttle(this.clock), this.syncService,
                 Runnable::run, this.clock, this.counts, this.log.logger());
         this.notifications.start();
         this.permissions = new PermissionService(this.platform, new DelegatingPermissions(),

@@ -26,7 +26,6 @@ import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
 import net.serlith.sakurabans.core.player.NameLookup;
 import net.serlith.sakurabans.core.punish.PunishmentCounts;
-import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.sync.SyncService;
 import net.serlith.sakurabans.core.util.Futures;
@@ -89,7 +88,6 @@ public final class NotificationService {
     private final Placeholders placeholders;
     private final NameLookup names;
     private final ConfigService config;
-    private final SakuraScopeService scopes;
     private final SakuraEventBus events;
     private final Throttle throttle;
     private final SyncService sync;
@@ -101,16 +99,14 @@ public final class NotificationService {
 
     public NotificationService(final Platform platform, final MessageService messages,
             final Placeholders placeholders, final NameLookup names, final ConfigService config,
-            final SakuraScopeService scopes, final SakuraEventBus events,
-            final Throttle throttle, final SyncService sync, final Executor worker,
-            final InstantSource clock, final PunishmentCounts counts,
+            final SakuraEventBus events, final Throttle throttle, final SyncService sync,
+            final Executor worker, final InstantSource clock, final PunishmentCounts counts,
             final ComponentLogger logger) {
         this.platform = platform;
         this.messages = messages;
         this.placeholders = placeholders;
         this.names = names;
         this.config = config;
-        this.scopes = scopes;
         this.events = events;
         this.throttle = throttle;
         this.sync = sync;
@@ -174,7 +170,7 @@ public final class NotificationService {
                     Placeholder.unparsed("names", String.join(", ", names)),
                     this.visibilityTag(ban.visibility(), locale));
             this.async(() -> this.send(ban.visibility(), PunishmentType.BAN, Replied.NOBODY,
-                    renderer, null, ban.scope()));
+                    renderer, null));
         });
     }
 
@@ -415,8 +411,7 @@ public final class NotificationService {
                     : (locale, showAddresses) -> this.messages.render(broadcastKey, locale,
                             this.punishmentTags(punishment, counts, locale, false),
                             extra.apply(locale));
-            this.send(visibility, punishment.type(), replied, renderer, broadcast,
-                    punishment.scope());
+            this.send(visibility, punishment.type(), replied, renderer, broadcast);
         });
     }
 
@@ -459,13 +454,23 @@ public final class NotificationService {
     }
 
     /**
-     * Normal: the notify holders, and everybody else with {@code broadcast} when the type is
-     * listed in {@code notifications.public} and the scope applies where they are; silent: the
-     * silent ones; hidden: the console only.
+     * Whether players are told of an action of this visibility and type with its public line,
+     * here: a normal one whose type is listed in {@code notifications.public}, whatever its
+     * scope. The victim's own "lifted" line follows this too, so they are told once.
+     */
+    public boolean announcedPublicly(final Visibility visibility, final PunishmentType type) {
+        return visibility == Visibility.NORMAL
+                && this.config.settings().notifications().publicTypes().contains(type);
+    }
+
+    /**
+     * Normal: the notify holders, and everybody else with {@code broadcast} when it is
+     * {@link #announcedPublicly announced publicly}; silent: the silent ones; hidden: the
+     * console only.
      */
     private void send(final Visibility visibility, final PunishmentType type,
-            final Replied replied, final Renderer renderer, final @Nullable Renderer broadcast,
-            final Scope scope) {
+            final Replied replied, final Renderer renderer,
+            final @Nullable Renderer broadcast) {
         final String permission = switch (visibility) {
             case NORMAL -> Permissions.notify(type);
             case SILENT -> Permissions.notifySilent(type);
@@ -473,8 +478,8 @@ public final class NotificationService {
         };
         if (permission != null) {
             final boolean censor = this.config.settings().display().censorIpAddresses();
-            final boolean tellPlayers = broadcast != null && visibility == Visibility.NORMAL
-                    && this.config.settings().notifications().publicTypes().contains(type);
+            final boolean tellPlayers = broadcast != null
+                    && this.announcedPublicly(visibility, type);
             for (final OnlinePlayer player : this.platform.onlinePlayers()) {
                 if (replied.got(player)) {
                     continue;
@@ -483,7 +488,7 @@ public final class NotificationService {
                 if (player.hasPermission(permission)) {
                     player.sendMessage(renderer.render(locale,
                             !censor || player.hasPermission(Permissions.VIEW_IPS)));
-                } else if (tellPlayers && this.scopes.appliesTo(scope, player)) {
+                } else if (tellPlayers) {
                     player.sendMessage(broadcast.render(locale, false));
                 }
             }

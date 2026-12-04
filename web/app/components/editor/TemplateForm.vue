@@ -3,12 +3,12 @@ import { templatePath } from '#shared/editor/draft'
 import { effectiveCategories, uploadingServer } from '#shared/editor/layers'
 import { MAX_GROUPS, MAX_REASON, MAX_WEIGHT } from '#shared/editor/limits'
 import {
-  canShowDialog, changeKind, hasMuteStep, KIND_LABEL, kindOf, permissionNode, summarizeTemplate, TEMPLATE_ACTION_PLACEHOLDERS,
-  TEMPLATE_KINDS, usageHint
+  canShowDialog, changeKind, hasMuteStep, KIND_LABEL, kindOf, permissionNode, punishmentOf, summarizeTemplate,
+  TEMPLATE_ACTION_PLACEHOLDERS, TEMPLATE_KINDS, usageHint
 } from '#shared/editor/templates'
 import type { TemplateForm } from '#shared/editor/templates'
 import { GLOBAL } from '#shared/protocol/schema'
-import type { PunishmentType, TemplateKind } from '#shared/protocol/schema'
+import type { TemplateKind, TemplateType } from '#shared/protocol/schema'
 
 const props = defineProps<{
   index: number
@@ -82,10 +82,17 @@ const presetCommands = computed(() => {
     return ''
   }
   const type = current.type
-  if (type !== 'ban' && type !== 'mute') {
+  if (type === 'warn' || type === 'kick') {
     return `/${type}`
   }
-  return current.duration.mode === 'open' ? `/${type}, /temp${type} and /ip${type}` : `/${type} and /ip${type}`
+  // A ban and an IP ban are different types: each is used with its own commands.
+  if (type === 'ipban' || type === 'ipmute') {
+    const plain = punishmentOf(type)
+    return current.duration.mode === 'open'
+      ? `/${type}, and /${plain} or /temp${plain} with --ip`
+      : `/${type}, and /${plain} with --ip`
+  }
+  return current.duration.mode === 'open' ? `/${type} and /temp${type}` : `/${type}`
 })
 
 const kindItems = TEMPLATE_KINDS.map(kind => ({ label: KIND_LABEL[kind], value: kind }))
@@ -104,7 +111,7 @@ function silentValue(choice: SilentChoice): boolean | null {
 }
 
 /** The type whose network message and placeholders the template's message is shown with. */
-const messageType = computed<PunishmentType>(() => {
+const messageType = computed<TemplateType>(() => {
   const current = form.value
   if (current.kind === 'preset') {
     return current.type
@@ -374,12 +381,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
 
     <div class="grid gap-3 sm:grid-cols-2">
       <USwitch
-        v-model="form.ip"
-        label="Punish the address"
-        description="The player's current address instead of the player, like /ipban and /ipmute."
-      />
-      <USwitch
-        v-if="form.kind === 'ladder' || form.type === 'mute'"
+        v-if="form.kind === 'ladder' || punishmentOf(form.type) === 'mute'"
         :model-value="form.shadow"
         :disabled="!hasMuteStep(form) && !form.shadow"
         label="Shadow mute"

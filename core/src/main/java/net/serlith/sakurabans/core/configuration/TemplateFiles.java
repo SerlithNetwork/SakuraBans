@@ -31,12 +31,14 @@ public final class TemplateFiles {
     private static final String EXPORTS = "exports";
     private static final DateTimeFormatter STAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
-    private static final Set<String> KEYS = Set.of("type", "ip", "shadow", "scope", "reason",
+    private static final Set<String> KEYS = Set.of("type", "shadow", "scope", "reason",
             "duration", "steps", "expiry", "address-shared", "permission-required", "actions",
             "groups", "message", "display", "silent");
     private static final Set<String> STEP_KEYS = Set.of("step", "reason", "message", "actions");
-    // Keys of the format before typed templates, with what replaced them.
+    // Keys of earlier formats, with what replaced them.
     private static final Map<String, String> REPLACED = Map.of(
+            "ip", "an IP ban or IP mute is its own type: use 'type: ipban' or 'type: ipmute'"
+                    + " (in a ladder, steps such as 'ipban 7d' or 'ipmute 1h')",
             "ladder", "use 'type: ladder' and 'steps' (each step names its type: warn, kick,"
                     + " mute 1h, ban 7d, none)",
             "ladder-expiry", "use 'expiry'",
@@ -167,7 +169,6 @@ public final class TemplateFiles {
                         "must be a weight (a number)"));
             }
         });
-        final Boolean ip = flag(node.node("ip"), path, errors);
         final Boolean shadow = flag(node.node("shadow"), path, errors);
         final Boolean addressShared = flag(node.node("address-shared"), path, errors);
         final Boolean permissionRequired = flag(node.node("permission-required"), path, errors);
@@ -176,7 +177,6 @@ public final class TemplateFiles {
             return Optional.empty();
         }
         final TemplateBuilder builder = TemplateBuilder.of(name, kind)
-                .ip(Boolean.TRUE.equals(ip))
                 .shadow(Boolean.TRUE.equals(shadow))
                 .scope(scope)
                 .reason(node.node("reason").getString(""))
@@ -205,7 +205,8 @@ public final class TemplateFiles {
         final Optional<TemplateKind> kind = TemplateKind.parse(text);
         if (kind.isEmpty()) {
             errors.add(ConfigIssue.error(FILE, path + ".type", text.isEmpty() ? "is required"
-                    : "\"" + text + "\" is not a type (ban, mute, warn, kick or ladder)"));
+                    : "\"" + text + "\" is not a type (ban, ipban, mute, ipmute, warn, kick"
+                            + " or ladder)"));
         }
         return kind.orElse(null);
     }
@@ -408,9 +409,6 @@ public final class TemplateFiles {
     public static Map<String, Object> tree(final TemplateInfo template) {
         final Map<String, Object> tree = new LinkedHashMap<>();
         tree.put("type", TemplateKind.of(template).key());
-        if (template.ip()) {
-            tree.put("ip", true);
-        }
         if (template.shadow()) {
             tree.put("shadow", true);
         }

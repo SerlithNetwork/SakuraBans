@@ -87,8 +87,14 @@ public final class Formats {
 
     public String remaining(final Punishment punishment, final Instant now, final Locale locale) {
         return punishment.expiresAt()
-                .map(expiry -> this.approximate(Duration.between(now, expiry), locale))
+                .map(expiry -> this.approximate(wholeSeconds(Duration.between(now, expiry)),
+                        locale))
                 .orElseGet(() -> this.messages.renderPlain(MessageKey.TIME_PERMANENT, locale));
+    }
+
+    /** Rounded up: a 1-hour ban shown a few milliseconds after it was issued has 1 hour left. */
+    private static Duration wholeSeconds(final Duration left) {
+        return left.getNano() == 0 ? left : Duration.ofSeconds(left.getSeconds() + 1);
     }
 
     public String expiry(final Punishment punishment, final Locale locale) {

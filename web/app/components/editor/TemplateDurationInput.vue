@@ -3,10 +3,10 @@
 // far as the type allows. The length is kept while another mode is picked.
 import { durationModes } from '#shared/editor/templates'
 import type { DurationForm, DurationMode } from '#shared/editor/templates'
-import type { PunishmentType } from '#shared/protocol/schema'
+import type { TemplateType } from '#shared/protocol/schema'
 
 const props = withDefaults(defineProps<{
-  type: PunishmentType | null
+  type: TemplateType | null
   /** A ladder step: ban and mute steps need a duration, and open means the type's default. */
   step?: boolean
   size?: 'xs' | 'sm' | 'md'

@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.model.AuditAction;
@@ -26,14 +27,14 @@ class LadderCommandsTest extends CommandTest {
     void templates() {
         this.known(STEVE, "Steve");
         this.templates.create(TemplateBuilder.ladder("misconduct").reason("Misconduct")
-                .steps(List.of(TemplateStep.of(PunishmentType.WARN, TemplateDuration.open()),
+                .steps(List.of(TemplateStep.of(TemplateType.WARN, TemplateDuration.open()),
                         TemplateStep.none(List.of("say {victim} is on probation")),
-                        TemplateStep.of(PunishmentType.MUTE,
+                        TemplateStep.of(TemplateType.MUTE,
                                 TemplateDuration.fixed(Duration.ofDays(1)))))
                 .build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.ladder("secret").reason("Secret")
                 .permissionRequired(true)
-                .steps(List.of(TemplateStep.of(PunishmentType.BAN, TemplateDuration.permanent())))
+                .steps(List.of(TemplateStep.of(TemplateType.BAN, TemplateDuration.permanent())))
                 .build(), CONSOLE).join();
         this.templates.create(TemplateBuilder.preset("spam", PunishmentType.MUTE)
                 .reason("Spam").build(), CONSOLE).join();
@@ -76,7 +77,7 @@ class LadderCommandsTest extends CommandTest {
         Assertions.assertThat(this.console.last()).contains("no ladder called nothing");
         this.run(this.console, "punish Steve spam");
         Assertions.assertThat(this.console.last())
-                .contains("spam is a mute template, not a ladder", "/mute Steve -t spam");
+                .contains("spam is a template of type mute, not a ladder", "/mute Steve -t spam");
 
         // Only sakurabans.punish: no ban, warn or mute permission is needed.
         final FakeCommandActor helper = FakeCommandActor.player(MOD, "Helper",
@@ -114,7 +115,7 @@ class LadderCommandsTest extends CommandTest {
                 .contains("misconduct is a ladder", "/punish Steve misconduct");
         this.run(this.console, "ban Steve -t spam");
         Assertions.assertThat(this.console.last())
-                .contains("spam is a mute template", "use it with /mute");
+                .contains("spam is a template of type mute", "use it with /mute");
         this.run(this.console, "ban Steve -t hacking -d 1h");
         Assertions.assertThat(this.console.last())
                 .contains("hacking has its own duration", "/ban Steve -t hacking");

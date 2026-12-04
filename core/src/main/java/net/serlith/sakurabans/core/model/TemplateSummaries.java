@@ -17,7 +17,6 @@ public final class TemplateSummaries {
     public static String summary(final TemplateInfo template) {
         return "kind=" + TemplateKind.of(template).key()
                 + details(template)
-                + " ip=" + template.ip()
                 + " shadow=" + template.shadow()
                 + " scope=" + template.scope().map(Scopes::format).orElse("default")
                 + " reason=" + template.reason()

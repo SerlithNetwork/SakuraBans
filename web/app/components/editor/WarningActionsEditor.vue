@@ -68,7 +68,7 @@ function nextCount(): string {
       </p>
       <EditorStringListEditor
         :model-value="row.value"
-        placeholder="tempmute {victim} 1h Three active warnings"
+        placeholder="tempmute {victim} 1h -r Three active warnings"
         @update:model-value="row.value = $event; commit()"
       />
     </div>

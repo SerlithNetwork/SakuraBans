@@ -18,7 +18,6 @@ public record SakuraLadderTemplate(
         List<TemplateStep> steps,
         @Nullable Duration expiryOrNull,
         boolean addressShared,
-        boolean ip,
         boolean shadow,
         @Nullable Scope scopeOrNull,
         String reason,

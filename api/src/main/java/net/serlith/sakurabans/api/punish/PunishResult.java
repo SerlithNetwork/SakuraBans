@@ -92,6 +92,13 @@ public sealed interface PunishResult permits PunishResult.Success, PunishResult.
              */
             TEMPLATE_TYPE_MISMATCH,
 
+            /**
+             * The template's type doesn't fit the victim: a ban or mute preset (or ladder step)
+             * that isn't an IP ban or IP mute was given a victim with an address (an address,
+             * an account plus address, or a range).
+             */
+            TEMPLATE_VICTIM_MISMATCH,
+
             /** The actor isn't allowed to do this (permissions or an integration's guard). */
             FORBIDDEN,
 

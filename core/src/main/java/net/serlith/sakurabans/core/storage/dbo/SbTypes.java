@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.model.TemplateKind;
@@ -36,7 +37,19 @@ public final class SbTypes {
                     TemplateKind.MUTE, 2,
                     TemplateKind.WARN, 3,
                     TemplateKind.KICK, 4,
-                    TemplateKind.LADDER, 5));
+                    TemplateKind.LADDER, 5,
+                    TemplateKind.IPBAN, 6,
+                    TemplateKind.IPMUTE, 7));
+
+    /** A ladder step's type. */
+    public static final EnumCode<TemplateType> TEMPLATE_TYPE_CODES =
+            EnumCode.of(TemplateType.class, Map.of(
+                    TemplateType.BAN, 0,
+                    TemplateType.MUTE, 1,
+                    TemplateType.WARN, 2,
+                    TemplateType.KICK, 3,
+                    TemplateType.IP_BAN, 4,
+                    TemplateType.IP_MUTE, 5));
 
     public static final EnumCode<DurationMode> DURATION_MODE_CODES =
             EnumCode.of(DurationMode.class, Map.of(
@@ -132,6 +145,7 @@ public final class SbTypes {
 
     public static final DataType<PunishmentType> PUNISHMENT_TYPE = enumType(PUNISHMENT_TYPE_CODES);
     public static final DataType<TemplateKind> TEMPLATE_KIND = enumType(TEMPLATE_KIND_CODES);
+    public static final DataType<TemplateType> TEMPLATE_TYPE = enumType(TEMPLATE_TYPE_CODES);
     public static final DataType<DurationMode> DURATION_MODE = enumType(DURATION_MODE_CODES);
     public static final DataType<TemplateDisplay> TEMPLATE_DISPLAY =
             enumType(TEMPLATE_DISPLAY_CODES);

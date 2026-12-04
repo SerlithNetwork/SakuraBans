@@ -205,4 +205,10 @@ class ScopedSettingsTest extends ServiceTest {
         Assertions.assertThat(this.config.settings().alts().joinNotification().threshold())
                 .isEqualTo(2);
     }
+
+    @Test
+    void oneAltIsEnoughForTheJoinNoticeByDefault() {
+        Assertions.assertThat(this.config.settings().alts().joinNotification().threshold())
+                .isEqualTo(1);
+    }
 }

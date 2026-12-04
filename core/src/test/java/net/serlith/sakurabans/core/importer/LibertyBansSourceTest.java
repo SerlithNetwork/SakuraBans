@@ -164,11 +164,11 @@ class LibertyBansSourceTest extends ImportTest {
                     .contains(InetAddresses.forString("198.51.100.4"));
         });
         Assertions.assertThat(this.players.addresses(STEVE).join())
-                .extracting(record -> record.address().getHostAddress())
+                .extracting(record -> record.address().orElseThrow().getHostAddress())
                 .containsExactlyInAnyOrder("203.0.113.7", "198.51.100.4");
         Assertions.assertThat(this.players.addresses(ALEX).join()).singleElement()
                 .satisfies(record -> Assertions.assertThat(record.address())
-                        .isEqualTo(InetAddresses.forString("2001:db8::1")));
+                        .contains(InetAddresses.forString("2001:db8::1")));
         Assertions.assertThat(this.players.profile(MOD).join()).hasValueSatisfying(profile ->
                 Assertions.assertThat(profile.name()).isEqualTo("Mod"));
     }

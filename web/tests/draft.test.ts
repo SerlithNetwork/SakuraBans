@@ -293,7 +293,7 @@ describe('template steps', () => {
       { ...emptyStep('mute'), duration: { mode: 'fixed', length: 'soon' } },
       { ...emptyStep('ban'), duration: { mode: 'open', length: '' } },
       { ...emptyStep(null), message: '<red>no' },
-      { ...emptyStep('warn'), reason: 'r'.repeat(1025) },
+      { ...emptyStep('warn'), reason: 'r'.repeat(2049) },
       { ...emptyStep('ban'), duration: { mode: 'fixed', length: '500ms' } }
     ]
     ladder.shadow = true
@@ -304,7 +304,7 @@ describe('template steps', () => {
       'steps[2].step: a ban or mute step needs a duration or permanent',
       'steps[3].message: a step without a punishment has no message',
       'steps[3].actions: a step without a punishment needs an action',
-      'steps[4].reason: must be at most 1024 characters',
+      'steps[4].reason: must be at most 2048 characters',
       'steps[5].step: Must be at least one second.',
       expect.stringMatching(/^expiry: /)
     ]))
@@ -354,11 +354,14 @@ describe('template steps', () => {
     expect(changeKind(mute, 'ladder').display).toBe('dialog')
   })
 
-  it('reads and writes silent like the plugin, left out when false', () => {
+  it('reads and writes silent like the plugin: true, false or left out', () => {
     const ban = definitionToForm('raid', { type: 'ban', reason: 'Raid', display: 'chat', silent: true })
     expect(ban.silent).toBe(true)
     expect(Object.keys(formToDefinition(ban))).toEqual(['type', 'reason', 'silent'])
-    expect(formToDefinition(definitionToForm('x', { type: 'kick', reason: 'x', silent: false }))).toEqual({ type: 'kick', reason: 'x' })
+    expect(formToDefinition(definitionToForm('x', { type: 'kick', reason: 'x', silent: false }))).toEqual({ type: 'kick', reason: 'x', silent: false })
+    const unset = definitionToForm('x', { type: 'kick', reason: 'x' })
+    expect(unset.silent).toBeNull()
+    expect(formToDefinition(unset)).toEqual({ type: 'kick', reason: 'x' })
     expect(readTemplate('x', { type: 'mute', reason: 'x', silent: 'yes' } as never).errors)
       .toEqual([{ path: 'silent', message: 'must be true or false' }])
     const ladder = definitionToForm('l', { type: 'ladder', reason: 'x', steps: ['warn', 'ban 1d'], silent: true })

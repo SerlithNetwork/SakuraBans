@@ -6,17 +6,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * An address victim, or a composite victim, whose address was cleared by a data erase
- * ({@link net.serlith.sakurabans.api.data.PlayerDataService#erase}). Only the SHA-256 hash of
- * the address is kept, so the punishment still applies to connections from that exact address
- * while the address itself isn't stored.
+ * An address victim, or a composite victim, whose address has no plain text stored: a data
+ * erase ({@link net.serlith.sakurabans.api.data.PlayerDataService#erase}) redacted it. Only the
+ * keyed hash of the address is kept (HMAC-SHA-256 under the network's address hash key), so the
+ * punishment still applies to connections from that exact address while the address itself isn't
+ * stored.
  *
  * <p>Existing punishments of an erased victim can be revoked, voided, edited and expunged. A
  * lookup by the original address (for example
  * {@code PunishmentQuery.builder().victim(AddressVictim.of(address))}) finds them too. A draft
  * can't name this view, as it has no address to act on; name the address (or the account and
  * address) instead, which also gives the victim its address back. It gets it back as well when
- * a login from that address is stopped by one of its punishments.
+ * anyone connects from that address again.
  */
 public non-sealed interface ErasedAddressVictim extends Victim {
 
@@ -24,8 +25,8 @@ public non-sealed interface ErasedAddressVictim extends Victim {
     int HASH_LENGTH = 64;
 
     /**
-     * The SHA-256 hash of the erased address (of its 4 or 16 bytes; an IPv4-mapped IPv6 address
-     * hashes as IPv4).
+     * The keyed hash (HMAC-SHA-256) of the erased address (of its 4 or 16 bytes; an IPv4-mapped
+     * IPv6 address hashes as IPv4).
      *
      * @return 64 lower-case hexadecimal digits
      */
@@ -42,7 +43,7 @@ public non-sealed interface ErasedAddressVictim extends Victim {
     /**
      * Creates the victim.
      *
-     * @param hash the SHA-256 hash of the address, as 64 hexadecimal digits (either case)
+     * @param hash the keyed hash of the address, as 64 hexadecimal digits (either case)
      * @param uuid the account of a composite victim, or {@code null} for an address-only victim
      * @return the victim
      */

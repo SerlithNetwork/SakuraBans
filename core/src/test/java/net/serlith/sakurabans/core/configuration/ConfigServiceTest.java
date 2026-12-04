@@ -409,6 +409,24 @@ class ConfigServiceTest {
     }
 
     @Test
+    void publicAnnouncementsNameTheirTypesAndNamesTheOffenderInTheError() throws Exception {
+        final ConfigService service = this.service();
+        service.load();
+        assertThat(service.settings().notifications().publicTypes())
+                .containsExactlyInAnyOrder(PunishmentType.values());
+
+        this.write(ConfigFiles.CONFIG, "notifications:\n  public: [Mute, warn]\n");
+        service.reload();
+        assertThat(service.settings().notifications().publicTypes())
+                .containsExactlyInAnyOrder(PunishmentType.MUTE, PunishmentType.WARN);
+
+        this.write(ConfigFiles.CONFIG, "notifications:\n  public: [ban, jail]\n");
+        assertThat(service.reload()).isInstanceOfSatisfying(ReloadResult.Failed.class,
+                failed -> assertThat(failed.errors()).extracting(ConfigIssue::path)
+                        .containsExactly("notifications.public"));
+    }
+
+    @Test
     void theAttemptThrottleMayBeZeroButNothingElseMay() throws Exception {
         final ConfigService service = this.service();
         service.load();

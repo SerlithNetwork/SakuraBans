@@ -25,6 +25,11 @@ import java.util.UUID;
 /** Edits, voids, expunges, evidence and their audit trail. */
 class PunishmentChangesTest extends ServiceTest {
 
+    @Override
+    protected String configYaml() {
+        return "notifications:\n  public: []\n";
+    }
+
     private Punishment punished(final PunishmentType type, final Duration duration) {
         final PunishResult result = this.service.punish(DraftPunishment.builder(type,
                 PlayerVictim.of(STEVE), MODERATOR).duration(duration).reason("first").build(),

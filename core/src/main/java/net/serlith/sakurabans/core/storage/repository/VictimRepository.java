@@ -7,14 +7,15 @@ import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
 import net.serlith.sakurabans.core.storage.dbo.records.SbVictimsRecord;
+import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
-import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jooq.DSLContext;
-import org.jooq.Record2;
+import org.jooq.Record;
+import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public final class VictimRepository {
@@ -27,9 +28,9 @@ public final class VictimRepository {
         this.hasher = hasher;
     }
 
-    public CompletableFuture<Long> id(final Victim victim) {
+    public CompletableFuture<Long> id(final Victim victim, final Instant at) {
         return this.storage.writeRetryingConflicts(
-                configuration -> resolve(configuration.dsl(), this.hasher, victim));
+                configuration -> resolve(configuration.dsl(), this.hasher, victim, at));
     }
 
     public CompletableFuture<Optional<Long>> find(final Victim victim) {
@@ -37,60 +38,55 @@ public final class VictimRepository {
     }
 
     public CompletableFuture<Optional<Victim>> byId(final long id) {
-        return this.storage.read(dsl -> dsl.selectFrom(SakuraTables.VICTIMS)
-                .where(SakuraTables.VICTIMS.ID.eq(id))
+        final SbVictims victims = SakuraTables.VICTIMS;
+        final SbAddresses address = addressOf();
+        return this.storage.read(dsl -> dsl.select(victims.fields()).select(address.ADDRESS)
+                .from(victims)
+                .leftJoin(address).on(address.HASH.eq(victims.ADDRESS_HASH))
+                .where(victims.ID.eq(id))
                 .fetchOptional()
-                .map(VictimRepository::victim));
+                .map(row -> victim(row.into(victims), row.get(address.ADDRESS))));
     }
 
-    static long resolve(final DSLContext dsl, final AddressHasher hasher, final Victim victim) {
+    /**
+     * The victim's row, created if needed. An address or composite victim also stores its
+     * address in {@code sb_addresses} ({@link AddressRepository#upsert}), which gives a
+     * redacted address back when it is named again.
+     */
+    static long resolve(final DSLContext dsl, final AddressHasher hasher, final Victim victim,
+            final Instant at) {
         final StoredVictim stored = StoredVictim.of(victim, hasher);
-        final SbVictims victims = SakuraTables.VICTIMS;
-        final Record2<Long, byte[]> existing = dsl.select(victims.ID, victims.ADDRESS)
-                .from(victims).where(stored.matches(victims)).fetchOne();
-        if (existing != null) {
-            if (existing.value2() == null && stored.address() != null) {
-                // Naming the address again brings an erased row back.
-                dsl.update(victims).set(victims.ADDRESS, stored.address())
-                        .where(victims.ID.eq(existing.value1()))
-                        .and(victims.ADDRESS.isNull())
-                        .execute();
-            }
-            return existing.value1();
+        if (stored.address() != null) {
+            AddressRepository.upsert(dsl, hasher, stored.address(), at);
         }
-        Preconditions.checkArgument(stored.address() != null,
+        final Optional<Long> existing = lookup(dsl, stored);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        Preconditions.checkArgument(stored.address() != null
+                        || stored.kind() == VictimKind.PLAYER
+                        || stored.kind() == VictimKind.ADDRESS_RANGE,
                 "an erased victim that doesn't exist can't be created: %s", victim);
+        final SbVictims victims = SakuraTables.VICTIMS;
         dsl.insertInto(victims)
                 .set(victims.KIND, stored.kind())
                 .set(victims.UUID, stored.uuid())
-                .set(victims.ADDRESS, stored.address())
+                .set(victims.NETWORK, stored.network())
                 .set(victims.PREFIX_LENGTH, stored.prefixLength())
                 .set(victims.ADDRESS_HASH, stored.addressHash())
                 .onConflictDoNothing()
                 .execute();
-        return lookup(dsl, hasher, victim).orElseThrow(
+        return lookup(dsl, stored).orElseThrow(
                 () -> new IllegalStateException("the victim row vanished: " + victim));
-    }
-
-    // Erased rows whose address was seen again at a login get it back.
-    static int restore(final DSLContext dsl, final AddressHasher hasher, final VictimKind kind,
-            final UUID uuid, final InetAddress address) {
-        final SbVictims victims = SakuraTables.VICTIMS;
-        return dsl.update(victims)
-                .set(victims.ADDRESS, InetAddresses.toBytes(InetAddresses.normalize(address)))
-                .where(victims.KIND.eq(kind))
-                .and(victims.UUID.eq(uuid))
-                .and(victims.ADDRESS_HASH.eq(hasher.hash(address)))
-                .and(victims.ADDRESS.isNull())
-                .execute();
     }
 
     /**
      * The victim's row, created if needed, locked ({@code FOR UPDATE}) until the transaction
      * ends: applies of a ladder to one victim store their uses one after the other.
      */
-    static long lock(final DSLContext dsl, final AddressHasher hasher, final Victim victim) {
-        final long id = resolve(dsl, hasher, victim);
+    static long lock(final DSLContext dsl, final AddressHasher hasher, final Victim victim,
+            final Instant at) {
+        final long id = resolve(dsl, hasher, victim, at);
         dsl.select(SakuraTables.VICTIMS.ID)
                 .from(SakuraTables.VICTIMS)
                 .where(SakuraTables.VICTIMS.ID.eq(id))
@@ -101,14 +97,28 @@ public final class VictimRepository {
 
     static Optional<Long> lookup(final DSLContext dsl, final AddressHasher hasher,
             final Victim victim) {
+        return lookup(dsl, StoredVictim.of(victim, hasher));
+    }
+
+    private static Optional<Long> lookup(final DSLContext dsl, final StoredVictim stored) {
         return dsl.select(SakuraTables.VICTIMS.ID)
                 .from(SakuraTables.VICTIMS)
-                .where(StoredVictim.of(victim, hasher).matches(SakuraTables.VICTIMS))
+                .where(stored.matches(SakuraTables.VICTIMS))
                 .fetchOptional(SakuraTables.VICTIMS.ID);
     }
 
-    static Victim victim(final SbVictimsRecord row) {
-        return new StoredVictim(row.kind(), row.uuid(), row.address(), row.prefixLength(),
-                row.addressHash()).victim();
+    /** {@code address}: the row's address from {@code sb_addresses}, null if absent. */
+    static Victim victim(final SbVictimsRecord row, final @Nullable InetAddress address) {
+        return StoredVictim.victim(row.kind(), row.uuid(), row.network(), row.prefixLength(),
+                row.addressHash(), address);
+    }
+
+    static Victim victim(final Record row) {
+        return victim(row.into(SakuraTables.VICTIMS), row.get(addressOf().ADDRESS));
+    }
+
+    /** {@code sb_addresses} joined on {@code sb_victims.address_hash}. */
+    static SbAddresses addressOf() {
+        return SakuraTables.ADDRESSES.as("sb_victim_address");
     }
 }

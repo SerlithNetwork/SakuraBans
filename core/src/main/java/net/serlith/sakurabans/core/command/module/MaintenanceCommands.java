@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.ScopeFilter;
+import net.serlith.sakurabans.core.command.parser.TokenParser;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.NameCache;
@@ -82,7 +83,7 @@ public final class MaintenanceCommands implements CommandModule {
                         .permission(Permissions.ADMIN_ADDLOGIN)
                         .required("name", StringParser.stringParser())
                         .required("uuid", UUIDParser.uuidParser())
-                        .required("address", StringParser.stringParser())
+                        .required("address", TokenParser.descriptor())
                         .futureHandler(context -> this.runner.run(context.sender(),
                                 () -> this.addLogin(context)))));
     }

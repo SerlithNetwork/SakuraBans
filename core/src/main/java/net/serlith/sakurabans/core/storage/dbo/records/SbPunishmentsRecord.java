@@ -303,4 +303,13 @@ public final class SbPunishmentsRecord extends UpdatableRecordImpl<SbPunishments
         this.set(SakuraTables.PUNISHMENTS.EXTERNAL_ID, value);
         return this;
     }
+
+    public byte @Nullable [] issuedAddressHash() {
+        return this.get(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
+    }
+
+    public SbPunishmentsRecord issuedAddressHash(final byte @Nullable [] value) {
+        this.set(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH, value);
+        return this;
+    }
 }

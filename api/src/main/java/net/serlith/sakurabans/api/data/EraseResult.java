@@ -3,7 +3,8 @@ package net.serlith.sakurabans.api.data;
 import java.util.UUID;
 
 /**
- * What an erase removed or changed. Punishments and UUIDs are never removed by an erase; see
+ * What an erase removed or changed. Punishments, UUIDs and the links between an account and the
+ * hashes of its addresses are never removed by an erase; see
  * {@link PlayerDataService#erase(UUID, net.serlith.sakurabans.api.model.Actor)}. Implemented by
  * SakuraBans; don't implement it.
  */
@@ -24,28 +25,17 @@ public interface EraseResult {
     long namesRemoved();
 
     /**
-     * Addresses deleted from its address history.
+     * Addresses whose plain text was removed: every address the account was seen on, its last
+     * address, the addresses of its composite victims and the addresses it had when it was
+     * punished. Only their keyed hashes stay, so the account's address history, its alt links,
+     * its allow-list entries and every punishment on those addresses are kept and still match.
+     * An address another account was also seen on is redacted for that account too. A
+     * redaction isn't permanent: when anyone connects from the address again, its plain text is
+     * stored again. Addresses already without plain text aren't counted.
      *
      * @return the count
      */
-    long addressesRemoved();
-
-    /**
-     * Allow-list entries deleted because their address was one of the account's addresses.
-     *
-     * @return the count
-     */
-    long allowedAddressesRemoved();
-
-    /**
-     * Victims whose address was cleared, keeping only its hash: the account's composite victims,
-     * and address victims on one of its addresses that no other known account used. Their
-     * punishments now name an {@link net.serlith.sakurabans.api.model.ErasedAddressVictim} and
-     * still apply to that address.
-     *
-     * @return the count
-     */
-    long victimAddressesCleared();
+    long addressesRedacted();
 
     /**
      * Evidence links deleted from punishments naming the account.

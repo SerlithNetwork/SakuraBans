@@ -34,7 +34,7 @@ public final class SbTemplateSteps extends SbTable<SbTemplateStepsRecord> {
             DSL.name("message"), SQLDataType.VARCHAR(4096).nullable(true), this, "");
 
     public final TableField<SbTemplateStepsRecord, String> REASON = createField(
-            DSL.name("reason"), SQLDataType.VARCHAR(1024).nullable(true), this, "");
+            DSL.name("reason"), SQLDataType.VARCHAR(2048).nullable(true), this, "");
 
     public final TableField<SbTemplateStepsRecord, DurationMode> DURATION_MODE = createField(
             DSL.name("duration_mode"), SbTypes.DURATION_MODE.nullable(false), this, "");

@@ -16,6 +16,7 @@ import net.serlith.sakurabans.core.geoip.GeoIpService;
 import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.notify.WebhookService;
+import net.serlith.sakurabans.core.permission.PermissionService;
 import net.serlith.sakurabans.core.placeholder.PlaceholderBridges;
 import net.serlith.sakurabans.core.placeholder.PlaceholderValues;
 import net.serlith.sakurabans.core.platform.LatePlatform;
@@ -59,7 +60,7 @@ public final class SakuraBansCore {
             EditorClient editorClient, EditorWatcher editorWatcher, InstanceRegistry registry,
             SakuraApi api, AltAutoBans altAutoBans, PunishmentCounts counts,
             PlaceholderValues placeholders, PlaceholderBridges placeholderBridges,
-            GeoIpService geoip) {
+            GeoIpService geoip, PermissionService permissions) {
     }
 
     public SakuraBansCore(final ComponentLogger logger, final Lifecycle lifecycle,
@@ -82,6 +83,7 @@ public final class SakuraBansCore {
         this.lifecycle.advance(LifecycleState.CREATED, LifecycleState.STARTING);
         try {
             this.platform.bind(platform);
+            this.services.permissions().started();
             this.storage.start();
             Futures.logged(this.databaseClock.checkHostClock(), this.logger,
                     "compare this server's clock with the database's").exceptionally(

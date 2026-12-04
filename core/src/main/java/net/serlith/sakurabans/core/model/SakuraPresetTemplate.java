@@ -26,7 +26,7 @@ public record SakuraPresetTemplate(
         Map<String, Integer> groups,
         @Nullable String messageOrNull,
         TemplateDisplay display,
-        boolean silent,
+        @Nullable Boolean silentOrNull,
         @Nullable Scope variantOrNull) implements PresetTemplate {
 
     public SakuraPresetTemplate {
@@ -37,6 +37,11 @@ public record SakuraPresetTemplate(
         Preconditions.checkNotNull(display, "display");
         actions = List.copyOf(actions);
         groups = Map.copyOf(groups);
+    }
+
+    @Override
+    public Optional<Boolean> silent() {
+        return Optional.ofNullable(this.silentOrNull);
     }
 
     @Override

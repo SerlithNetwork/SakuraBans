@@ -63,10 +63,6 @@ public final class Permissions {
         return node(type, "notify.silent");
     }
 
-    public static String notifyRevoke(final PunishmentType type) {
-        return node(type, "notify.revoke");
-    }
-
     public static String punish(final PunishmentType type) {
         return ROOT + key(type);
     }

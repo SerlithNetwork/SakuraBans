@@ -20,6 +20,7 @@ import java.util.UUID;
 public final class PunishFlags {
 
     public static final String SILENT = "silent";
+    public static final String PUBLIC = "public";
     public static final String HIDE = "hide";
     public static final String QUIET = "quiet";
     public static final String NO_RECORD = "no-record";
@@ -55,6 +56,15 @@ public final class PunishFlags {
 
     public CommandFlag<Void> silent(final String permission) {
         return CommandFlag.<CommandActor>builder(SILENT).withAliases("s")
+                .withPermission(permission).build();
+    }
+
+    public CommandFlag<Void> publicFlag(final PunishmentType type) {
+        return this.publicFlag(Permissions.flag(type, PUBLIC));
+    }
+
+    public CommandFlag<Void> publicFlag(final String permission) {
+        return CommandFlag.<CommandActor>builder(PUBLIC).withAliases("p")
                 .withPermission(permission).build();
     }
 

@@ -71,16 +71,15 @@ public sealed interface TemplateInfo permits PresetTemplate, LadderTemplate {
     /**
      * Whether its punishments are silent: staff are told only if they may see silent
      * punishments, and webhooks follow their {@code include-silent} setting, as with the
-     * command flag {@code -s}. A command or API call that asks for {@link
-     * net.serlith.sakurabans.api.model.Visibility#HIDDEN} or {@link
-     * net.serlith.sakurabans.api.model.Visibility#QUIET} gets that instead; one that leaves the
-     * visibility at {@link net.serlith.sakurabans.api.model.Visibility#NORMAL} gets
-     * {@link net.serlith.sakurabans.api.model.Visibility#SILENT}. Revoking such a punishment is
-     * not affected.
+     * command flag {@code -s}. It applies when the command or API call asks for no visibility;
+     * an explicit visibility (including {@code NORMAL}, the command flag {@code -p}) wins.
+     * Absent, the network's {@code notifications.silent-by-default} decides. Revoking such a
+     * punishment is not affected.
      *
-     * @return {@code true} if its punishments are silent; {@code false} unless set
+     * @return {@code true} for silent, {@code false} for public, empty to follow the network's
+     *         default
      */
-    boolean silent();
+    Optional<Boolean> silent();
 
     /**
      * The scope its punishments get when the command names none.

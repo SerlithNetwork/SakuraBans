@@ -57,7 +57,7 @@ public final class SbTemplates extends SbTable<SbTemplatesRecord> {
             DSL.name("scope_id"), SQLDataType.INTEGER.nullable(true), this, "");
 
     public final TableField<SbTemplatesRecord, String> REASON = createField(
-            DSL.name("reason"), SQLDataType.VARCHAR(1024).nullable(false), this, "");
+            DSL.name("reason"), SQLDataType.VARCHAR(2048).nullable(false), this, "");
 
     public final TableField<SbTemplatesRecord, Duration> LADDER_EXPIRY_MS = createField(
             DSL.name("ladder_expiry_ms"), SbTypes.DURATION.nullable(true), this, "");
@@ -78,7 +78,7 @@ public final class SbTemplates extends SbTable<SbTemplatesRecord> {
             DSL.name("display"), SbTypes.TEMPLATE_DISPLAY.nullable(false), this, "");
 
     public final TableField<SbTemplatesRecord, Boolean> SILENT = createField(
-            DSL.name("silent"), SbTypes.FLAG.nullable(false), this, "");
+            DSL.name("silent"), SbTypes.FLAG.nullable(true), this, "");
 
     public final TableField<SbTemplatesRecord, Long> VERSION = createField(
             DSL.name("version"), SQLDataType.BIGINT.nullable(false), this, "");

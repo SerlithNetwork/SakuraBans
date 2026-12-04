@@ -1,0 +1,26 @@
+package net.serlith.sakurabans.core.command.parser;
+
+import net.serlith.sakurabans.core.command.CommandActor;
+import org.incendo.cloud.parser.ArgumentParser;
+
+import java.util.List;
+
+/**
+ * The parsers that read one whitespace-delimited token of any characters. Without a mapping,
+ * cloud-brigadier sends them as {@code word()}, which rejects {@code # / * :} and the like, so
+ * each platform that can maps every class here to a token argument type (D47). Cloud looks a
+ * mapping up by the parser's exact class, hence the classes and not a common interface.
+ */
+public final class TokenParsers {
+
+    public static final List<Class<? extends ArgumentParser<CommandActor, ?>>> CLASSES = List.of(
+            TargetParser.class,
+            ScopeParser.class,
+            ScopeParser.ConfigParser.class,
+            ScopeParser.FilterParser.class,
+            DurationParser.class,
+            TokenParser.class);
+
+    private TokenParsers() {
+    }
+}

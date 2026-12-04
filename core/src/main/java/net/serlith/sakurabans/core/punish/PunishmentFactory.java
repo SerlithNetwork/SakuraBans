@@ -73,7 +73,11 @@ public final class PunishmentFactory {
             }
         }
 
-        record Refused(Reason reason) implements Prepared {
+        record Refused(Reason reason, @Nullable Duration retryAfterOrNull) implements Prepared {
+
+            public Refused(final Reason reason) {
+                this(reason, null);
+            }
         }
     }
 
@@ -196,18 +200,28 @@ public final class PunishmentFactory {
                 shadow, found, scope, text, input.actor(), now,
                 duration == null ? null : now.plus(duration),
                 options.originServer().or(this.scopes::originServer).orElse(null),
-                visibility(template, options.visibility()),
+                visibility(template, options.visibility().orElse(null),
+                        settings.notifications().silentByDefault()),
                 template == null ? null : template.name(), input.index(),
-                List.copyOf(evidence.values()), null, variant), origin,
+                List.copyOf(evidence.values()), null, variant, this.online(found)), origin,
                 template == null ? null : new NewTemplateUse(template.name(), input.index(),
                         input.victim(), input.actor(), now, variant), template));
     }
 
-    private static Visibility visibility(final @Nullable TemplateInfo template,
-            final Visibility asked) {
-        return template != null && template.silent() && asked == Visibility.NORMAL
-                ? Visibility.SILENT
-                : asked;
+    /**
+     * The one rule for the visibility of a punishment or a revoke: what was asked (a flag),
+     * else the template's {@code silent} when it is set, else the network's default. A revoke
+     * has no template.
+     */
+    public static Visibility visibility(final @Nullable TemplateInfo template,
+            final @Nullable Visibility asked, final boolean silentByDefault) {
+        if (asked != null) {
+            return asked;
+        }
+        final boolean silent = template == null
+                ? silentByDefault
+                : template.silent().orElse(silentByDefault);
+        return silent ? Visibility.SILENT : Visibility.NORMAL;
     }
 
     /** {@code template}, {@code index} and {@code step}: the preset or the ladder's step. */
@@ -226,6 +240,20 @@ public final class PunishmentFactory {
                         : Duration.between(prepared.createdAt(), prepared.expiresAt()))
                 .evidence(prepared.evidence())
                 .build();
+    }
+
+    /**
+     * The punishment-time address when the account is online here; else the insert takes its
+     * last recorded address in the same statement, so this costs no query.
+     */
+    private @Nullable InetAddress online(final Victim victim) {
+        final UUID uuid = switch (victim) {
+            case PlayerVictim player -> player.uuid();
+            case CompositeVictim composite -> composite.uuid();
+            default -> null;
+        };
+        return uuid == null ? null
+                : this.platform.player(uuid).map(OnlinePlayer::address).orElse(null);
     }
 
     private CompletableFuture<Victim> address(final Victim given) {

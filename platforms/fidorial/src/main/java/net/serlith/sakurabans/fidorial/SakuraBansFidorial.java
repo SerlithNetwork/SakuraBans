@@ -1,11 +1,13 @@
 package net.serlith.sakurabans.fidorial;
 
+import fr.fidorial.command.argument.Arguments;
 import fr.fidorial.plugin.Plugin;
 import fr.fidorial.plugin.PluginContext;
 import net.serlith.sakurabans.api.SakuraBansApi;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.bootstrap.CoreBootstrap;
 import net.serlith.sakurabans.core.bootstrap.CoreEnvironment;
+import net.serlith.sakurabans.core.command.CommandActor;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 
 public final class SakuraBansFidorial implements Plugin {
@@ -23,10 +25,12 @@ public final class SakuraBansFidorial implements Plugin {
     @Override
     public void onEnable() {
         final FidorialPlatform platform = new FidorialPlatform(this.ctx);
-        this.core.commands().install(new FidorialCommandManager<>(
+        final FidorialCommandManager<CommandActor> commands = new FidorialCommandManager<>(
                 this.ctx.meta().id(), this.ctx.server().commands(),
                 ExecutionCoordinator.simpleCoordinator(), new FidorialSenderMapper(),
-                this.ctx.logger()));
+                this.ctx.logger());
+        FidorialTokenArgument.register(commands.brigadierManager(), Arguments.arguments());
+        this.core.commands().install(commands);
         this.core.start(platform);
 
         new FidorialChatListener(this.core.chatGate(), platform)

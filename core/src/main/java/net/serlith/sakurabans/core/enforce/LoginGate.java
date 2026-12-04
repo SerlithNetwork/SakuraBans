@@ -204,8 +204,7 @@ public final class LoginGate {
         if (event.cancelled()) {
             return allowed;
         }
-        this.notifications.attemptedGeoIp(attempt.name(),
-                country == null ? null : country.name());
+        this.notifications.attemptedGeoIp(attempt, country == null ? null : country.name());
         return new LoginDecision.Denied(event.message(), Denial.LOGIN_GEOIP_BLOCKED, null);
     }
 
@@ -336,7 +335,8 @@ public final class LoginGate {
 
     private CompletableFuture<List<Punishment>> restored(final List<Punishment> bans,
             final LoginAttempt attempt) {
-        return this.punishments.restoreErased(bans, attempt.uuid(), attempt.address())
+        return this.punishments.restoreErased(bans, attempt.uuid(), attempt.address(),
+                        this.clock.instant())
                 .thenApply(restored -> {
                     if (restored.isEmpty()) {
                         return bans;
@@ -409,7 +409,7 @@ public final class LoginGate {
             return new LoginDecision.Allowed();
         }
         if (notify) {
-            this.notifications.attemptedJoin(attempt.name(), ban,
+            this.notifications.attemptedJoin(attempt, ban,
                     this.countries.countryName(attempt.address()).orElse(null));
         }
         return new LoginDecision.Denied(event.message(), denial, ban, fallback);

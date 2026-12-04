@@ -101,6 +101,7 @@ class CountryTagTest extends CommandTest {
     @Test
     void theBannedJoinNoticeNamesTheCountry() {
         this.ban(PlayerVictim.of(STEVE));
+        this.afterTheBanHold();
 
         Assertions.assertThat(this.login(BRITISH)).isInstanceOf(LoginDecision.Denied.class);
         Assertions.assertThat(this.lastNotice()).isEqualTo("join Steve United Kingdom");

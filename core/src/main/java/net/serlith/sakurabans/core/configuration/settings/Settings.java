@@ -73,7 +73,8 @@ public record Settings(
 
     public record Alts(boolean registerOnConnection, Set<String> serversWithoutIpRegistration,
             @Nullable Duration recordExpiration, JoinNotification joinNotification,
-            HiddenPlayers hiddenPlayers, AltAutoBan autoBan, int autoBanConfirmAbove) {
+            HiddenPlayers hiddenPlayers, AltAutoBan autoBan, int autoBanConfirmAbove,
+            boolean iphistoryConsoleOnly) {
     }
 
     public record HiddenPlayers(Set<UUID> uuids, Set<String> names,
@@ -159,7 +160,8 @@ public record Settings(
     public record Lockdown(boolean persist) {
     }
 
-    public record Notifications(Duration attemptThrottle) {
+    public record Notifications(Duration attemptThrottle, boolean silentByDefault,
+            Set<PunishmentType> publicTypes) {
     }
 
     public record Players(boolean remoteLookup) {

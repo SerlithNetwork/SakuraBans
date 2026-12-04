@@ -1,13 +1,16 @@
 package net.serlith.sakurabans.core.message;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.*;
+import net.serlith.sakurabans.core.model.ActorSources;
 import net.serlith.sakurabans.core.model.PlayerCounts;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
@@ -29,6 +32,9 @@ public final class Placeholders {
             "delete.confirm", "delete.done");
 
     public static final String COUNTRY_TAG = "country";
+
+    /** A revocation's reason in its own words ({@code <revoke_reason>}), or empty. */
+    public static final String REVOKE_REASON_SUFFIX_TAG = "revoke_reason_suffix";
 
     public static final Set<String> COUNTRY_KEYS = Set.of("notify.attempt_join",
             "notify.attempt_geoip", "notify.alts.join", "alts.entry", "iphistory.entry",
@@ -75,6 +81,25 @@ public final class Placeholders {
                 Placeholder.unparsed("server", punishment.originServer().orElse("")),
                 Placeholder.unparsed("revoker", revoker),
                 Placeholder.unparsed("revoke_reason", revokeReason));
+    }
+
+    /**
+     * {@code <revoke_reason_suffix>}: {@code suffix} with {@code <revoke_reason>} when the
+     * punishment was ended with a reason, else empty.
+     */
+    public TagResolver revokeReasonSuffix(final Punishment punishment, final MessageKey suffix,
+            final Locale locale) {
+        return this.revokeReasonSuffix(punishment.end().flatMap(end -> end.reason())
+                .orElse(null), suffix, locale);
+    }
+
+    public TagResolver revokeReasonSuffix(final @Nullable String reason, final MessageKey suffix,
+            final Locale locale) {
+        return Placeholder.component(REVOKE_REASON_SUFFIX_TAG,
+                reason == null || reason.isBlank()
+                        ? Component.empty()
+                        : this.messages.render(suffix, locale,
+                                Placeholder.unparsed("revoke_reason", reason)));
     }
 
     public TagResolver playerCounts(final @Nullable PlayerCounts counts,
@@ -132,6 +157,16 @@ public final class Placeholders {
             case PlayerOperator player -> player.name();
             case CustomOperator custom -> custom.name();
         };
+    }
+
+    public String duration(final Duration duration, final Locale locale) {
+        return this.formats.approximate(duration, locale);
+    }
+
+    public String source(final String source, final Locale locale) {
+        return ActorSources.RCON.equals(source)
+                ? this.messages.renderPlain(MessageKey.SOURCE_RCON, locale)
+                : source;
     }
 
     public String victim(final Victim victim, final Locale locale,

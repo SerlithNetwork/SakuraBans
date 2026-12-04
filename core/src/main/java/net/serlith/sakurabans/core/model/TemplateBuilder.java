@@ -45,7 +45,7 @@ public final class TemplateBuilder {
     private Map<String, Integer> groups = Map.of();
     private @Nullable String message;
     private TemplateDisplay display = TemplateDisplay.CHAT;
-    private boolean silent;
+    private @Nullable Boolean silent;
     private @Nullable Scope variant;
 
     private TemplateBuilder(final String name, final TemplateKind kind) {
@@ -77,7 +77,7 @@ public final class TemplateBuilder {
                 .groups(template.groups())
                 .message(template.message().orElse(null))
                 .display(template.display())
-                .silent(template.silent())
+                .silent(template.silent().orElse(null))
                 .variant(template.variant().orElse(null));
         return switch (template) {
             case PresetTemplate preset -> builder.duration(preset.duration());
@@ -152,7 +152,7 @@ public final class TemplateBuilder {
         return this;
     }
 
-    public TemplateBuilder silent(final boolean silent) {
+    public TemplateBuilder silent(final @Nullable Boolean silent) {
         this.silent = silent;
         return this;
     }

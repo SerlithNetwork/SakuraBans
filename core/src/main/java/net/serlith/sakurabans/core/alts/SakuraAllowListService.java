@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.allow.AllowedAddress;
 import net.serlith.sakurabans.api.allow.AllowedPlayer;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.repository.AllowListRepository;
 import net.serlith.sakurabans.core.storage.repository.AltPolicy;
 import net.serlith.sakurabans.core.sync.SyncPacket;
@@ -30,21 +31,25 @@ public final class SakuraAllowListService implements AllowListService, AltPolicy
     static final int MAX_NOTE = 256;
 
     private final AllowListRepository repository;
+    private final AddressHasher hasher;
     private final SyncService sync;
     private final ConfigService config;
     private final InstantSource clock;
     private final AtomicReference<Snapshot> snapshot = new AtomicReference<>(Snapshot.EMPTY);
 
-    public SakuraAllowListService(final AllowListRepository repository, final SyncService sync,
-            final ConfigService config, final InstantSource clock) {
+    public SakuraAllowListService(final AllowListRepository repository,
+            final AddressHasher hasher, final SyncService sync, final ConfigService config,
+            final InstantSource clock) {
         this.repository = repository;
+        this.hasher = hasher;
         this.sync = sync;
         this.config = config;
         this.clock = clock;
     }
 
+    /** {@code addresses}: by their keyed hash (hex), so a redacted entry still counts. */
     private record Snapshot(List<AllowEntry> entries, Set<UUID> accounts,
-            Set<InetAddress> addresses) {
+            Set<String> addresses) {
 
         static final Snapshot EMPTY = new Snapshot(List.of(), Set.of(), Set.of());
 
@@ -54,8 +59,7 @@ public final class SakuraAllowListService implements AllowListService, AltPolicy
                             .map(entry -> ((AllowedPlayer) entry).uuid())
                             .collect(Collectors.toUnmodifiableSet()),
                     entries.stream().filter(AllowedAddress.class::isInstance)
-                            .map(entry -> InetAddresses.normalize(
-                                    ((AllowedAddress) entry).address()))
+                            .map(entry -> ((AllowedAddress) entry).hash())
                             .collect(Collectors.toUnmodifiableSet()));
         }
     }
@@ -72,7 +76,7 @@ public final class SakuraAllowListService implements AllowListService, AltPolicy
 
     @Override
     public boolean isAllowed(final InetAddress address) {
-        return this.snapshot.get().addresses().contains(InetAddresses.normalize(address));
+        return this.snapshot.get().addresses().contains(this.hasher.hex(address));
     }
 
     @Override
@@ -139,8 +143,13 @@ public final class SakuraAllowListService implements AllowListService, AltPolicy
     }
 
     @Override
-    public Set<InetAddress> allowedAddresses() {
+    public Set<String> allowedAddressHashes() {
         return this.snapshot.get().addresses();
+    }
+
+    @Override
+    public boolean addressAllowed(final InetAddress address) {
+        return this.isAllowed(address);
     }
 
     @Override

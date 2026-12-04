@@ -2,11 +2,13 @@ package net.serlith.sakurabans.core.admin;
 
 import net.serlith.sakurabans.api.model.CategoryScope;
 import net.serlith.sakurabans.api.model.GlobalScope;
+import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.configuration.SettingsLayers;
+import net.serlith.sakurabans.core.configuration.SettingsSchema;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
 import net.serlith.sakurabans.core.storage.repository.OverrideRepository;
@@ -114,6 +116,50 @@ class ScopedSettingsTest extends ServiceTest {
         Assertions.assertThat(this.settingsService.change(MINIGAMES,
                 Map.of("server.name", "x"), Set.of(), 0, CONSOLE).join())
                 .isInstanceOf(AdminResult.ValidationFailed.class);
+    }
+
+    @Test
+    void silentByDefaultIsGlobalOnly() {
+        Assertions.assertThat(SettingsSchema.entry("notifications.silent-by-default")
+                .orElseThrow().level()).isEqualTo(SettingsSchema.Level.GLOBAL);
+        Assertions.assertThat(this.config.settings().notifications().silentByDefault())
+                .isFalse();
+
+        this.set(GlobalScope.INSTANCE, "notifications.silent-by-default", true);
+        Assertions.assertThat(this.config.settings().notifications().silentByDefault())
+                .isTrue();
+        Assertions.assertThat(this.settingsService.change(GlobalScope.INSTANCE,
+                Map.of("notifications.silent-by-default", "maybe"), Set.of(),
+                this.settingsService.version(GlobalScope.INSTANCE), CONSOLE).join())
+                .isInstanceOf(AdminResult.ValidationFailed.class);
+        Assertions.assertThat(this.settingsService.change(LOBBY,
+                Map.of("notifications.silent-by-default", false), Set.of(), 0, CONSOLE).join())
+                .isInstanceOfSatisfying(AdminResult.ValidationFailed.class,
+                        failed -> Assertions.assertThat(failed.errors()).extracting(
+                                error -> ((FieldError) error).path())
+                                .containsExactly("notifications.silent-by-default"));
+    }
+
+    @Test
+    void publicAnnouncementsAreScopedAndListFixedChoices() {
+        Assertions.assertThat(SettingsSchema.entry("notifications.public").orElseThrow().level())
+                .isEqualTo(SettingsSchema.Level.SCOPED);
+        Assertions.assertThat(this.config.settings().notifications().publicTypes())
+                .containsExactlyInAnyOrder(PunishmentType.values());
+
+        this.set(LOBBY, "notifications.public", List.of("ban"));
+        Assertions.assertThat(this.config.settings().notifications().publicTypes())
+                .containsExactly(PunishmentType.BAN);
+        this.set(LOBBY, "notifications.public", List.of());
+        Assertions.assertThat(this.config.settings().notifications().publicTypes()).isEmpty();
+
+        Assertions.assertThat(this.settingsService.change(LOBBY,
+                Map.of("notifications.public", List.of("ban", "jail")), Set.of(),
+                this.settingsService.version(LOBBY), CONSOLE).join())
+                .isInstanceOfSatisfying(AdminResult.ValidationFailed.class,
+                        failed -> Assertions.assertThat(failed.errors()).extracting(
+                                error -> ((FieldError) error).path())
+                                .containsExactly("notifications.public"));
     }
 
     @Test

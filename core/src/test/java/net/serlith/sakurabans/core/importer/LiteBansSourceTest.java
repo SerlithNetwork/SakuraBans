@@ -71,9 +71,16 @@ class LiteBansSourceTest extends ImportTest {
         Assertions.assertThat(first.failures()).extracting(ImportReport.Failure::externalId)
                 .containsExactlyInAnyOrder("litebans:history:8", "litebans:bans:5",
                         "litebans:bans:10", "litebans:bans:11");
-        Assertions.assertThat(first.truncated()).isEqualTo(1);
+        // LiteBans' reasons are VARCHAR(2048), which now always fit.
+        Assertions.assertThat(first.truncated()).isZero();
 
         final Punishment permanent = this.punishment("bans", 1);
+        // The ip column of a player punishment is the player's address at the time.
+        final InetAddress issuedAt = ip("203.0.113.6");
+        Assertions.assertThat(permanent.issuedAddress()).hasValueSatisfying(issued -> {
+            Assertions.assertThat(issued.address()).contains(issuedAt);
+            Assertions.assertThat(issued.hash()).isEqualTo(this.hasher.hex(issuedAt));
+        });
         Assertions.assertThat(permanent.type()).isEqualTo(PunishmentType.BAN);
         Assertions.assertThat(permanent.victim()).isEqualTo(PlayerVictim.of(STEVE));
         Assertions.assertThat(permanent.operator()).isEqualTo(MOD_OPERATOR);
@@ -98,6 +105,10 @@ class LiteBansSourceTest extends ImportTest {
         Assertions.assertThat(addressOnly.victim()).isEqualTo(AddressVictim.of(ip("198.51.100.8")));
         Assertions.assertThat(addressOnly.operator()).isEqualTo(CustomOperator.of("Notch", null));
         Assertions.assertThat(addressOnly.originServer()).isEmpty();
+        Assertions.assertThat(addressOnly.issuedAddress()).as("the victim is the address")
+                .isEmpty();
+        Assertions.assertThat(ipBan.issuedAddress().flatMap(KnownAddress::address))
+                .contains(ip("198.51.100.7"));
 
         Assertions.assertThat(this.punishment("bans", 4).victim())
                 .isEqualTo(AddressRangeVictim.of(ip("10.0.0.0"), 16));
@@ -130,7 +141,8 @@ class LiteBansSourceTest extends ImportTest {
                 .isEqualTo(CustomOperator.of("unknown", null));
 
         final Punishment longReason = this.punishment("bans", 12);
-        Assertions.assertThat(longReason.reason()).hasSize(1024).startsWith("Spam Spam");
+        // LiteBans' own column is VARCHAR(2048): its longest reason now fits whole.
+        Assertions.assertThat(longReason.reason()).hasSize(1499).startsWith("Spam Spam");
         Assertions.assertThat(longReason.scope()).isEqualTo(ServerScope.of("survival"));
 
         final Punishment mute = this.punishment("mutes", 1);
@@ -173,13 +185,14 @@ class LiteBansSourceTest extends ImportTest {
         Assertions.assertThat(steve.firstSeen()).isEqualTo(timestamp("2024-01-01T10:00:00"));
         Assertions.assertThat(steve.lastSeen()).isEqualTo(timestamp("2024-02-01T10:00:00"));
         Assertions.assertThat(this.players.addresses(STEVE).join())
-                .extracting(AddressRecord::address)
+                .extracting(record -> record.address().orElseThrow())
                 .containsExactlyInAnyOrder(ip("203.0.113.5"), ip("203.0.113.6"),
                         ip("203.0.113.9"));
         Assertions.assertThat(this.players.names(ALEX).join()).extracting(NameRecord::name)
                 .containsExactly("Alex");
         Assertions.assertThat(this.players.addresses(ALEX).join())
-                .extracting(AddressRecord::address).containsExactly(ip("198.51.100.7"));
+                .extracting(record -> record.address().orElseThrow())
+                .containsExactly(ip("198.51.100.7"));
         Assertions.assertThat(this.players.names(HEROBRINE).join()).extracting(NameRecord::name)
                 .containsExactly("Herobrine");
         Assertions.assertThat(this.players.addresses(HEROBRINE).join()).isEmpty();

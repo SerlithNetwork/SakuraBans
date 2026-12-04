@@ -11,6 +11,7 @@ import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.DurationParser;
 import net.serlith.sakurabans.core.command.parser.ScopeParser;
+import net.serlith.sakurabans.core.command.parser.TokenParser;
 import net.serlith.sakurabans.core.message.Formats;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.Placeholders;
@@ -79,13 +80,13 @@ public final class EditCommands implements CommandModule {
     public void register(final CommandManager<CommandActor> manager) {
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_INFO, root -> root.literal("info")
                 .permission(Permissions.INFO)
-                .required("id", StringParser.stringParser())
+                .required("id", TokenParser.descriptor())
                 .futureHandler(context -> this.run(context, punishment -> this.info(context,
                         punishment))));
         final Permission edit = anyType(Permissions::editOwn);
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_EDIT, root -> root.literal("edit")
                 .permission(edit)
-                .required("id", StringParser.stringParser())
+                .required("id", TokenParser.descriptor())
                 .literal("reason")
                 .required("text", StringParser.greedyStringParser())
                 .futureHandler(context -> this.run(context, punishment -> this.edit(context,
@@ -93,21 +94,21 @@ public final class EditCommands implements CommandModule {
                         MessageKey.EDIT_WHAT_REASON))));
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_EDIT, root -> root.literal("edit")
                 .permission(edit)
-                .required("id", StringParser.stringParser())
+                .required("id", TokenParser.descriptor())
                 .literal("duration")
                 .required("duration", StringParser.stringParser())
                 .futureHandler(context -> this.run(context, punishment -> this.duration(context,
                         punishment))));
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_EDIT, root -> root.literal("edit")
                 .permission(edit)
-                .required("id", StringParser.stringParser())
+                .required("id", TokenParser.descriptor())
                 .literal("extend")
                 .required("duration", DurationParser.descriptor())
                 .futureHandler(context -> this.run(context, punishment -> this.extend(context,
                         punishment))));
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_EDIT, root -> root.literal("edit")
                 .permission(edit)
-                .required("id", StringParser.stringParser())
+                .required("id", TokenParser.descriptor())
                 .literal("scope")
                 .required("scope", this.scopeParser.descriptor())
                 .futureHandler(context -> this.run(context, punishment -> this.edit(context,
@@ -115,7 +116,7 @@ public final class EditCommands implements CommandModule {
                         MessageKey.EDIT_WHAT_SCOPE))));
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_DELETE, root -> root.literal("delete")
                 .permission(anyType(Permissions::delete))
-                .required("id", StringParser.stringParser())
+                .required("id", TokenParser.descriptor())
                 .flag(CommandFlag.builder("confirm").build())
                 .futureHandler(context -> this.run(context, punishment -> this.delete(context,
                         punishment))));
@@ -123,9 +124,9 @@ public final class EditCommands implements CommandModule {
             this.root(manager, MessageKey.COMMAND_DESCRIPTION_EVIDENCE, root -> root
                     .literal("evidence")
                     .permission(edit)
-                    .required("id", StringParser.stringParser())
+                    .required("id", TokenParser.descriptor())
                     .literal(operation)
-                    .required("uri", StringParser.stringParser())
+                    .required("uri", TokenParser.descriptor())
                     .futureHandler(context -> this.run(context, punishment -> this.evidence(
                             context, punishment, operation.equals("add")))));
         }
@@ -180,6 +181,9 @@ public final class EditCommands implements CommandModule {
             this.runner.send(actor, MessageKey.INFO_VISIBILITY,
                     Placeholder.unparsed("visibility", lower(punishment.visibility())));
         }
+        punishment.issuedAddress().ifPresent(address -> this.runner.send(actor,
+                MessageKey.INFO_ISSUED_ADDRESS,
+                Placeholder.unparsed("address", this.replies.address(actor, address))));
         for (final Evidence evidence : punishment.evidence()) {
             this.runner.send(actor, MessageKey.INFO_EVIDENCE,
                     Placeholder.unparsed("uri", evidence.ref().uri()),
@@ -200,16 +204,17 @@ public final class EditCommands implements CommandModule {
             return CompletableFuture.completedFuture(null);
         }
         return this.audit.about(SubjectType.PUNISHMENT, Long.toString(punishment.id()),
-                AUDIT_LINES).thenAccept(entries -> {
-                    if (entries.isEmpty()) {
-                        return;
-                    }
-                    this.runner.send(actor, MessageKey.INFO_AUDIT_HEADER);
-                    for (final AuditEntry entry : entries.reversed()) {
-                        this.runner.send(actor, MessageKey.INFO_AUDIT_ENTRY,
-                                this.lines.values(actor, entry));
-                    }
-                });
+                AUDIT_LINES).thenCompose(entries -> this.audit.addresses(entries)
+                        .thenAccept(addresses -> {
+                            if (entries.isEmpty()) {
+                                return;
+                            }
+                            this.runner.send(actor, MessageKey.INFO_AUDIT_HEADER);
+                            for (final AuditEntry entry : entries.reversed()) {
+                                this.runner.send(actor, MessageKey.INFO_AUDIT_ENTRY,
+                                        this.lines.values(actor, entry, addresses));
+                            }
+                        }));
     }
 
     private CompletableFuture<?> duration(final CommandContext<CommandActor> context,

@@ -308,7 +308,7 @@ public final class TemplateRepository {
      */
     static OptionalInt changedStep(final DSLContext dsl, final Victim victim,
             final ExpectedStep expected, final AltPolicy policy, final AddressHasher hasher) {
-        VictimRepository.lock(dsl, hasher, victim);
+        VictimRepository.lock(dsl, hasher, victim, expected.count().now());
         final int now = countStep(dsl, victim, expected.count(), policy, hasher);
         return now == expected.step() ? OptionalInt.empty() : OptionalInt.of(now);
     }
@@ -342,7 +342,8 @@ public final class TemplateRepository {
                 }
             }
             final long id = insertUse(dsl, this.hasher, use, null);
-            final Subject subject = victimSubject(dsl, this.hasher, use.victim());
+            final Subject subject = victimSubject(dsl, this.hasher, use.victim(),
+                    use.createdAt());
             AuditRepository.append(dsl, use.createdAt(), use.actor(), AuditAction.APPLY,
                     subject.type(), subject.id(), null,
                     "template " + use.template()
@@ -391,7 +392,7 @@ public final class TemplateRepository {
             final int deleted = dsl.deleteFrom(SakuraTables.TEMPLATE_USES).where(which)
                     .execute();
             final ResetCount done = new ResetCount(deleted, found.victims());
-            final Subject subject = victimSubject(dsl, this.hasher, target);
+            final Subject subject = victimSubject(dsl, this.hasher, target, at);
             AuditRepository.append(dsl, at, actor, AuditAction.RESET, subject.type(),
                     subject.id(), "template uses of "
                             + (template == null ? "every template" : template) + ": "
@@ -434,7 +435,7 @@ public final class TemplateRepository {
      * of {@code sb_victims}, so the subject needs no redaction.
      */
     static Subject victimSubject(final DSLContext dsl, final AddressHasher hasher,
-            final Victim victim) {
+            final Victim victim, final Instant at) {
         return switch (victim) {
             case PlayerVictim player -> new Subject(SubjectType.PLAYER, player.uuid().toString());
             case CompositeVictim composite -> new Subject(SubjectType.PLAYER,
@@ -444,9 +445,9 @@ public final class TemplateRepository {
             case AddressVictim address -> new Subject(SubjectType.ADDRESS_HASH,
                     hasher.hex(address.address()));
             case AddressRangeVictim range -> new Subject(SubjectType.VICTIM,
-                    Long.toString(VictimRepository.resolve(dsl, hasher, range)));
+                    Long.toString(VictimRepository.resolve(dsl, hasher, range, at)));
             case ErasedAddressVictim erased -> new Subject(SubjectType.VICTIM,
-                    Long.toString(VictimRepository.resolve(dsl, hasher, erased)));
+                    Long.toString(VictimRepository.resolve(dsl, hasher, erased, at)));
         };
     }
 
@@ -459,7 +460,8 @@ public final class TemplateRepository {
                 .set(u.TEMPLATE_VARIANT_SCOPE_ID, use.variant() == null ? null
                         : ScopeRepository.resolve(dsl, use.variant()))
                 .set(u.STEP, use.step() == null ? null : use.step().shortValue())
-                .set(u.VICTIM_ID, VictimRepository.resolve(dsl, hasher, use.victim()))
+                .set(u.VICTIM_ID, VictimRepository.resolve(dsl, hasher, use.victim(),
+                        use.createdAt()))
                 .set(u.PUNISHMENT_ID, punishmentId)
                 .set(u.OPERATOR_KIND, operator.kind())
                 .set(u.OPERATOR_UUID, operator.uuid())
@@ -612,7 +614,7 @@ public final class TemplateRepository {
         values.put(t.ACTIONS, join(template.actions()));
         values.put(t.MESSAGE, template.message().orElse(null));
         values.put(t.DISPLAY, template.display());
-        values.put(t.SILENT, template.silent());
+        values.put(t.SILENT, template.silent().orElse(null));
         values.put(t.UPDATED_AT, at);
         values.put(t.LADDER_EXPIRY_MS, template instanceof LadderTemplate ladder
                 ? ladder.expiry().orElse(null) : null);

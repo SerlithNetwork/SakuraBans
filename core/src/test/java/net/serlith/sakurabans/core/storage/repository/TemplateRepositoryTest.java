@@ -16,6 +16,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -101,6 +102,34 @@ class TemplateRepositoryTest extends DatabaseTest {
         });
         Assertions.assertThat(this.templates.create(hacking(), CONSOLE,
                 this.now.get()).join()).isInstanceOf(TemplateRepository.Write.Taken.class);
+    }
+
+    @Test
+    void silentKeepsAllThreeStatesAndChangingBetweenThemIsAnUpdate() {
+        for (final Boolean silent : new Boolean[] {true, false, null}) {
+            this.templates.create(TemplateBuilder.preset("p-" + silent, PunishmentType.BAN)
+                    .reason("R").silent(silent).build(), CONSOLE, this.now.get()).join();
+        }
+
+        Assertions.assertThat(this.templates.all().join())
+                .extracting(stored -> stored.template().name(),
+                        stored -> stored.template().silent())
+                .containsExactlyInAnyOrder(
+                        Assertions.tuple("p-true", Optional.of(true)),
+                        Assertions.tuple("p-false", Optional.of(false)),
+                        Assertions.tuple("p-null", Optional.empty()));
+        final TemplateInfo unset = TemplateBuilder.preset("p-false", PunishmentType.BAN)
+                .reason("R").build();
+        Assertions.assertThat(this.templates.update(unset, 1L, CONSOLE, this.now.get()).join())
+                .isInstanceOfSatisfying(TemplateRepository.Write.Done.class, done ->
+                        Assertions.assertThat(done.value().template().silent()).isEmpty());
+        final TemplateInfo falseAgain = TemplateBuilder.preset("p-false", PunishmentType.BAN)
+                .reason("R").silent(false).build();
+        Assertions.assertThat(this.templates.update(falseAgain, 2L, CONSOLE,
+                this.now.get()).join()).isInstanceOfSatisfying(
+                        TemplateRepository.Write.Done.class, done ->
+                                Assertions.assertThat(done.value().template().silent())
+                                        .contains(false));
     }
 
     @Test

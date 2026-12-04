@@ -40,11 +40,12 @@ public interface RevocationRequest {
     Optional<String> reason();
 
     /**
-     * Who is told about the revocation.
+     * Who is told about the revocation, as asked.
      *
-     * @return the visibility; {@link Visibility#NORMAL} by default
+     * @return the visibility, or empty for the default: the network's
+     *         {@code notifications.silent-by-default}
      */
-    Visibility visibility();
+    Optional<Visibility> visibility();
 
     /**
      * Whether only punishments issued by the actor's operator may be ended (the {@code .own}
@@ -62,7 +63,7 @@ public interface RevocationRequest {
     default Builder toBuilder() {
         return builder(this.target(), this.actor())
                 .reason(this.reason().orElse(null))
-                .visibility(this.visibility())
+                .visibility(this.visibility().orElse(null))
                 .ownOnly(this.ownOnly());
     }
 
@@ -85,7 +86,7 @@ public interface RevocationRequest {
         private final RevocationTarget target;
         private final Actor actor;
         private @Nullable String reason;
-        private Visibility visibility = Visibility.NORMAL;
+        private @Nullable Visibility visibility;
         private boolean ownOnly;
 
         private Builder(final RevocationTarget target, final Actor actor) {
@@ -107,11 +108,11 @@ public interface RevocationRequest {
         /**
          * Sets the visibility.
          *
-         * @param visibility who is told
+         * @param visibility who is told, or {@code null} for the default (the network's)
          * @return this builder
          */
-        public Builder visibility(final Visibility visibility) {
-            this.visibility = Objects.requireNonNull(visibility, "visibility");
+        public Builder visibility(final @Nullable Visibility visibility) {
+            this.visibility = visibility;
             return this;
         }
 
@@ -145,12 +146,12 @@ public interface RevocationRequest {
          */
         public RevocationRequest build() {
             record Impl(RevocationTarget target, Actor actor, Optional<String> reason,
-                    Visibility visibility, boolean ownOnly) implements RevocationRequest {
+                    Optional<Visibility> visibility, boolean ownOnly) implements RevocationRequest {
             }
 
             ValidationException.throwIfAny(this.validate());
             return new Impl(this.target, this.actor, Optional.ofNullable(this.reason),
-                    this.visibility, this.ownOnly);
+                    Optional.ofNullable(this.visibility), this.ownOnly);
         }
     }
 }

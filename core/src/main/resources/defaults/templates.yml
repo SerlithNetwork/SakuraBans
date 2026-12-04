@@ -62,8 +62,10 @@
 #                        packetevents plugin) it is sent as chat. Refused chat and commands of
 #                        a muted player, and warnings shown at the next join, stay chat
 #   silent               true: its punishments are silent, as with -s: only staff who may
-#                        see silent punishments are told. A command with --hide, -S or
-#                        --quiet hides them further; revoking them is not affected
+#                        see silent punishments are told. false: they are public, whatever
+#                        notifications.silent-by-default says. Left out: that setting decides.
+#                        A command's own flag (-s, -p, --hide, --quiet) wins over it;
+#                        revoking them is not affected
 #
 # Presets only:
 #   duration             7d, 30m, 1mo, ... or permanent. Left out: the command decides (its -d,

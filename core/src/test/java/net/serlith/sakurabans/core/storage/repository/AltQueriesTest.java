@@ -50,7 +50,9 @@ class AltQueriesTest extends DatabaseTest {
 
         Assertions.assertThat(links).singleElement().satisfies(link -> {
             Assertions.assertThat(link.account().uuid()).isEqualTo(ALEX);
-            Assertions.assertThat(link.shared()).containsExactly(this.shared);
+            Assertions.assertThat(link.shared())
+                    .extracting(shared -> shared.address().orElseThrow())
+                    .containsExactly(this.shared);
         });
     }
 

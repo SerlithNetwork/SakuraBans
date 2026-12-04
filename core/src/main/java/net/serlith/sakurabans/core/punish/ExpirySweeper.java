@@ -37,6 +37,7 @@ public final class ExpirySweeper {
 
     private final Lease lease;
     private final AuditRetention retention;
+    private final AddressSweep addresses;
     private final PunishmentRepository punishments;
     private final MuteCache mutes;
     private final Enforcer enforcer;
@@ -49,13 +50,14 @@ public final class ExpirySweeper {
     private final AtomicReference<@Nullable ScheduledFuture<?>> task = new AtomicReference<>();
 
     public ExpirySweeper(final Lease lease, final AuditRetention retention,
-            final PunishmentRepository punishments,
+            final AddressSweep addresses, final PunishmentRepository punishments,
             final MuteCache mutes, final Enforcer enforcer, final SyncService sync,
             final SakuraEventBus events,
             final SakuraExecutors executors, final Platform platform, final InstantSource clock,
             final ComponentLogger logger) {
         this.lease = lease;
         this.retention = retention;
+        this.addresses = addresses;
         this.punishments = punishments;
         this.mutes = mutes;
         this.enforcer = enforcer;
@@ -100,7 +102,10 @@ public final class ExpirySweeper {
             return this.punishments.expiredActive(now, BATCH).thenCompose(this::expire)
                     .thenCompose(ended -> Futures.logged(this.retention.pruneIfDue(),
                             this.logger, "prune old audit entries")
-                            .handle((pruned, failure) -> ended));
+                            .handle((pruned, failure) -> ended))
+                    .thenCompose(ended -> Futures.logged(this.addresses.sweepIfDue(),
+                            this.logger, "delete unreferenced addresses")
+                            .handle((swept, failure) -> ended));
         });
     }
 

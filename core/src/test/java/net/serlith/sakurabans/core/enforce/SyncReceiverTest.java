@@ -37,10 +37,8 @@ class SyncReceiverTest extends ServiceTest {
         eventually(() -> this.mutes.loaded(STEVE));
         this.steve = this.platform.join(STEVE, "Steve", this.home);
         this.banStaff = this.staff("BanStaff", Permissions.notify(PunishmentType.BAN));
-        this.revokeStaff = this.staff("RevokeStaff",
-                Permissions.notifyRevoke(PunishmentType.MUTE));
+        this.revokeStaff = this.staff("RevokeStaff", Permissions.notify(PunishmentType.MUTE));
         this.silentRevokeStaff = this.staff("SilentStaff",
-                Permissions.notifyRevoke(PunishmentType.MUTE),
                 Permissions.notifySilent(PunishmentType.MUTE));
         this.names.put(STEVE, "Steve");
     }
@@ -192,7 +190,8 @@ class SyncReceiverTest extends ServiceTest {
 
     @Test
     void theAllowListLockdownsAndSettingsAreReadAgain() {
-        new AllowListRepository(this.storage).add(ALEX, MODERATOR, this.now.get(), null).join();
+        new AllowListRepository(this.storage, this.hasher)
+                .add(ALEX, MODERATOR, this.now.get(), null).join();
         new LockdownRepository(this.storage).start(new Lockdown(GlobalScope.INSTANCE, "raid",
                 MODERATOR, this.now.get(), null)).join();
         new OverrideRepository(this.storage).changeSettings(GlobalScope.INSTANCE,
@@ -215,7 +214,8 @@ class SyncReceiverTest extends ServiceTest {
 
     @Test
     void anImportReloadsTheCachesAndAppliesBans() {
-        new AllowListRepository(this.storage).add(ALEX, MODERATOR, this.now.get(), null).join();
+        new AllowListRepository(this.storage, this.hasher)
+                .add(ALEX, MODERATOR, this.now.get(), null).join();
         this.elsewhere(PunishmentType.BAN);
 
         this.handle(new SyncPacket.ImportedPacket());

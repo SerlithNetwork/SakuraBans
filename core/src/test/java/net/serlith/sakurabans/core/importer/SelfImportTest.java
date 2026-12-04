@@ -72,6 +72,9 @@ class SelfImportTest extends ImportTest {
                     .scope(CategoryScope.of("lifesteal"))
                     .reason("Out of hearts")
                     .build(), CONSOLE, this.ago(Duration.ofDays(8))).join();
+            new TemplateRepository(source, hasher, AltPolicy.NONE).create(TemplateBuilder.preset(
+                            "loud", PunishmentType.BAN).reason("Loud").silent(false).build(),
+                    CONSOLE, this.ago(Duration.ofDays(8))).join();
             new ImportRepository(source, hasher).write(List.of(
                             ImportedPlayer.named(STEVE, "Steve", this.ago(Duration.ofDays(5))),
                             ImportedPlayer.at(STEVE, this.home, this.ago(Duration.ofDays(5)))),
@@ -84,7 +87,7 @@ class SelfImportTest extends ImportTest {
                                     this.ago(Duration.ofDays(1)), PlayerOperator.of(MOD, "Mod"),
                                     "appeal")),
                     this.now.get()).join();
-            new AllowListRepository(source).add(ALEX, CONSOLE, this.ago(Duration.ofDays(3)),
+            new AllowListRepository(source, hasher).add(ALEX, CONSOLE, this.ago(Duration.ofDays(3)),
                     "trusted").join();
             new MetaRepository(source).put("display_id_secret", SECRET).join();
             // A gap in the ids, which the copy must keep.
@@ -127,7 +130,7 @@ class SelfImportTest extends ImportTest {
         Assertions.assertThat(report.imported()).isEqualTo(2);
         Assertions.assertThat(report.players()).isEqualTo(1);
         Assertions.assertThat(report.tables()).containsEntry("punishments", 2L)
-                .containsEntry("allowed_players", 1L).containsEntry("templates", 1L);
+                .containsEntry("allowed_players", 1L).containsEntry("templates", 2L);
         Assertions.assertThat(this.punishmentIds()).containsExactly(2L, 3L);
         Assertions.assertThat(this.count(SakuraTables.ACTIVE_PUNISHMENTS)).isEqualTo(1);
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENT_EVIDENCE)).isEqualTo(2);
@@ -139,7 +142,10 @@ class SelfImportTest extends ImportTest {
                     Assertions.assertThat(template.ip()).isTrue();
                     Assertions.assertThat(template.scope())
                             .contains(CategoryScope.of("lifesteal"));
+                    Assertions.assertThat(template.silent()).as("never set").isEmpty();
                 });
+        Assertions.assertThat(this.templates.template("loud")).hasValueSatisfying(
+                template -> Assertions.assertThat(template.silent()).contains(false));
         Assertions.assertThat(this.allowList.isAllowed(ALEX)).isTrue();
         final DisplayIdCodec expected = new DisplayIdCodec(new MetaRepository(this.storage),
                 this.config);
@@ -198,13 +204,33 @@ class SelfImportTest extends ImportTest {
                             CompositeVictim.of(ALEX, erased), GlobalScope.INSTANCE, "erased",
                             MODERATOR, this.ago(Duration.ofDays(2)), null, null,
                             Visibility.NORMAL, null, null, List.of(), "old:e"),
+                            null, null, null, null),
+                    new ImportRow(new NewPunishment(PunishmentType.WARN, false,
+                            PlayerVictim.of(STEVE), GlobalScope.INSTANCE, "issued",
+                            MODERATOR, this.ago(Duration.ofDays(2)), null, null,
+                            Visibility.NORMAL, null, null, List.of(), "old:i", null, this.home),
                             null, null, null, null)), this.now.get()).join();
+            new AllowListRepository(source, hasher).add(banned, CONSOLE,
+                    this.ago(Duration.ofDays(1)), null).join();
             source.write(configuration -> {
-                configuration.dsl().update(SakuraTables.VICTIMS)
-                        .setNull(SakuraTables.VICTIMS.ADDRESS)
-                        .where(SakuraTables.VICTIMS.KIND.eq(VictimKind.COMPOSITE))
+                // Erased: the address is redacted, its hash stays.
+                configuration.dsl().update(SakuraTables.ADDRESSES)
+                        .setNull(SakuraTables.ADDRESSES.ADDRESS)
+                        .where(SakuraTables.ADDRESSES.HASH.eq(oldErasedHash))
                         .execute();
                 final SbAuditLog log = SakuraTables.AUDIT_LOG;
+                configuration.dsl().insertInto(log)
+                        .set(log.AT, this.now.get())
+                        .set(log.ACTOR_KIND, OperatorKind.CONSOLE)
+                        .set(log.ACTOR_NAME, "Console")
+                        .set(log.SOURCE, "test")
+                        .set(log.ACTION, AuditAction.CREATE)
+                        .set(log.SUBJECT_TYPE, SubjectType.PUNISHMENT)
+                        .set(log.SUBJECT_ID, "1")
+                        .set(log.NEW_VALUE, "BAN " + AuditValues.victim(hasher,
+                                AddressVictim.of(banned)) + " global permanent; "
+                                + AuditValues.victim(hasher, CompositeVictim.of(ALEX, erased)))
+                        .execute();
                 return configuration.dsl().insertInto(log)
                         .set(log.AT, this.now.get())
                         .set(log.ACTOR_KIND, OperatorKind.CONSOLE)
@@ -224,12 +250,40 @@ class SelfImportTest extends ImportTest {
         final byte[] erasedVictim = this.victimHash(VictimKind.COMPOSITE);
         Assertions.assertThat(erasedVictim).isEqualTo(oldErasedHash);
         Assertions.assertThat(this.addressRecordHash()).isEqualTo(this.hasher.hash(this.home));
+        // Every other column that holds a hash went through the same map.
+        final byte[] last = this.read(dsl -> dsl.select(SakuraTables.PLAYERS.LAST_ADDRESS_HASH)
+                .from(SakuraTables.PLAYERS)
+                .fetchSingle(SakuraTables.PLAYERS.LAST_ADDRESS_HASH));
+        Assertions.assertThat(last).isEqualTo(this.hasher.hash(this.home));
+        final byte[] issued = this.read(dsl -> dsl
+                .select(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH)
+                .from(SakuraTables.PUNISHMENTS)
+                .where(SakuraTables.PUNISHMENTS.EXTERNAL_ID.eq("old:i"))
+                .fetchSingle(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH));
+        Assertions.assertThat(issued).isEqualTo(this.hasher.hash(this.home));
+        Assertions.assertThat(this.allowList.isAllowed(banned)).isTrue();
+        final List<byte[]> redacted = this.read(dsl -> dsl.select(SakuraTables.ADDRESSES.HASH)
+                .from(SakuraTables.ADDRESSES).where(SakuraTables.ADDRESSES.ADDRESS.isNull())
+                .fetch(SakuraTables.ADDRESSES.HASH));
+        Assertions.assertThat(redacted).singleElement().isEqualTo(oldErasedHash);
         final List<String> subjects = this.read(dsl -> dsl
                 .select(SakuraTables.AUDIT_LOG.SUBJECT_ID)
                 .from(SakuraTables.AUDIT_LOG)
                 .where(SakuraTables.AUDIT_LOG.SUBJECT_TYPE.eq(SubjectType.ADDRESS_HASH))
                 .fetch(SakuraTables.AUDIT_LOG.SUBJECT_ID));
-        Assertions.assertThat(subjects).containsExactly(this.hasher.hex(banned));
+        // The ladder use and the allow-list entry.
+        Assertions.assertThat(subjects).hasSize(2).containsOnly(this.hasher.hex(banned));
+        // Address tokens inside audit values go through the map too; an erased one keeps its hash.
+        final List<String> newValues = this.read(dsl -> dsl
+                .select(SakuraTables.AUDIT_LOG.NEW_VALUE)
+                .from(SakuraTables.AUDIT_LOG)
+                .where(SakuraTables.AUDIT_LOG.NEW_VALUE.isNotNull())
+                .fetch(SakuraTables.AUDIT_LOG.NEW_VALUE));
+        final String values = String.join("\n", newValues);
+        Assertions.assertThat(values)
+                .contains("BAN addr:" + this.hasher.hex(banned) + " ")
+                .contains(ALEX + "@addr:" + HexFormat.of().formatHex(oldErasedHash))
+                .doesNotContain(AddressHasher.keyed(key).hex(banned));
         Assertions.assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
                 .anyMatch(text -> text.contains("another address-hash-key")
                         && text.contains("1 erased"))

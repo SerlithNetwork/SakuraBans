@@ -44,12 +44,12 @@ public final class SbVictimsRecord extends UpdatableRecordImpl<SbVictimsRecord> 
         return this;
     }
 
-    public byte @Nullable [] address() {
-        return this.get(SakuraTables.VICTIMS.ADDRESS);
+    public byte @Nullable [] network() {
+        return this.get(SakuraTables.VICTIMS.NETWORK);
     }
 
-    public SbVictimsRecord address(final byte @Nullable [] value) {
-        this.set(SakuraTables.VICTIMS.ADDRESS, value);
+    public SbVictimsRecord network(final byte @Nullable [] value) {
+        this.set(SakuraTables.VICTIMS.NETWORK, value);
         return this;
     }
 

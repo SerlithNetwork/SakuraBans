@@ -84,7 +84,7 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
                 (context, input) -> List.copyOf(this.scopes.knownCategories()));
     }
 
-    private final class ConfigParser implements ArgumentParser<CommandActor, Scope>,
+    final class ConfigParser implements ArgumentParser<CommandActor, Scope>,
             BlockingSuggestionProvider.Strings<CommandActor> {
 
         @Override
@@ -113,7 +113,7 @@ public final class ScopeParser implements ArgumentParser<CommandActor, Scope>,
         }
     }
 
-    private final class FilterParser implements ArgumentParser<CommandActor, ScopeFilter>,
+    final class FilterParser implements ArgumentParser<CommandActor, ScopeFilter>,
             BlockingSuggestionProvider.Strings<CommandActor> {
 
         @Override

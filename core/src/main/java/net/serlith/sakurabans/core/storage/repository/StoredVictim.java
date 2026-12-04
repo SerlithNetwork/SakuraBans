@@ -14,41 +14,48 @@ import java.net.InetAddress;
 import java.util.HexFormat;
 import java.util.UUID;
 
-record StoredVictim(VictimKind kind, UUID uuid, byte @Nullable [] address, short prefixLength,
-        byte[] addressHash) {
+/**
+ * A victim as {@code sb_victims} stores it. {@code address}: the address of an address or
+ * composite victim, which lives in {@code sb_addresses} (null for an erased one, and for players
+ * and ranges); {@code network}: a range's, kept in the row.
+ */
+record StoredVictim(VictimKind kind, UUID uuid, byte @Nullable [] network, short prefixLength,
+        byte[] addressHash, @Nullable InetAddress address) {
 
-    private static final byte[] NO_ADDRESS = new byte[0];
     private static final byte[] NO_HASH = new byte[AddressHasher.LENGTH];
 
     static StoredVictim of(final Victim victim, final AddressHasher hasher) {
         return switch (victim) {
-            case PlayerVictim player -> new StoredVictim(VictimKind.PLAYER, player.uuid(),
-                    NO_ADDRESS, (short) 0, NO_HASH);
+            case PlayerVictim player -> new StoredVictim(VictimKind.PLAYER, player.uuid(), null,
+                    (short) 0, NO_HASH, null);
             case AddressVictim address -> exact(VictimKind.ADDRESS, Uuids.ZERO, address.address(),
                     hasher);
             case CompositeVictim composite -> exact(VictimKind.COMPOSITE, composite.uuid(),
                     composite.address(), hasher);
             case AddressRangeVictim range -> new StoredVictim(VictimKind.ADDRESS_RANGE,
                     Uuids.ZERO, InetAddresses.toBytes(range.network()),
-                    (short) range.prefixLength(), hasher.hash(range.network()));
+                    (short) range.prefixLength(), hasher.hash(range.network()), null);
             case ErasedAddressVictim erased -> new StoredVictim(
                     erased.uuid().isPresent() ? VictimKind.COMPOSITE : VictimKind.ADDRESS,
                     erased.uuid().orElse(Uuids.ZERO), null, (short) 0,
-                    HexFormat.of().parseHex(erased.hash()));
+                    HexFormat.of().parseHex(erased.hash()), null);
         };
     }
 
-    Victim victim() {
-        if (this.address == null) {
-            return ErasedAddressVictim.of(HexFormat.of().formatHex(this.addressHash),
-                    this.kind == VictimKind.COMPOSITE ? this.uuid : null);
-        }
-        return switch (this.kind) {
-            case PLAYER -> PlayerVictim.of(this.uuid);
-            case ADDRESS -> AddressVictim.of(InetAddresses.fromBytes(this.address));
-            case COMPOSITE -> CompositeVictim.of(this.uuid, InetAddresses.fromBytes(this.address));
-            case ADDRESS_RANGE -> AddressRangeVictim.of(InetAddresses.fromBytes(this.address),
-                    this.prefixLength);
+    /** {@code address}: the row's address from {@code sb_addresses}, null if redacted. */
+    static Victim victim(final VictimKind kind, final UUID uuid, final byte @Nullable [] network,
+            final short prefixLength, final byte[] addressHash,
+            final @Nullable InetAddress address) {
+        return switch (kind) {
+            case PLAYER -> PlayerVictim.of(uuid);
+            case ADDRESS_RANGE -> AddressRangeVictim.of(InetAddresses.fromBytes(network),
+                    prefixLength);
+            case ADDRESS -> address == null
+                    ? ErasedAddressVictim.of(HexFormat.of().formatHex(addressHash), null)
+                    : AddressVictim.of(address);
+            case COMPOSITE -> address == null
+                    ? ErasedAddressVictim.of(HexFormat.of().formatHex(addressHash), uuid)
+                    : CompositeVictim.of(uuid, address);
         };
     }
 
@@ -63,8 +70,7 @@ record StoredVictim(VictimKind kind, UUID uuid, byte @Nullable [] address, short
 
     private static StoredVictim exact(final VictimKind kind, final UUID uuid,
             final InetAddress address, final AddressHasher hasher) {
-        final byte[] bytes = InetAddresses.toBytes(address);
-        return new StoredVictim(kind, uuid, bytes, (short) (bytes.length * 8),
-                hasher.hash(address));
+        return new StoredVictim(kind, uuid, null, (short) 0, hasher.hash(address),
+                InetAddresses.normalize(address));
     }
 }

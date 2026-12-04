@@ -12,7 +12,7 @@ import java.util.UUID;
 
 public final class NameCache {
 
-    private static final int MAXIMUM_SIZE = 20_000;
+    private static final int MAXIMUM_SIZE = 1_000;
 
     private final Cache<UUID, String> names = Caffeine.newBuilder()
             .maximumSize(MAXIMUM_SIZE)

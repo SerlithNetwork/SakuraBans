@@ -64,6 +64,7 @@ class GeoIpOffLoginTest extends ServiceTest {
 
         this.service.punish(DraftPunishment.builder(PunishmentType.BAN, PlayerVictim.of(STEVE),
                 MODERATOR).reason("cheating").build(), PunishOptions.defaults()).join();
+        this.afterTheBanHold();
         Assertions.assertThat(this.loginGate.check(new LoginAttempt(STEVE, "Steve", this.home,
                 null)).join()).isInstanceOfSatisfying(LoginDecision.Denied.class, denied ->
                 Assertions.assertThat(denied.denial())

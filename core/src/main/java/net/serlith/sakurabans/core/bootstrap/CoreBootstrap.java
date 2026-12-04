@@ -61,6 +61,6 @@ public final class CoreBootstrap {
                                 components.playerData()),
                         components.altAutoBans(), components.counts(),
                         components.placeholderValues(), components.placeholderBridges(),
-                        components.geoip()));
+                        components.geoip(), components.permissions()));
     }
 }

@@ -33,7 +33,8 @@ class ProxyLoginCheckTest extends ServiceTest {
 
     @Override
     protected String configYaml() {
-        return "enforcement:\n  servers-without-login-check: [gone, limbo]\n"
+        return "notifications:\n  public: []\n"
+                + "enforcement:\n  servers-without-login-check: [gone, limbo]\n"
                 + "  enforce-server-switch: false\n  network-kick: true\n";
     }
 
@@ -52,6 +53,7 @@ class ProxyLoginCheckTest extends ServiceTest {
                 .grant(Permissions.NOTIFY_ATTEMPT_JOIN);
         this.ban();
         final int before = staff.messages().size();
+        this.afterTheBanHold();
 
         Assertions.assertThat(this.loginGate.check(this.steve()).join())
                 .isInstanceOfSatisfying(LoginDecision.Allowed.class, allowed ->

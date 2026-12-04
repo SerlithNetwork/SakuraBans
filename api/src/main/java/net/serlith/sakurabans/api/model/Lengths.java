@@ -6,7 +6,7 @@ package net.serlith.sakurabans.api.model;
 public final class Lengths {
 
     /** Reasons of punishments and revocations. */
-    public static final int MAX_REASON = 1024;
+    public static final int MAX_REASON = 2048;
 
     /** Minecraft account names, including Floodgate prefixes. */
     public static final int MAX_PLAYER_NAME = 32;

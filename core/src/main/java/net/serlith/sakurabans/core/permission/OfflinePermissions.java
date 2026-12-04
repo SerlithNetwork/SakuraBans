@@ -26,6 +26,10 @@ public interface OfflinePermissions {
 
     boolean available();
 
+    /** Called once the platform has started and every plugin is loaded. */
+    default void started() {
+    }
+
     CompletableFuture<Optional<Boolean>> has(UUID uuid, String node);
 
     CompletableFuture<OptionalInt> weight(UUID uuid);

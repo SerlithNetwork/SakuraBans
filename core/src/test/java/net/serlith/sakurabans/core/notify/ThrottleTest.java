@@ -32,4 +32,22 @@ class ThrottleTest {
         Assertions.assertThat(this.throttle.tryAcquire("a", Duration.ZERO)).isTrue();
         Assertions.assertThat(this.throttle.tryAcquire("a", Duration.ZERO)).isTrue();
     }
+
+    @Test
+    void holdsBlockEvenWithoutAnIntervalAndDoNotCountAsAcquisitions() {
+        this.throttle.hold("a", Duration.ofSeconds(10));
+        this.throttle.hold("a", Duration.ofSeconds(5));
+
+        Assertions.assertThat(this.throttle.held("a")).isTrue();
+        Assertions.assertThat(this.throttle.tryAcquire("a", Duration.ZERO)).isFalse();
+        Assertions.assertThat(this.throttle.tryAcquire("b", Duration.ZERO)).isTrue();
+
+        // The shorter second hold didn't shorten the first.
+        this.now.set(this.now.get().plusSeconds(9));
+        Assertions.assertThat(this.throttle.tryAcquire("a", Duration.ofMinutes(1))).isFalse();
+        this.now.set(this.now.get().plusSeconds(1));
+        Assertions.assertThat(this.throttle.held("a")).isFalse();
+        Assertions.assertThat(this.throttle.tryAcquire("a", Duration.ofMinutes(1))).isTrue();
+        Assertions.assertThat(this.throttle.tryAcquire("a", Duration.ofMinutes(1))).isFalse();
+    }
 }

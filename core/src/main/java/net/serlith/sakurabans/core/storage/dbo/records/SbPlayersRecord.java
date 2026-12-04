@@ -5,7 +5,6 @@ import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -63,12 +62,12 @@ public final class SbPlayersRecord extends UpdatableRecordImpl<SbPlayersRecord> 
         return this;
     }
 
-    public @Nullable InetAddress lastAddress() {
-        return this.get(SakuraTables.PLAYERS.LAST_ADDRESS);
+    public byte @Nullable [] lastAddressHash() {
+        return this.get(SakuraTables.PLAYERS.LAST_ADDRESS_HASH);
     }
 
-    public SbPlayersRecord lastAddress(final @Nullable InetAddress value) {
-        this.set(SakuraTables.PLAYERS.LAST_ADDRESS, value);
+    public SbPlayersRecord lastAddressHash(final byte @Nullable [] value) {
+        this.set(SakuraTables.PLAYERS.LAST_ADDRESS_HASH, value);
         return this;
     }
 }

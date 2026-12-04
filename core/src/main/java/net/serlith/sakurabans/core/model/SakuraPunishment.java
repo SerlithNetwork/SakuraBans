@@ -26,7 +26,20 @@ public record SakuraPunishment(
         @Nullable TemplateRef templateOrNull,
         @Nullable PunishmentEnd endOrNull,
         @Nullable PunishmentVoid voidingOrNull,
-        List<Evidence> evidence) implements Punishment {
+        List<Evidence> evidence,
+        @Nullable KnownAddress issuedAddressOrNull) implements Punishment {
+
+    public SakuraPunishment(final long id, final String displayId, final PunishmentType type,
+            final boolean shadow, final Victim victim, final Operator operator,
+            final String source, final Scope scope, final String reason, final Instant createdAt,
+            final @Nullable Instant expiresAtOrNull, final @Nullable String originServerOrNull,
+            final Visibility visibility, final @Nullable TemplateRef templateOrNull,
+            final @Nullable PunishmentEnd endOrNull, final @Nullable PunishmentVoid voidingOrNull,
+            final List<Evidence> evidence) {
+        this(id, displayId, type, shadow, victim, operator, source, scope, reason, createdAt,
+                expiresAtOrNull, originServerOrNull, visibility, templateOrNull, endOrNull,
+                voidingOrNull, evidence, null);
+    }
 
     public SakuraPunishment {
         if (id < 1) {
@@ -61,6 +74,11 @@ public record SakuraPunishment(
         if (type.instant() && (expiresAtOrNull != null || endOrNull != null)) {
             throw new IllegalArgumentException(type + " can't expire or end");
         }
+    }
+
+    @Override
+    public Optional<KnownAddress> issuedAddress() {
+        return Optional.ofNullable(this.issuedAddressOrNull);
     }
 
     @Override

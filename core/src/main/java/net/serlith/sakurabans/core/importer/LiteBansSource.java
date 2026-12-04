@@ -170,7 +170,19 @@ public final class LiteBansSource implements ImportSource {
                 flag(columns.get(row, "silent")) ? Visibility.SILENT : Visibility.NORMAL, false,
                 origin == null || origin.isBlank() ? null
                         : reader.fit(origin.strip(), Lengths.MAX_IDENTIFIER),
-                ended, context.externalId(kind.table(), id)));
+                ended, context.externalId(kind.table(), id), issuedAddress(columns, row)));
+    }
+
+    /**
+     * LiteBans writes the player's address on every row: for a player punishment it is the
+     * address the player had when punished (a wildcard ban's pattern is not an address).
+     */
+    private static @Nullable InetAddress issuedAddress(final Columns columns, final Record row) {
+        final String ip = columns.text(row, "ip");
+        if (ip == null || isPlaceholder(ip) || flag(columns.get(row, "ipban_wildcard"))) {
+            return null;
+        }
+        return ImportValues.address(ip).orElse(null);
     }
 
     private static Victim victim(final Columns columns, final Record row) throws Rejected {

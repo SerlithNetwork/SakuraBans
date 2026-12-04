@@ -37,7 +37,7 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
             DSL.name("scope_id"), SQLDataType.INTEGER.nullable(false), this, "");
 
     public final TableField<SbPunishmentsRecord, String> REASON = createField(
-            DSL.name("reason"), SQLDataType.VARCHAR(1024).nullable(false), this, "");
+            DSL.name("reason"), SQLDataType.VARCHAR(2048).nullable(false), this, "");
 
     public final TableField<SbPunishmentsRecord, OperatorKind> OPERATOR_KIND = createField(
             DSL.name("operator_kind"), SbTypes.OPERATOR_KIND.nullable(false), this, "");
@@ -93,7 +93,7 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
             DSL.name("revoker_source"), SQLDataType.VARCHAR(64).nullable(true), this, "");
 
     public final TableField<SbPunishmentsRecord, String> REVOKE_REASON = createField(
-            DSL.name("revoke_reason"), SQLDataType.VARCHAR(1024).nullable(true), this, "");
+            DSL.name("revoke_reason"), SQLDataType.VARCHAR(2048).nullable(true), this, "");
 
     public final TableField<SbPunishmentsRecord, Instant> VOIDED_AT = createField(
             DSL.name("voided_at"), SbTypes.INSTANT.nullable(true), this, "");
@@ -111,13 +111,16 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
             DSL.name("voider_source"), SQLDataType.VARCHAR(64).nullable(true), this, "");
 
     public final TableField<SbPunishmentsRecord, String> VOID_REASON = createField(
-            DSL.name("void_reason"), SQLDataType.VARCHAR(1024).nullable(true), this, "");
+            DSL.name("void_reason"), SQLDataType.VARCHAR(2048).nullable(true), this, "");
 
     public final TableField<SbPunishmentsRecord, String> EXTERNAL_ID = createField(
             DSL.name("external_id"), SQLDataType.VARCHAR(128).nullable(true), this, "");
 
     public final TableField<SbPunishmentsRecord, Boolean> ACKNOWLEDGED = createField(
             DSL.name("acknowledged"), SbTypes.FLAG.nullable(false), this, "");
+
+    public final TableField<SbPunishmentsRecord, byte[]> ISSUED_ADDRESS_HASH = createField(
+            DSL.name("issued_address_hash"), SbTypes.binary(32).nullable(true), this, "");
 
     public SbPunishments(final String prefix) {
         this(prefix, DSL.name(prefix + "punishments"), null);
@@ -158,7 +161,8 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
                 Indexes.PUNISHMENTS_OPERATOR_IX,
                 Indexes.PUNISHMENTS_CREATED_IX,
                 Indexes.PUNISHMENTS_REVOKER_IX,
-                Indexes.PUNISHMENTS_TYPE_IX);
+                Indexes.PUNISHMENTS_TYPE_IX,
+                Indexes.PUNISHMENTS_ISSUED_ADDRESS_IX);
     }
 
     @Override
@@ -177,7 +181,9 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
                                 .or(this.ENDED_AT.isNotNull().and(this.END_KIND.isNotNull()))),
                 this.check("void_ck",
                         this.VOIDED_AT.isNull().and(this.VOIDER_KIND.isNull())
-                                .or(this.VOIDED_AT.isNotNull().and(this.VOIDER_KIND.isNotNull()))));
+                                .or(this.VOIDED_AT.isNotNull().and(this.VOIDER_KIND.isNotNull()))),
+                this.check("issued_address_ck", this.ISSUED_ADDRESS_HASH.isNull()
+                        .or(octets(this.ISSUED_ADDRESS_HASH).eq(32))));
     }
 
     @Override

@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.Optional;
 
 public final class SakuraPunishResult {
@@ -25,8 +26,8 @@ public final class SakuraPunishResult {
         }
     }
 
-    public record Failure(Reason reason, @Nullable Punishment conflictingOrNull)
-            implements PunishResult.Failure {
+    public record Failure(Reason reason, @Nullable Punishment conflictingOrNull,
+            @Nullable Duration retryAfterOrNull) implements PunishResult.Failure {
 
         public Failure {
             Preconditions.checkNotNull(reason, "reason");
@@ -36,12 +37,21 @@ public final class SakuraPunishResult {
         }
 
         public Failure(final Reason reason) {
-            this(reason, null);
+            this(reason, null, null);
+        }
+
+        public Failure(final Reason reason, final @Nullable Punishment conflictingOrNull) {
+            this(reason, conflictingOrNull, null);
         }
 
         @Override
         public Optional<Punishment> conflicting() {
             return Optional.ofNullable(this.conflictingOrNull);
+        }
+
+        @Override
+        public Optional<Duration> retryAfter() {
+            return Optional.ofNullable(this.retryAfterOrNull);
         }
     }
 

@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
+import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
 import net.serlith.sakurabans.core.punish.ActiveRangeCache;
@@ -33,13 +34,15 @@ public final class LocalEnforcer implements Enforcer {
     private final InstantSource clock;
     private final ActiveRangeCache ranges;
     private final PunishmentCounts counts;
+    private final NotificationService notifications;
     private final ComponentLogger logger;
 
     public LocalEnforcer(final Platform platform, final SakuraScopeService scopes,
             final PunishmentRepository punishments, final MuteCache mutes,
             final EnforcementMessages messages, final ConfigService config,
             final InstantSource clock, final ActiveRangeCache ranges,
-            final PunishmentCounts counts, final ComponentLogger logger) {
+            final PunishmentCounts counts, final NotificationService notifications,
+            final ComponentLogger logger) {
         this.platform = platform;
         this.scopes = scopes;
         this.punishments = punishments;
@@ -49,6 +52,7 @@ public final class LocalEnforcer implements Enforcer {
         this.clock = clock;
         this.ranges = ranges;
         this.counts = counts;
+        this.notifications = notifications;
         this.logger = logger;
     }
 
@@ -58,6 +62,11 @@ public final class LocalEnforcer implements Enforcer {
                 .thenCompose(ignored -> this.counted(punishment))
                 .thenCompose(ignored -> this.affected(punishment))
                 .thenCompose(targets -> {
+                    if (punishment.type() == PunishmentType.BAN) {
+                        // Before anyone is disconnected: a proxy's fallback isn't announced.
+                        this.notifications.banEnforced(punishment,
+                                targets.stream().map(OnlinePlayer::uuid).toList());
+                    }
                     final List<CompletableFuture<Void>> steps = new ArrayList<>();
                     for (final OnlinePlayer player : targets) {
                         // On a proxy, a server's punishments reach the players on that server.
@@ -81,6 +90,33 @@ public final class LocalEnforcer implements Enforcer {
         }
         return quiet(Futures.logged(CompletableFuture.allOf(this.rangesChanged(punishment),
                 this.counted(punishment)), this.logger, "reload the range punishments"));
+    }
+
+    @Override
+    public CompletableFuture<Void> revoked(final Punishment punishment,
+            final Visibility visibility) {
+        final CompletableFuture<Void> ended = this.ended(punishment);
+        final boolean revoked = punishment.end().map(PunishmentEnd::kind)
+                .filter(kind -> kind == EndKind.REVOKED).isPresent();
+        // The victim of a lifted mute or warning is told, unless nobody is to be told; a shadow
+        // mute was never noticed, so its end isn't either.
+        if (!revoked || visibility == Visibility.QUIET || punishment.shadow()
+                || punishment.type() != PunishmentType.MUTE
+                && punishment.type() != PunishmentType.WARN) {
+            return ended;
+        }
+        final CompletableFuture<Void> work = ended
+                .thenCompose(ignored -> this.affected(punishment))
+                .thenAccept(targets -> {
+                    for (final OnlinePlayer player : targets) {
+                        if (this.scopes.appliesTo(punishment.scope(), player)) {
+                            player.sendMessage(this.messages.lifted(punishment,
+                                    this.messages.localeOf(player)));
+                        }
+                    }
+                });
+        return quiet(Futures.logged(work, this.logger,
+                "tell the victim of " + punishment.id() + " it was lifted"));
     }
 
     @Override
@@ -161,13 +197,18 @@ public final class LocalEnforcer implements Enforcer {
                         this.messages.localeOf(player)));
                 yield CompletableFuture.completedFuture(null);
             }
+            // A quiet one is enforced but not announced, not even to its victim.
             case MUTE -> this.mutes.load(player.uuid(), player.address()).thenRun(() -> {
-                if (!punishment.shadow()) {
+                if (!punishment.shadow() && punishment.visibility() != Visibility.QUIET) {
                     this.notice(player, punishment, this.messages.muted(punishment,
                             this.messages.localeOf(player)));
                 }
             });
+            // A quiet warning was stored acknowledged, so it is never shown later either.
             case WARN -> {
+                if (punishment.visibility() == Visibility.QUIET) {
+                    yield CompletableFuture.completedFuture(null);
+                }
                 this.notice(player, punishment, this.messages.warned(punishment,
                         this.messages.localeOf(player)));
                 yield this.punishments.acknowledge(punishment.id()).thenRun(() -> { });

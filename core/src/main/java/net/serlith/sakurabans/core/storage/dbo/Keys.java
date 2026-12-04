@@ -15,6 +15,10 @@ public final class Keys {
             Internal.createUniqueKey(SakuraTables.META, name("meta_pk"),
                     new TableField[] {SakuraTables.META.K}, true);
 
+    public static final UniqueKey<SbAddressesRecord> ADDRESSES_PK =
+            Internal.createUniqueKey(SakuraTables.ADDRESSES, name("addresses_pk"),
+                    new TableField[] {SakuraTables.ADDRESSES.HASH}, true);
+
     public static final UniqueKey<SbPlayersRecord> PLAYERS_PK =
             Internal.createUniqueKey(SakuraTables.PLAYERS, name("players_pk"),
                     new TableField[] {SakuraTables.PLAYERS.UUID}, true);
@@ -30,7 +34,7 @@ public final class Keys {
             Internal.createUniqueKey(SakuraTables.PLAYER_ADDRESSES, name("player_addresses_pk"),
                     new TableField[] {
                             SakuraTables.PLAYER_ADDRESSES.UUID,
-                            SakuraTables.PLAYER_ADDRESSES.ADDRESS
+                            SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH
                     }, true);
 
     public static final UniqueKey<SbScopesRecord> SCOPES_PK =
@@ -137,7 +141,8 @@ public final class Keys {
 
     public static final UniqueKey<SbAllowedAddressesRecord> ALLOWED_ADDRESSES_PK =
             Internal.createUniqueKey(SakuraTables.ALLOWED_ADDRESSES, name("allowed_addresses_pk"),
-                    new TableField[] {SakuraTables.ALLOWED_ADDRESSES.ADDRESS}, true);
+                    new TableField[] {SakuraTables.ALLOWED_ADDRESSES.ADDRESS_HASH},
+                    true);
 
     public static final UniqueKey<SbLockdownsRecord> LOCKDOWNS_PK =
             Internal.createUniqueKey(SakuraTables.LOCKDOWNS, name("lockdowns_pk"),

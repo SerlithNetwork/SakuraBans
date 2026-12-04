@@ -31,4 +31,6 @@ It replaces plugins such as LiteBans and LibertyBans, and can import their data.
 | Exemption by permission or LuckPerms weight | [config.yml](/docs/configuration/config#exemption) |
 | Discord webhooks | [webhooks.yml](/docs/configuration/webhooks) |
 | Importers from LiteBans, LibertyBans, AdvancedBan, BanManager and vanilla | [Importing](/docs/guides/importing) |
-| Lockdown, allow list, evidence, data export and erasure | [Administration](/docs/commands/administration) |
+| Lockdown, allow list, evidence | [Administration](/docs/commands/administration) |
+| Player data export and erasure (`/sb privacy`) | [Privacy](/docs/commands/administration#privacy) |
+| Who is told about a punishment | [Who is told what](/docs/commands/punishing#who-is-told-what) |

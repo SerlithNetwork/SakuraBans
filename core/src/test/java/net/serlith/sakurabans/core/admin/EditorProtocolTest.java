@@ -216,7 +216,8 @@ class EditorProtocolTest {
                         "address-shared", true, "groups", Map.of("cheating", 2L))),
                 new EditorChanges.TemplateChange.Update("server:skywars", "spam", 1, map(
                         "type", "mute", "reason", "Spamming in Skywars", "duration", "2d",
-                        "message", "<red>Muted in Skywars for spamming.</red>")),
+                        "message", "<red>Muted in Skywars for spamming.</red>",
+                        "silent", false)),
                 new EditorChanges.TemplateChange.Delete("global", "lifesteal", 1));
     }
 

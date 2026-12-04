@@ -29,6 +29,7 @@ public final class SakuraBansPaperBootstrap implements PluginBootstrap {
                 PaperCommandManager.builder(new PaperSenderMapper())
                         .executionCoordinator(ExecutionCoordinator.simpleCoordinator())
                         .buildBootstrapped(context);
+        PaperTokenArgument.register(manager.brigadierManager());
         created.commands().install(manager);
         this.core = created;
         this.commands = manager;

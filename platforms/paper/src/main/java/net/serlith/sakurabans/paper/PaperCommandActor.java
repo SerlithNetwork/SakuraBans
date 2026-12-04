@@ -5,6 +5,7 @@ import net.kyori.adventure.audience.Audience;
 import net.serlith.sakurabans.core.command.CommandActor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Locale;
@@ -46,7 +47,15 @@ final class PaperCommandActor implements CommandActor {
 
     @Override
     public boolean console() {
-        return this.sender() instanceof ConsoleCommandSender;
+        return this.sender() instanceof ConsoleCommandSender
+                || this.sender() instanceof RemoteConsoleCommandSender;
+    }
+
+    @Override
+    public String actorSource() {
+        return this.sender() instanceof RemoteConsoleCommandSender
+                ? SOURCE_RCON
+                : CommandActor.super.actorSource();
     }
 
     @Override

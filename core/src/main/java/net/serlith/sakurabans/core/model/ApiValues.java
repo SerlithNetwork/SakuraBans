@@ -67,7 +67,7 @@ public final class ApiValues {
 
     public static PunishOptions options(final PunishOptions options) {
         return PunishOptions.builder()
-                .visibility(options.visibility())
+                .visibility(options.visibility().orElse(null))
                 .override(options.override())
                 .enforce(options.enforce())
                 .bypassLimits(options.bypassLimits())
@@ -87,7 +87,7 @@ public final class ApiValues {
     public static RevocationRequest revocation(final RevocationRequest request) {
         return RevocationRequest.builder(target(request.target()), actor(request.actor()))
                 .reason(request.reason().orElse(null))
-                .visibility(request.visibility())
+                .visibility(request.visibility().orElse(null))
                 .ownOnly(request.ownOnly())
                 .build();
     }

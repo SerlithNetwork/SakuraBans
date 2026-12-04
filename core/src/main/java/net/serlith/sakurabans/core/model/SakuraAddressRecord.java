@@ -9,13 +9,21 @@ import java.time.Instant;
 import java.util.Optional;
 
 public record SakuraAddressRecord(
-        InetAddress address, Instant firstSeen, Instant lastSeen,
+        String hash, @Nullable InetAddress addressOrNull, Instant firstSeen, Instant lastSeen,
         @Nullable String lastServerOrNull) implements AddressRecord {
 
     public SakuraAddressRecord {
-        address = ModelChecks.address(address, "address");
+        hash = ModelChecks.hash(hash, "hash");
+        if (addressOrNull != null) {
+            addressOrNull = ModelChecks.address(addressOrNull, "address");
+        }
         ModelChecks.seen(firstSeen, lastSeen);
         ModelChecks.optionalText(lastServerOrNull, Lengths.MAX_IDENTIFIER, "lastServer");
+    }
+
+    @Override
+    public Optional<InetAddress> address() {
+        return Optional.ofNullable(this.addressOrNull);
     }
 
     @Override

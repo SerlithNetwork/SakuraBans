@@ -124,6 +124,7 @@ public final class PunishCommands implements CommandModule {
         final PunishmentType type = spec.type();
         final List<CommandFlag<?>> flagList = new ArrayList<>(List.of(
                 this.flags.silent(type),
+                this.flags.publicFlag(type),
                 this.flags.hide(type),
                 this.flags.quiet(type),
                 this.flags.serverOrigin(),
@@ -175,7 +176,11 @@ public final class PunishCommands implements CommandModule {
             this.runner.send(actor, MessageKey.COMMAND_SENDER_NEEDS_NAME);
             return CompletableFuture.completedFuture(null);
         }
-        final Visibility visibility = PunishSupport.visibility(flags);
+        if (PunishSupport.visibilityConflict(flags)) {
+            this.runner.send(actor, MessageKey.COMMAND_VISIBILITY_CONFLICT);
+            return CompletableFuture.completedFuture(null);
+        }
+        final Visibility visibility = PunishSupport.visibility(flags).orElse(null);
         final Shortcut shortcut = this.shortcut(actor, spec, reason,
                 flags.<String>getValue(PunishFlags.TEMPLATE).orElse(null), duration != null,
                 input, scope.orElse(null), issuer);
@@ -227,7 +232,8 @@ public final class PunishCommands implements CommandModule {
             return this.confirmed(actor, flags, type, victim).thenCompose(confirmed -> !confirmed
                     ? CompletableFuture.completedFuture(null)
                     : this.punishments.punish(draft, PunishSupport.options(flags, visibility))
-                            .thenAccept(result -> this.support.reply(actor, result))
+                            .thenAccept(result -> this.support.reply(actor, result,
+                                    PunishSupport.options(flags, visibility).override()))
                             .exceptionally(failure -> this.support.invalidOrRethrow(actor,
                                     failure)));
         });

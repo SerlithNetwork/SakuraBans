@@ -7,6 +7,7 @@ import net.serlith.sakurabans.core.model.*;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentEvidenceRecord;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
+import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import org.jooq.*;
 import org.jooq.Record;
 
@@ -22,20 +23,39 @@ public final class PunishmentMapper {
         this.displayIds = displayIds;
     }
 
+    /**
+     * Punishments with their victim and scope, and the addresses to show: the victim's and the
+     * punishment-time address, each a primary key lookup in {@code sb_addresses} (left joins:
+     * a redacted or absent address reads as null). Matching never needs these joins; it is
+     * done on the hashes.
+     */
     static SelectJoinStep<Record> select(final DSLContext dsl) {
-        final SelectSelectStep<Record> columns = dsl.select(fields());
+        final SbAddresses victimAddress = VictimRepository.addressOf();
+        final SbAddresses issuedAddress = issuedAddress();
+        final SelectSelectStep<Record> columns = dsl.select(fields(victimAddress, issuedAddress));
         return columns.from(SakuraTables.PUNISHMENTS
                 .join(SakuraTables.VICTIMS)
                 .on(SakuraTables.VICTIMS.ID.eq(SakuraTables.PUNISHMENTS.VICTIM_ID))
                 .join(SakuraTables.SCOPES)
-                .on(SakuraTables.SCOPES.ID.eq(SakuraTables.PUNISHMENTS.SCOPE_ID)));
+                .on(SakuraTables.SCOPES.ID.eq(SakuraTables.PUNISHMENTS.SCOPE_ID))
+                .leftJoin(victimAddress)
+                .on(victimAddress.HASH.eq(SakuraTables.VICTIMS.ADDRESS_HASH))
+                .leftJoin(issuedAddress)
+                .on(issuedAddress.HASH.eq(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH)));
     }
 
-    private static List<Field<?>> fields() {
+    private static SbAddresses issuedAddress() {
+        return SakuraTables.ADDRESSES.as("sb_issued_address");
+    }
+
+    private static List<Field<?>> fields(final SbAddresses victimAddress,
+            final SbAddresses issuedAddress) {
         final List<Field<?>> fields = new ArrayList<>();
         fields.addAll(List.of(SakuraTables.PUNISHMENTS.fields()));
         fields.addAll(List.of(SakuraTables.VICTIMS.fields()));
         fields.addAll(List.of(SakuraTables.SCOPES.fields()));
+        fields.add(victimAddress.ADDRESS);
+        fields.add(issuedAddress.ADDRESS);
         return fields;
     }
 
@@ -81,7 +101,7 @@ public final class PunishmentMapper {
                 this.displayIds.apply(p.id()),
                 p.type(),
                 p.shadow(),
-                VictimRepository.victim(row.into(SakuraTables.VICTIMS)),
+                VictimRepository.victim(row),
                 StoredOperator.operator(p.operatorKind(), p.operatorUuid(), p.operatorName()),
                 p.source(),
                 ScopeRepository.scope(row.into(SakuraTables.SCOPES)),
@@ -100,7 +120,9 @@ public final class PunishmentMapper {
                                 revoker(p).orElse(null), p.revokeReason()),
                 p.voidedAt() == null ? null
                         : new SakuraPunishmentVoid(p.voidedAt(), voider(p), p.voidReason()),
-                evidence);
+                evidence,
+                p.issuedAddressHash() == null ? null : AddressRepository.known(
+                        p.issuedAddressHash(), row.get(issuedAddress().ADDRESS)));
     }
 
     private static Optional<Actor> revoker(final SbPunishmentsRecord p) {

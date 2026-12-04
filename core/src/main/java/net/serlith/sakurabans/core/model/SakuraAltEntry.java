@@ -1,15 +1,15 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.api.model.KnownAddress;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.player.AltEntry;
 
-import java.net.InetAddress;
 import java.util.List;
 import java.util.Set;
 
-public record SakuraAltEntry(PlayerProfileView account, List<InetAddress> sharedAddresses,
+public record SakuraAltEntry(PlayerProfileView account, List<KnownAddress> sharedAddresses,
         Set<PunishmentType> activePunishments) implements AltEntry {
 
     public SakuraAltEntry {

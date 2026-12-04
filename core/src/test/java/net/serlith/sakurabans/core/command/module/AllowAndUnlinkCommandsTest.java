@@ -40,6 +40,28 @@ class AllowAndUnlinkCommandsTest extends CommandTest {
     }
 
     @Test
+    void checkSaysWhetherPlayerOrAddressIsListedAndWhoAddedIt() {
+        this.run(this.console, "sakurabans allow check Steve");
+        Assertions.assertThat(this.console.last()).contains("Steve isn't allow-listed");
+
+        this.run(this.console, "sakurabans allow add Steve shares the school network");
+        this.run(this.console, "sakurabans allow check Steve");
+        Assertions.assertThat(this.console.last()).contains("Steve is allow-listed",
+                "added by Console", "shares the school network");
+
+        this.run(this.console, "sakurabans allow check 198.51.100.4");
+        Assertions.assertThat(this.console.last()).contains("isn't allow-listed");
+        this.run(this.console, "sakurabans allow add 198.51.100.4");
+        this.run(this.console, "sakurabans allow check 198.51.100.4");
+        Assertions.assertThat(this.console.last()).contains("198.51.100.4 is allow-listed",
+                "added by Console", ": -)");
+
+        this.run(this.console, "sakurabans allow remove Steve");
+        this.run(this.console, "sakurabans allow check Steve");
+        Assertions.assertThat(this.console.last()).contains("isn't allow-listed");
+    }
+
+    @Test
     void unlinkForgetsOneOrEveryAddress() {
         this.players.recordConnection(STEVE, "Steve", this.now.get(), this.alsoHome(), null)
                 .join();

@@ -19,7 +19,6 @@ import net.serlith.sakurabans.core.storage.dbo.tables.SbActivePunishments;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPunishments;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
 import net.serlith.sakurabans.core.util.Scopes;
-import net.serlith.sakurabans.core.util.Uuids;
 import org.jooq.*;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
@@ -100,7 +99,8 @@ public final class PunishmentRepository {
     private InsertOutcome insert(final DSLContext dsl, final NewPunishment punishment,
             final OverridePolicy policy, final Predicate<Punishment> replaceable) {
         final SbActivePunishments active = SakuraTables.ACTIVE_PUNISHMENTS;
-        final long victimId = VictimRepository.resolve(dsl, this.hasher, punishment.victim());
+        final long victimId = VictimRepository.resolve(dsl, this.hasher, punishment.victim(),
+                punishment.createdAt());
         final int scopeId = ScopeRepository.resolve(dsl, punishment.scope());
         final PunishmentType type = punishment.type();
         Punishment superseded = null;
@@ -132,7 +132,8 @@ public final class PunishmentRepository {
                 }
             }
         }
-        final long id = insertRow(dsl, punishment, victimId, scopeId);
+        final long id = insertRow(dsl, punishment, victimId, scopeId,
+                this.issuedAddress(dsl, punishment));
         if (!type.instant()) {
             dsl.insertInto(active)
                     .set(active.PUNISHMENT_ID, id)
@@ -159,12 +160,37 @@ public final class PunishmentRepository {
         }
         final Punishment inserted = this.fetch(dsl, id).orElseThrow();
         AuditRepository.append(dsl, punishment.createdAt(), punishment.actor(), AuditAction.CREATE,
-                SubjectType.PUNISHMENT, Long.toString(id), null, AuditValues.summary(inserted));
+                SubjectType.PUNISHMENT, Long.toString(id), null,
+                AuditValues.summary(this.hasher, inserted));
         return new InsertOutcome.Inserted(inserted, superseded);
     }
 
+    /**
+     * The punishment-time address of a player or composite victim: the address the factory
+     * found online (stored in {@code sb_addresses} here), else the player's last recorded
+     * address, read by the insert itself. Nothing for other victims.
+     */
+    private Field<byte[]> issuedAddress(final DSLContext dsl, final NewPunishment punishment) {
+        final InetAddress online = punishment.issuedAddress();
+        if (online != null) {
+            return DSL.val(AddressRepository.upsert(dsl, this.hasher, online,
+                    punishment.createdAt()), SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
+        }
+        final UUID uuid = switch (punishment.victim()) {
+            case PlayerVictim player -> player.uuid();
+            case CompositeVictim composite -> composite.uuid();
+            default -> null;
+        };
+        if (uuid == null) {
+            return DSL.val((byte[]) null, SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
+        }
+        return DSL.field(DSL.select(SakuraTables.PLAYERS.LAST_ADDRESS_HASH)
+                .from(SakuraTables.PLAYERS)
+                .where(SakuraTables.PLAYERS.UUID.eq(uuid)));
+    }
+
     private static long insertRow(final DSLContext dsl, final NewPunishment punishment,
-            final long victimId, final int scopeId) {
+            final long victimId, final int scopeId, final Field<byte[]> issuedAddress) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final StoredOperator operator = StoredOperator.of(punishment.actor().operator());
         return dsl.insertInto(p)
@@ -187,7 +213,9 @@ public final class PunishmentRepository {
                 .set(p.TEMPLATE_STEP, punishment.templateStep() == null ? null
                         : punishment.templateStep().shortValue())
                 .set(p.EXTERNAL_ID, punishment.externalId())
-                .set(p.ACKNOWLEDGED, false)
+                // A quiet warning is never shown to its victim, not even on their next join.
+                .set(p.ACKNOWLEDGED, punishment.visibility() == Visibility.QUIET)
+                .set(p.ISSUED_ADDRESS_HASH, issuedAddress)
                 .returningResult(p.ID)
                 .fetchSingle()
                 .value1();
@@ -363,7 +391,7 @@ public final class PunishmentRepository {
             dsl.deleteFrom(SakuraTables.PUNISHMENTS)
                     .where(SakuraTables.PUNISHMENTS.ID.eq(id)).execute();
             AuditRepository.append(dsl, now, actor, AuditAction.EXPUNGE, SubjectType.PUNISHMENT,
-                    Long.toString(id), AuditValues.summary(previous), null);
+                    Long.toString(id), AuditValues.summary(this.hasher, previous), null);
             return new ChangeOutcome.Changed(previous, previous);
         });
     }
@@ -596,8 +624,15 @@ public final class PunishmentRepository {
                 applicability, DSL.noCondition(), now, this.policy, this.hasher).fetch()));
     }
 
+    /**
+     * When a login or mute load matched punishments of an erased victim on the connection's
+     * address, that address is known again: it goes back into {@code sb_addresses}
+     * ({@link AddressRepository#upsert}) and the punishments are read again. Empty when none
+     * matched (no statement then).
+     */
     public CompletableFuture<Optional<List<Punishment>>> restoreErased(
-            final List<Punishment> matched, final UUID uuid, final InetAddress address) {
+            final List<Punishment> matched, final UUID uuid, final InetAddress address,
+            final Instant at) {
         final String hash = this.hasher.hex(address);
         final List<ErasedAddressVictim> erased = matched.stream()
                 .map(Punishment::victim)
@@ -610,13 +645,9 @@ public final class PunishmentRepository {
         if (erased.isEmpty()) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
-        return this.storage.write(configuration -> {
+        return this.storage.writeRetryingConflicts(configuration -> {
             final DSLContext dsl = configuration.dsl();
-            for (final ErasedAddressVictim victim : erased) {
-                VictimRepository.restore(dsl, this.hasher, victim.uuid().isPresent()
-                                ? VictimKind.COMPOSITE : VictimKind.ADDRESS,
-                        victim.uuid().orElse(Uuids.ZERO), address);
-            }
+            AddressRepository.upsert(dsl, this.hasher, address, at);
             final List<Punishment> reloaded = new ArrayList<>(matched.size());
             for (final Punishment punishment : matched) {
                 reloaded.add(erased.contains(punishment.victim())

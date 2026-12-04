@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.command.module;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
@@ -8,6 +9,7 @@ import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.ScopeFilter;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.message.Placeholders;
 import net.serlith.sakurabans.core.model.ApiValues;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.permission.Permissions;
@@ -84,6 +86,7 @@ public final class RevokeCommands implements CommandModule {
                         Permission.of(Permissions.revokeOwn(type))))
                 .required("target", this.targetParser.descriptor())
                 .flag(this.flags.silent(type))
+                .flag(this.flags.publicFlag(type))
                 .flag(this.flags.hide(type))
                 .flag(this.flags.quiet(type))
                 .flag(this.flags.scopeFilter())
@@ -101,7 +104,11 @@ public final class RevokeCommands implements CommandModule {
         // No --scope and --scope all both mean every scope.
         final Scope scope = flags.<ScopeFilter>getValue(PunishFlags.SCOPE)
                 .flatMap(ScopeFilter::scope).orElse(null);
-        final Visibility visibility = PunishSupport.visibility(flags);
+        if (PunishSupport.visibilityConflict(flags)) {
+            this.runner.send(actor, MessageKey.COMMAND_VISIBILITY_CONFLICT);
+            return CompletableFuture.completedFuture(null);
+        }
+        final Visibility visibility = PunishSupport.visibility(flags).orElse(null);
         final String reason = flags.<String>getValue(PunishFlags.REASON).map(String::strip)
                 .filter(text -> !text.isEmpty()).orElse(null);
         final boolean ownOnly = !actor.hasPermission(Permissions.revoke(spec.type()));
@@ -221,7 +228,7 @@ public final class RevokeCommands implements CommandModule {
 
     private CompletableFuture<Void> revokeAll(final CommandActor actor, final Spec spec,
             final Found found, final @Nullable String reason,
-            final Visibility visibility, final boolean ownOnly) {
+            final @Nullable Visibility visibility, final boolean ownOnly) {
         final List<CompletableFuture<RevokeResult>> results = found.punishments().stream()
                 .map(punishment -> this.punishments.revoke(RevocationRequest.builder(
                                 RevocationTarget.ById.of(punishment.id()), actor.asActor())
@@ -246,9 +253,14 @@ public final class RevokeCommands implements CommandModule {
                         : firstFailure.reason()));
                 return;
             }
+            // One reason for all of them: the command's.
             this.runner.send(actor, spec.success(),
                     Placeholder.unparsed("target", found.name()),
-                    Placeholder.unparsed("count", Integer.toString(revoked.size())));
+                    Placeholder.unparsed("count", Integer.toString(revoked.size())),
+                    Placeholder.component(Placeholders.REVOKE_REASON_SUFFIX_TAG, reason == null
+                            ? Component.empty()
+                            : this.runner.render(actor, MessageKey.REVOKE_REASON_SUFFIX,
+                                    Placeholder.unparsed("revoke_reason", reason))));
             if (!found.skipped().isEmpty()) {
                 this.runner.send(actor, MessageKey.REVOKE_SKIPPED_SCOPES,
                         Placeholder.unparsed("scopes", this.formatAll(found.skipped())));

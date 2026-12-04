@@ -4,7 +4,6 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.storage.repository.AltPolicy;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
-import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
@@ -84,9 +83,9 @@ public final class ActiveRangeCache {
     private CompletableFuture<List<InetAddress>> addresses(final UUID uuid,
             final @Nullable InetAddress address, final AddressStrictness strictness,
             final Instant now) {
-        final Set<InetAddress> allowed = this.policy.allowedAddresses();
+        final Set<String> allowed = this.policy.allowedAddressHashes();
         final List<InetAddress> found = new ArrayList<>();
-        if (address != null && !allowed.contains(InetAddresses.normalize(address))) {
+        if (address != null && !this.policy.addressAllowed(address)) {
             found.add(address);
         }
         if (strictness == AddressStrictness.LENIENT) {
@@ -98,8 +97,9 @@ public final class ActiveRangeCache {
                 final boolean recent = expiration
                         .map(limit -> !record.lastSeen().isBefore(now.minus(limit)))
                         .orElse(true);
-                if (recent && !allowed.contains(record.address())) {
-                    found.add(record.address());
+                // A redacted address has no plaintext to test a range against: skipped.
+                if (recent && !allowed.contains(record.hash())) {
+                    record.address().ifPresent(found::add);
                 }
             }
             return found;

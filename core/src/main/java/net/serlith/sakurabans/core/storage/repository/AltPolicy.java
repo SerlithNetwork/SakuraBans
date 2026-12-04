@@ -15,8 +15,13 @@ public interface AltPolicy {
         }
 
         @Override
-        public Set<InetAddress> allowedAddresses() {
+        public Set<String> allowedAddressHashes() {
             return Set.of();
+        }
+
+        @Override
+        public boolean addressAllowed(final InetAddress address) {
+            return false;
         }
 
         @Override
@@ -27,7 +32,10 @@ public interface AltPolicy {
 
     Set<UUID> allowedAccounts();
 
-    Set<InetAddress> allowedAddresses();
+    /** The keyed hashes (lower-case hex) of the allow-listed addresses, redacted ones too. */
+    Set<String> allowedAddressHashes();
+
+    boolean addressAllowed(InetAddress address);
 
     Optional<Duration> recordExpiration();
 

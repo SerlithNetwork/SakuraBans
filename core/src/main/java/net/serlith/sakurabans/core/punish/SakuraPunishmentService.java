@@ -260,10 +260,10 @@ public final class SakuraPunishmentService implements PunishmentService {
                         : prepared)
                 .thenCompose(this::unlessExempt)
                 .thenComposeAsync(prepared -> {
-                    if (prepared instanceof PunishmentFactory.Prepared.Refused(
-                            PunishResult.Failure.Reason reason)) {
-                        return CompletableFuture.completedFuture(
-                                new Applied.Done(new SakuraLadderResult.Failure(reason, null)));
+                    if (prepared instanceof PunishmentFactory.Prepared.Refused refused) {
+                        return CompletableFuture.completedFuture(new Applied.Done(
+                                new SakuraLadderResult.Failure(refused.reason(), null,
+                                        refused.retryAfterOrNull())));
                     }
                     final PunishmentFactory.Prepared.Ready ready =
                             (PunishmentFactory.Prepared.Ready) prepared;
@@ -330,9 +330,9 @@ public final class SakuraPunishmentService implements PunishmentService {
 
     private CompletableFuture<PunishResult> createAndStore(
             final PunishmentFactory.Prepared prepared, final PunishOptions options) {
-        if (prepared instanceof PunishmentFactory.Prepared.Refused(
-                PunishResult.Failure.Reason reason)) {
-            return CompletableFuture.completedFuture(new SakuraPunishResult.Failure(reason));
+        if (prepared instanceof PunishmentFactory.Prepared.Refused refused) {
+            return CompletableFuture.completedFuture(new SakuraPunishResult.Failure(
+                    refused.reason(), null, refused.retryAfterOrNull()));
         }
         final PunishmentFactory.Prepared.Ready ready = (PunishmentFactory.Prepared.Ready) prepared;
         if (this.cancelled(ready, options)) {
@@ -527,18 +527,21 @@ public final class SakuraPunishmentService implements PunishmentService {
             if (revoked.isEmpty()) {
                 return failure(RevokeResult.Failure.Reason.NOT_FOUND);
             }
+            final Visibility visibility = PunishmentFactory.visibility(null,
+                    request.visibility().orElse(null),
+                    this.config.settings().notifications().silentByDefault());
             final List<CompletableFuture<Void>> local = new ArrayList<>();
             for (final Punishment punishment : revoked) {
                 this.limits.revoked(punishment, request.actor());
-                local.add(this.enforcer.ended(punishment));
+                local.add(this.enforcer.revoked(punishment, visibility));
                 this.sync.publish(new SyncPacket.PunishmentRevokePacket(punishment.id(),
-                        request.visibility()));
+                        visibility));
             }
             return CompletableFuture.allOf(local.toArray(CompletableFuture[]::new))
                     .thenApplyAsync(ignored -> {
                         for (final Punishment punishment : revoked) {
                             this.events.post(new SakuraPunishmentRevokedEvent(punishment,
-                                    request.visibility()));
+                                    visibility));
                         }
                         return new SakuraRevokeResult.Success(revoked);
                     }, this.worker);
@@ -823,7 +826,7 @@ public final class SakuraPunishmentService implements PunishmentService {
                             request.since(), ApiValues.actor(request.actor()))
                     .reason(request.reason().map(String::strip).filter(text -> !text.isEmpty())
                             .orElse(null))
-                    .visibility(request.visibility())
+                    .visibility(request.visibility().orElse(null))
                     .build();
         } catch (final RuntimeException e) {
             return CompletableFuture.failedFuture(e);

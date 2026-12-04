@@ -1,12 +1,14 @@
 package net.serlith.sakurabans.core.model;
 
 import com.google.common.base.Preconditions;
+import net.serlith.sakurabans.api.model.ErasedAddressVictim;
 import net.serlith.sakurabans.api.model.Lengths;
 import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -69,6 +71,15 @@ final class ModelChecks {
         } catch (final UnknownHostException e) {
             throw new IllegalArgumentException(what + " is not an IPv4 or IPv6 address", e);
         }
+    }
+
+    static String hash(final String hash, final String what) {
+        Preconditions.checkNotNull(hash, what);
+        final String lower = hash.toLowerCase(Locale.ROOT);
+        Preconditions.checkArgument(lower.length() == ErasedAddressVictim.HASH_LENGTH
+                        && lower.chars().allMatch(HexFormat::isHexDigit),
+                "%s must be %s hexadecimal digits", what, ErasedAddressVictim.HASH_LENGTH);
+        return lower;
     }
 
     static void seen(final Instant firstSeen, final Instant lastSeen) {

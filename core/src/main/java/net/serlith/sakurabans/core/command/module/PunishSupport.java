@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.command.module;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.*;
@@ -170,14 +171,23 @@ final class PunishSupport {
         return Actor.of(operator, CommandActor.SOURCE_CONSOLE);
     }
 
-    static Visibility visibility(final FlagContext flags) {
-        return flags.isPresent(PunishFlags.QUIET) ? Visibility.QUIET
+    /** The asked visibility; empty when no flag asks for one (the default decides then). */
+    static Optional<Visibility> visibility(final FlagContext flags) {
+        return Optional.ofNullable(flags.isPresent(PunishFlags.QUIET) ? Visibility.QUIET
                 : flags.isPresent(PunishFlags.HIDE) ? Visibility.HIDDEN
                 : flags.isPresent(PunishFlags.SILENT) ? Visibility.SILENT
-                : Visibility.NORMAL;
+                : flags.isPresent(PunishFlags.PUBLIC) ? Visibility.NORMAL
+                : null);
     }
 
-    static PunishOptions options(final FlagContext flags, final Visibility visibility) {
+    /** Whether {@code --public} comes with another visibility flag. */
+    static boolean visibilityConflict(final FlagContext flags) {
+        return flags.isPresent(PunishFlags.PUBLIC) && (flags.isPresent(PunishFlags.SILENT)
+                || flags.isPresent(PunishFlags.HIDE) || flags.isPresent(PunishFlags.QUIET));
+    }
+
+    static PunishOptions options(final FlagContext flags,
+            final @Nullable Visibility visibility) {
         return PunishOptions.builder()
                 .visibility(visibility)
                 .originServer(flags.<String>getValue(PunishFlags.SERVER_ORIGIN).orElse(null))
@@ -189,7 +199,8 @@ final class PunishSupport {
                 .build();
     }
 
-    void reply(final CommandActor actor, final PunishResult result) {
+    void reply(final CommandActor actor, final PunishResult result,
+            final OverridePolicy policy) {
         switch (result) {
             // The punishment's own type: a template's step may make a /ban a kick.
             case PunishResult.Success success -> this.runner.send(actor, switch (
@@ -198,16 +209,26 @@ final class PunishSupport {
                 case MUTE -> MessageKey.PUNISH_MUTE;
                 case WARN -> MessageKey.PUNISH_WARN;
                 case KICK -> MessageKey.PUNISH_KICK;
-            }, this.replies.punishment(actor, success.punishment()));
+            }, this.replies.punishment(actor, success.punishment()),
+                    this.replaced(actor, success.superseded().orElse(null)));
             case PunishResult.Failure failure -> {
                 if (failure.conflicting().isPresent()) {
-                    this.runner.send(actor, MessageKey.PUNISH_FAILURE_ALREADY_PUNISHED,
+                    this.runner.send(actor, policy == OverridePolicy.REPLACE_IF_LONGER
+                                    ? MessageKey.PUNISH_FAILURE_NOT_LONGER
+                                    : MessageKey.PUNISH_FAILURE_ALREADY_PUNISHED,
                             this.replies.punishment(actor, failure.conflicting().get()));
                 } else {
-                    this.runner.send(actor, failureKey(failure.reason()));
+                    this.runner.send(actor, failureKey(failure.reason()),
+                            this.replies.remaining(actor, failure.retryAfter().orElse(null)));
                 }
             }
         }
+    }
+
+    private TagResolver replaced(final CommandActor actor, final @Nullable Punishment replaced) {
+        return Placeholder.component("replaced", replaced == null ? Component.empty()
+                : this.runner.render(actor, MessageKey.PUNISH_REPLACED,
+                        this.replies.punishment(actor, replaced)));
     }
 
     /** Replies to a validation failure of the service; any other failure goes on. */
@@ -226,7 +247,7 @@ final class PunishSupport {
     }
 
     void replyFailure(final CommandActor actor, final PunishResult.Failure.Reason reason) {
-        this.runner.send(actor, failureKey(reason));
+        this.runner.send(actor, failureKey(reason), this.replies.remaining(actor, null));
     }
 
     private static MessageKey failureKey(final PunishResult.Failure.Reason reason) {

@@ -6,10 +6,12 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.AddressVictim;
+import net.serlith.sakurabans.api.model.KnownAddress;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.alts.AltService;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
+import net.serlith.sakurabans.core.command.parser.TokenParser;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
 import net.serlith.sakurabans.core.geoip.CountryLookup;
@@ -88,7 +90,7 @@ public final class AltCommands implements CommandModule {
                         .permission(Permissions.ALTS_IPHISTORY)
                         .required("target", this.targetParser.descriptor())
                         .futureHandler(context -> this.runner.run(context.sender(),
-                                () -> this.player(context, this::ipHistory)))));
+                                () -> this.ipHistory(context)))));
         this.registrar.builder(manager, "namehistory",
                         MessageKey.COMMAND_DESCRIPTION_NAMEHISTORY)
                 .ifPresent(builder -> manager.command(builder
@@ -101,7 +103,7 @@ public final class AltCommands implements CommandModule {
                 .ifPresent(builder -> manager.command(builder.literal("unlink")
                         .permission(Permissions.ALTS_UNLINK)
                         .required("target", this.targetParser.descriptor())
-                        .optional("address", StringParser.stringParser())
+                        .optional("address", TokenParser.descriptor())
                         .futureHandler(context -> this.runner.run(context.sender(),
                                 () -> this.player(context, (actor, player) ->
                                         this.unlink(context, actor, player))))));
@@ -153,10 +155,11 @@ public final class AltCommands implements CommandModule {
                         Placeholder.unparsed("last_seen",
                                 this.formats.instant(alt.account().lastSeen(), locale)),
                         Placeholder.unparsed("addresses", alt.sharedAddresses().stream()
-                                .map(address -> this.replies.victim(actor,
-                                        AddressVictim.of(address)))
+                                .map(address -> this.replies.address(actor, address))
                                 .collect(Collectors.joining(", "))),
                         Placeholders.country(alt.sharedAddresses().stream()
+                                .map(KnownAddress::address)
+                                .flatMap(Optional::stream)
                                 .map(this.countries::countryName)
                                 .flatMap(Optional::stream)
                                 .distinct()
@@ -220,6 +223,14 @@ public final class AltCommands implements CommandModule {
                         Placeholder.unparsed("count", Integer.toString(removed))));
     }
 
+    private CompletableFuture<?> ipHistory(final CommandContext<CommandActor> context) {
+        if (this.config.settings().alts().iphistoryConsoleOnly() && !context.sender().console()) {
+            this.runner.send(context.sender(), MessageKey.RESET_CONSOLE_ONLY);
+            return CompletableFuture.completedFuture(null);
+        }
+        return this.player(context, this::ipHistory);
+    }
+
     private CompletableFuture<?> ipHistory(final CommandActor actor,
             final ResolvedTarget.Player player) {
         final String name = PunishCommands.displayName(player);
@@ -233,13 +244,15 @@ public final class AltCommands implements CommandModule {
                         Placeholder.unparsed("name", name));
             for (final AddressRecord record : addresses) {
                 this.runner.send(actor, MessageKey.IPHISTORY_ENTRY,
-                        Placeholder.unparsed("address", this.address(actor, record.address())),
+                        Placeholder.unparsed("address", record.address()
+                                .map(address -> this.address(actor, address))
+                                .orElseGet(() -> this.replies.address(actor, record))),
                         Placeholder.unparsed("first_seen", this.formats.instant(
                                 record.firstSeen(), this.runner.locale(actor))),
                         Placeholder.unparsed("last_seen", this.formats.instant(
                                 record.lastSeen(), this.runner.locale(actor))),
                         Placeholder.unparsed("server", record.lastServer().orElse("")),
-                        this.replies.country(record.address()));
+                        this.replies.country(record));
             }
         });
     }

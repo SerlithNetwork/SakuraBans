@@ -26,7 +26,7 @@ class HiddenAltsTest extends CommandTest {
 
     @Override
     protected String configYaml() {
-        return "alts:\n  hidden-players: [bob, 198.51.100.0/24]\n"
+        return "notifications:\n  public: []\nalts:\n  hidden-players: [bob, 198.51.100.0/24]\n"
                 + "  join-notification:\n    threshold: 1\n    only-if-punished: false\n";
     }
 

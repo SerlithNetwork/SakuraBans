@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.command.module;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.allow.AllowEntry;
 import net.serlith.sakurabans.api.allow.AllowedAddress;
 import net.serlith.sakurabans.api.allow.AllowedPlayer;
@@ -15,11 +16,14 @@ import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.NameCache;
 import net.serlith.sakurabans.core.player.TargetResolver;
+import net.serlith.sakurabans.core.util.InetAddresses;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.parser.standard.StringParser;
 
+import java.net.InetAddress;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 public final class AllowCommands implements CommandModule {
@@ -63,6 +67,10 @@ public final class AllowCommands implements CommandModule {
                             .required("target", this.targetParser.descriptor())
                             .futureHandler(context -> this.runner.run(context.sender(),
                                     () -> this.change(context, false))));
+                    manager.command(allow.literal("check")
+                            .required("target", this.targetParser.descriptor())
+                            .futureHandler(context -> this.runner.run(context.sender(),
+                                    () -> this.check(context))));
                     manager.command(allow.literal("list")
                             .handler(context -> this.list(context.sender())));
                 });
@@ -100,6 +108,53 @@ public final class AllowCommands implements CommandModule {
         });
     }
 
+    private CompletableFuture<?> check(final CommandContext<CommandActor> context) {
+        final CommandActor actor = context.sender();
+        return this.targets.resolve(context.get("target")).thenAccept(target -> {
+            final String shown;
+            final Optional<AllowEntry> found;
+            switch (target) {
+                case ResolvedTarget.Player player -> {
+                    shown = PunishCommands.displayName(player);
+                    found = this.allowList.entries().stream()
+                            .filter(entry -> entry instanceof AllowedPlayer allowed
+                                    && allowed.uuid().equals(player.uuid()))
+                            .findFirst();
+                }
+                case ResolvedTarget.Address address -> {
+                    shown = this.replies.victim(actor, AddressVictim.of(address.address()));
+                    final InetAddress normalized = InetAddresses.normalize(address.address());
+                    found = this.allowList.entries().stream()
+                            .filter(entry -> entry instanceof AllowedAddress allowed
+                                    && allowed.address().map(InetAddresses::normalize)
+                                            .filter(normalized::equals).isPresent())
+                            .findFirst();
+                }
+                default -> {
+                    this.runner.send(actor, MessageKey.ALLOW_TARGET);
+                    return;
+                }
+            }
+            if (found.isEmpty()) {
+                this.runner.send(actor, MessageKey.ALLOW_NOT_LISTED,
+                        Placeholder.unparsed("target", shown));
+                return;
+            }
+            this.runner.send(actor, MessageKey.ALLOW_CHECK_LISTED,
+                    Placeholder.unparsed("target", shown),
+                    this.entryValues(actor, found.get()));
+        });
+    }
+
+    private TagResolver entryValues(final CommandActor actor, final AllowEntry entry) {
+        return TagResolver.resolver(
+                Placeholder.unparsed("operator", this.placeholders.operator(
+                        entry.addedBy().operator(), this.runner.locale(actor))),
+                Placeholder.unparsed("added", this.formats.instant(entry.addedAt(),
+                        this.runner.locale(actor))),
+                Placeholder.unparsed("note", entry.note().orElse("-")));
+    }
+
     private void list(final CommandActor actor) {
         final List<AllowEntry> entries = this.allowList.entries();
         if (entries.isEmpty()) {
@@ -112,16 +167,10 @@ public final class AllowCommands implements CommandModule {
             final String target = switch (entry) {
                 case AllowedPlayer player -> this.names.name(player.uuid())
                         .orElse(player.uuid().toString());
-                case AllowedAddress address ->
-                        this.replies.victim(actor, AddressVictim.of(address.address()));
+                case AllowedAddress address -> this.replies.address(actor, address);
             };
             this.runner.send(actor, MessageKey.ALLOW_LIST_ENTRY,
-                    Placeholder.unparsed("target", target),
-                    Placeholder.unparsed("operator", this.placeholders.operator(
-                            entry.addedBy().operator(), this.runner.locale(actor))),
-                    Placeholder.unparsed("added", this.formats.instant(entry.addedAt(),
-                            this.runner.locale(actor))),
-                    Placeholder.unparsed("note", entry.note().orElse("-")));
+                    Placeholder.unparsed("target", target), this.entryValues(actor, entry));
         }
     }
 

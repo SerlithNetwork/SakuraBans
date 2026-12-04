@@ -121,12 +121,12 @@ class DraftPunishmentTest {
     void optionsDefaultToTheSafeChoice() {
         final PunishOptions defaults = PunishOptions.defaults();
 
-        assertThat(defaults.visibility()).isEqualTo(Visibility.NORMAL);
+        assertThat(defaults.visibility()).as("nothing asked: the default decides").isEmpty();
         assertThat(defaults.override()).isEqualTo(OverridePolicy.REJECT);
         assertThat(defaults.enforce()).isTrue();
         assertThat(defaults.bypassLimits()).isFalse();
         assertThat(defaults.toBuilder().visibility(Visibility.SILENT).build().visibility())
-                .isEqualTo(Visibility.SILENT);
+                .contains(Visibility.SILENT);
     }
 
     @Test
@@ -149,6 +149,6 @@ class DraftPunishmentTest {
         assertThat(Visibility.values()).containsExactly(Visibility.NORMAL, Visibility.SILENT,
                 Visibility.HIDDEN, Visibility.QUIET);
         assertThat(PunishOptions.builder().visibility(Visibility.QUIET).build().visibility())
-                .isEqualTo(Visibility.QUIET);
+                .contains(Visibility.QUIET);
     }
 }

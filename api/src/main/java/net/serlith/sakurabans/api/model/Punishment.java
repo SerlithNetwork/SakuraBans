@@ -97,6 +97,17 @@ public interface Punishment {
     Optional<String> originServer();
 
     /**
+     * The address the punished account had when it was punished: its address on the server
+     * that issued it if it was online there, else the last address SakuraBans recorded for it.
+     * Only for a {@link PlayerVictim} or a {@link CompositeVictim}; an address or range victim
+     * is the address itself. Imported punishments carry it when the source had it. The address
+     * may be redacted, like any stored address.
+     *
+     * @return the address, or empty if none was known or the victim isn't an account
+     */
+    Optional<KnownAddress> issuedAddress();
+
+    /**
      * Who was told about it.
      *
      * @return the visibility

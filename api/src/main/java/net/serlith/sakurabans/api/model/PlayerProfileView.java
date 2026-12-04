@@ -42,7 +42,7 @@ public interface PlayerProfileView {
     /**
      * The address of the last join.
      *
-     * @return the address, or empty if addresses aren't recorded
+     * @return the address, or empty if addresses aren't recorded or it was redacted
      */
     Optional<InetAddress> lastAddress();
 }

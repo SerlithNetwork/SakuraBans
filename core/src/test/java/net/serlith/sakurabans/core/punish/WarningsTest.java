@@ -18,6 +18,8 @@ class WarningsTest extends ServiceTest {
     protected String configYaml() {
         return
                 """
+                notifications:
+                  public: []
                 warnings:
                   expire-after: 7d
                   actions:

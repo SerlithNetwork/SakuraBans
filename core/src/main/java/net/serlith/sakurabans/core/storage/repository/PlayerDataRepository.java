@@ -3,31 +3,31 @@ package net.serlith.sakurabans.core.storage.repository;
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.core.model.AuditAction;
+import net.serlith.sakurabans.core.model.AuditAddresses;
 import net.serlith.sakurabans.core.model.AuditEntry;
 import net.serlith.sakurabans.core.model.SakuraPlayerData;
 import net.serlith.sakurabans.core.model.SubjectType;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
-import net.serlith.sakurabans.core.storage.dbo.records.SbVictimsRecord;
+import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbAuditLog;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayerAddresses;
+import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayers;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPunishments;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
-import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Table;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
 import java.time.Instant;
-import java.util.LinkedHashSet;
+import java.util.HexFormat;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -36,13 +36,10 @@ public final class PlayerDataRepository {
     public static final String ERASED = "erased";
 
     private final StorageService storage;
-    private final AddressHasher hasher;
     private final PunishmentMapper mapper;
 
-    public PlayerDataRepository(final StorageService storage, final AddressHasher hasher,
-            final PunishmentMapper mapper) {
+    public PlayerDataRepository(final StorageService storage, final PunishmentMapper mapper) {
         this.storage = storage;
-        this.hasher = hasher;
         this.mapper = mapper;
     }
 
@@ -59,21 +56,53 @@ public final class PlayerDataRepository {
     public CompletableFuture<Export> export(final UUID uuid) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final SbAuditLog log = SakuraTables.AUDIT_LOG;
-        return this.storage.read(dsl -> new Export(
-                this.mapper.map(dsl, PunishmentMapper.select(dsl)
-                        .where(naming(uuid))
-                        .orderBy(p.ID.asc()).fetch()),
-                this.mapper.map(dsl, PunishmentMapper.select(dsl)
-                        .where(p.OPERATOR_KIND.eq(OperatorKind.PLAYER))
-                        .and(p.OPERATOR_UUID.eq(uuid))
-                        .orderBy(p.ID.asc()).fetch()),
-                dsl.selectFrom(log)
-                        .where(log.ACTOR_UUID.eq(uuid).or(log.SUBJECT_TYPE.eq(SubjectType.PLAYER)
-                                .and(log.SUBJECT_ID.eq(uuid.toString()))))
-                        .orderBy(log.ID.asc())
-                        .fetch(AuditRepository::entry)));
+        return this.storage.read(dsl -> {
+            final List<AuditEntry> audit = dsl.selectFrom(log)
+                    .where(log.ACTOR_UUID.eq(uuid).or(log.SUBJECT_TYPE.eq(SubjectType.PLAYER)
+                            .and(log.SUBJECT_ID.eq(uuid.toString()))))
+                    .orderBy(log.ID.asc())
+                    .fetch(AuditRepository::entry);
+            return new Export(
+                    this.mapper.map(dsl, PunishmentMapper.select(dsl)
+                            .where(naming(uuid))
+                            .orderBy(p.ID.asc()).fetch()),
+                    this.mapper.map(dsl, PunishmentMapper.select(dsl)
+                            .where(p.OPERATOR_KIND.eq(OperatorKind.PLAYER))
+                            .and(p.OPERATOR_UUID.eq(uuid))
+                            .orderBy(p.ID.asc()).fetch()),
+                    resolved(dsl, audit));
+        });
     }
 
+    /** The entries with each address token as the address, or {@code erased} without one. */
+    private static List<AuditEntry> resolved(final DSLContext dsl,
+            final List<AuditEntry> entries) {
+        final AuditAddresses addresses = new AuditAddresses(
+                AddressRepository.plaintext(dsl, AuditAddresses.hashes(entries)));
+        return entries.stream().map(entry -> new AuditEntry(entry.id(), entry.at(),
+                entry.actor(), entry.action(), entry.subjectType(), entry.subjectId(),
+                resolve(addresses, entry.oldValue()), resolve(addresses, entry.newValue())))
+                .toList();
+    }
+
+    private static @Nullable String resolve(final AuditAddresses addresses,
+            final @Nullable String value) {
+        return value == null ? null : addresses.resolve(value, address -> address.address()
+                .map(InetAddress::getHostAddress).orElse(ERASED));
+    }
+
+    /**
+     * Erases the account's personal data (D46): the plain text of its addresses goes, the links
+     * stay. Its addresses are its history, its last address, its composite victims, the
+     * addresses it had when punished and those {@code /sb unlink} took off it (its
+     * {@code FORGET_ADDRESS} audit entries name them); they are redacted in
+     * {@code sb_addresses} for everyone, also where another account shares them (the other
+     * account sees an erased address until someone connects from it again, which stores it
+     * again). The history rows, {@code last_address_hash}, victims, issued addresses and
+     * allow-list entries keep their hashes, so bans and alt detection work as before. The
+     * profile row stays with its name removed: deleting it would cascade to the history
+     * ({@code player_addresses_player_fk}).
+     */
     public CompletableFuture<SakuraPlayerData.Erase> erase(final UUID uuid, final Actor actor,
             final Instant at) {
         return this.storage.writeRetryingConflicts(configuration -> {
@@ -81,68 +110,55 @@ public final class PlayerDataRepository {
             final SbPunishments p = SakuraTables.PUNISHMENTS;
             final SbVictims victims = SakuraTables.VICTIMS;
             final SbPlayerAddresses known = SakuraTables.PLAYER_ADDRESSES;
+            final SbPlayers players = SakuraTables.PLAYERS;
+            final SbAddresses a = SakuraTables.ADDRESSES;
 
-            final Set<InetAddress> addresses = new LinkedHashSet<>(dsl.select(known.ADDRESS)
-                    .from(known).where(known.UUID.eq(uuid)).fetch(known.ADDRESS));
-            dsl.select(SakuraTables.PLAYERS.LAST_ADDRESS).from(SakuraTables.PLAYERS)
-                    .where(SakuraTables.PLAYERS.UUID.eq(uuid))
-                    .and(SakuraTables.PLAYERS.LAST_ADDRESS.isNotNull())
-                    .fetch(SakuraTables.PLAYERS.LAST_ADDRESS)
-                    .forEach(addresses::add);
-            final List<SbVictimsRecord> composites = dsl.selectFrom(victims)
-                    .where(victims.UUID.eq(uuid)).and(victims.KIND.eq(VictimKind.COMPOSITE))
-                    .and(victims.ADDRESS.isNotNull())
-                    .fetch();
-            composites.forEach(row -> addresses.add(InetAddresses.fromBytes(row.address())));
-
-            // Victims keep their hash (and so their punishments) but lose the address: the
-            // account's composites, and address victims nobody else is known on.
-            long cleared = dsl.update(victims).setNull(victims.ADDRESS)
-                    .where(victims.UUID.eq(uuid)).and(victims.KIND.eq(VictimKind.COMPOSITE))
-                    .and(victims.ADDRESS.isNotNull())
+            final SbAuditLog log = SakuraTables.AUDIT_LOG;
+            // Addresses /sb unlink took off the account are still named by its audit entries.
+            final HexFormat hex = HexFormat.of();
+            final List<byte[]> unlinked = AuditAddresses.hashes(dsl.selectFrom(log)
+                            .where(log.SUBJECT_TYPE.eq(SubjectType.PLAYER))
+                            .and(log.SUBJECT_ID.eq(uuid.toString()))
+                            .and(log.ACTION.eq(AuditAction.FORGET_ADDRESS))
+                            .fetch(AuditRepository::entry))
+                    .stream().map(hex::parseHex).toList();
+            final Condition own = a.HASH.in(DSL.select(known.ADDRESS_HASH).from(known)
+                    .where(known.UUID.eq(uuid))
+                    .union(DSL.select(players.LAST_ADDRESS_HASH).from(players)
+                            .where(players.UUID.eq(uuid))
+                            .and(players.LAST_ADDRESS_HASH.isNotNull()))
+                    .union(DSL.select(victims.ADDRESS_HASH).from(victims)
+                            .where(victims.UUID.eq(uuid))
+                            .and(victims.KIND.eq(VictimKind.COMPOSITE)))
+                    .union(DSL.select(p.ISSUED_ADDRESS_HASH).from(p)
+                            .where(naming(uuid))
+                            .and(p.ISSUED_ADDRESS_HASH.isNotNull())));
+            final long redactedAddresses = dsl.update(a)
+                    .setNull(a.ADDRESS)
+                    .where(a.ADDRESS.isNotNull())
+                    .and(unlinked.isEmpty() ? own : own.or(a.HASH.in(unlinked)))
                     .execute();
-            if (!addresses.isEmpty()) {
-                final SbPlayerAddresses others = SakuraTables.PLAYER_ADDRESSES.as("sb_others");
-                cleared += dsl.update(victims).setNull(victims.ADDRESS)
-                        .where(victims.KIND.eq(VictimKind.ADDRESS))
-                        .and(victims.ADDRESS.isNotNull())
-                        .and(victims.ADDRESS_HASH.in(addresses.stream()
-                                .map(this.hasher::hash).toList()))
-                        .andNotExists(DSL.selectOne().from(others)
-                                .where(others.ADDRESS_HASH.eq(victims.ADDRESS_HASH))
-                                .and(others.UUID.ne(uuid)))
-                        .execute();
-            }
 
             final List<Long> naming = dsl.select(p.ID).from(p)
                     .where(naming(uuid)).fetch(p.ID);
-            final long evidence = dsl.deleteFrom(SakuraTables.PUNISHMENT_EVIDENCE)
-                    .where(SakuraTables.PUNISHMENT_EVIDENCE.PUNISHMENT_ID.in(naming)).execute();
-            final var allowed = SakuraTables.ALLOWED_ADDRESSES;
-            final long allowedAddresses = addresses.isEmpty() ? 0 : dsl.deleteFrom(allowed)
-                    .where(allowed.ADDRESS.in(addresses)).execute();
-
-            final SbAuditLog log = SakuraTables.AUDIT_LOG;
-            for (final InetAddress address : addresses) {
-                final String text = address.getHostAddress();
-                final String like = "%" + text + "%";
-                dsl.update(log)
-                        .set(log.OLD_VALUE, DSL.replace(log.OLD_VALUE, text, ERASED))
-                        .set(log.NEW_VALUE, DSL.replace(log.NEW_VALUE, text, ERASED))
-                        .where(log.OLD_VALUE.like(like).or(log.NEW_VALUE.like(like)))
-                        .execute();
-            }
+            final long evidence = naming.isEmpty() ? 0
+                    : dsl.deleteFrom(SakuraTables.PUNISHMENT_EVIDENCE)
+                            .where(SakuraTables.PUNISHMENT_EVIDENCE.PUNISHMENT_ID.in(naming))
+                            .execute();
             final long names = dsl.deleteFrom(SakuraTables.PLAYER_NAMES)
                     .where(SakuraTables.PLAYER_NAMES.UUID.eq(uuid)).execute();
-            final long addressRows = dsl.deleteFrom(known).where(known.UUID.eq(uuid)).execute();
-            dsl.deleteFrom(SakuraTables.PLAYERS).where(SakuraTables.PLAYERS.UUID.eq(uuid))
+            // An empty lower-case name matches no lookup by name; the next join sets both again.
+            dsl.update(players)
+                    .set(players.LAST_NAME, ERASED)
+                    .set(players.LAST_NAME_LOWER, "")
+                    .where(players.UUID.eq(uuid))
                     .execute();
             dsl.deleteFrom(SakuraTables.EDITOR_SESSIONS)
                     .where(SakuraTables.EDITOR_SESSIONS.CREATOR_UUID.eq(uuid)).execute();
 
             final long redacted = redactNames(dsl, uuid);
             final SakuraPlayerData.Erase erased = new SakuraPlayerData.Erase(uuid, names,
-                    addressRows, allowedAddresses, cleared, evidence, naming.size(), redacted);
+                    redactedAddresses, evidence, naming.size(), redacted);
             AuditRepository.append(dsl, at, actor, AuditAction.ERASE, SubjectType.PLAYER,
                     uuid.toString(), null, erased.summary());
             redact(dsl, log, log.ACTOR_KIND, log.ACTOR_UUID, log.ACTOR_NAME, uuid);

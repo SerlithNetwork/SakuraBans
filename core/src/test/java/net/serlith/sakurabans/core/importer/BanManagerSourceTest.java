@@ -41,9 +41,7 @@ class BanManagerSourceTest extends ImportTest {
     }
 
     private Record3<VictimKind, UUID, byte[]> victim(final SbPunishmentsRecord punishment) {
-        return this.read(dsl -> dsl.select(SakuraTables.VICTIMS.KIND, SakuraTables.VICTIMS.UUID,
-                        SakuraTables.VICTIMS.ADDRESS).from(SakuraTables.VICTIMS)
-                .where(SakuraTables.VICTIMS.ID.eq(punishment.victimId())).fetchSingle());
+        return this.victimRow(punishment.victimId());
     }
 
     private static byte[] address(final String literal) throws UnknownHostException {
@@ -84,8 +82,8 @@ class BanManagerSourceTest extends ImportTest {
         Assertions.assertThat(this.count(SakuraTables.PLAYER_ADDRESSES)).isEqualTo(4);
         Assertions.assertThat(this.count(SakuraTables.PLAYER_ADDRESSES,
                 SakuraTables.PLAYER_ADDRESSES.UUID.eq(ALEX).and(
-                        SakuraTables.PLAYER_ADDRESSES.ADDRESS.eq(
-                                InetAddress.getByName("2001:db8::1"))))).isEqualTo(1);
+                        SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH.eq(this.hasher.hash(
+                                InetAddress.getByName("2001:db8::1")))))).isEqualTo(1);
 
         final SbPunishmentsRecord steve = this.stored("player_bans:1");
         Assertions.assertThat(steve.type()).isEqualTo(PunishmentType.BAN);

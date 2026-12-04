@@ -18,6 +18,7 @@ import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.OfflinePermissions;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
+import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -136,7 +137,9 @@ class GeoIpLoginTest extends ServiceTest {
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENTS)).isZero();
         Assertions.assertThat(this.count(SakuraTables.AUDIT_LOG)).isEqualTo(audited);
         Assertions.assertThat(this.events(PunishmentCreatedEvent.class)).isEmpty();
-        Assertions.assertThat(this.published).isEmpty();
+        // Only the staff notice travels (D45).
+        Assertions.assertThat(this.published).singleElement()
+                .isInstanceOf(SyncPacket.GeoIpAttemptPacket.class);
     }
 
     @Test
@@ -297,6 +300,7 @@ class GeoIpLoginTest extends ServiceTest {
         this.lists("blacklist: [GB]");
         this.service.punish(DraftPunishment.builder(PunishmentType.BAN, PlayerVictim.of(STEVE),
                 MODERATOR).reason("cheating").build(), PunishOptions.defaults()).join();
+        this.afterTheBanHold();
 
         Assertions.assertThat(denial(this.login(STEVE, "Steve", BRITISH)))
                 .isEqualTo(PlayerDenyEvent.Denial.LOGIN_BANNED);

@@ -99,12 +99,33 @@ public final class SyncReceiver implements SyncPacketHandler {
             case SyncPacket.AltsAutoBannedPacket banned -> this.punishments.byId(banned.banId())
                     .thenAccept(found -> found.ifPresent(ban ->
                             this.notifications.altsAutoBanned(ban, banned.names())));
+            case SyncPacket.StaffNoticePacket notice -> this.staffNotice(notice);
             case SyncPacket.EntityChangedPacket changed -> switch (changed.entity()) {
                 case TEMPLATE -> this.templates.reload();
                 case SETTINGS -> this.settings.reload();
                 case MESSAGE -> this.messageTemplates.reload();
                 default -> CompletableFuture.completedFuture(null);
             };
+        };
+    }
+
+    // Rendered for this instance's staff only: the sender throttled it, and nothing is sent on.
+    private CompletableFuture<Void> staffNotice(final SyncPacket.StaffNoticePacket notice) {
+        return switch (notice) {
+            case SyncPacket.JoinAttemptPacket join -> this.punishments.byId(join.banId())
+                    .thenAccept(found -> found.ifPresent(ban ->
+                            this.notifications.joinAttemptReceived(join, ban)));
+            case SyncPacket.ChatAttemptPacket chat -> this.punishments.byId(chat.muteId())
+                    .thenAccept(found -> found.ifPresent(mute ->
+                            this.notifications.chatAttemptReceived(chat, mute)));
+            case SyncPacket.GeoIpAttemptPacket geoip -> {
+                this.notifications.geoIpAttemptReceived(geoip);
+                yield CompletableFuture.completedFuture(null);
+            }
+            case SyncPacket.AltsJoinPacket alts -> {
+                this.notifications.altsJoinReceived(alts);
+                yield CompletableFuture.completedFuture(null);
+            }
         };
     }
 
@@ -125,7 +146,8 @@ public final class SyncReceiver implements SyncPacketHandler {
                             .map(this.enforcer::ended)
                             .orElseGet(() -> CompletableFuture.completedFuture(null));
                     return before.thenCompose(ignored -> this.enforcer.created(punishment))
-                            .thenRun(() -> this.notifications.created(punishment));
+                            .thenRun(() -> this.notifications.created(punishment,
+                                    NotificationService.Origin.OTHER_INSTANCE));
                 }));
     }
 
@@ -141,8 +163,9 @@ public final class SyncReceiver implements SyncPacketHandler {
                 return CompletableFuture.completedFuture(null);
             }
             final Punishment punishment = found.get();
-            return this.enforcer.ended(punishment).thenRun(() ->
-                    this.notifications.revoked(punishment, packet.visibility()));
+            return this.enforcer.revoked(punishment, packet.visibility()).thenRun(() ->
+                    this.notifications.revoked(punishment, packet.visibility(),
+                            NotificationService.Origin.OTHER_INSTANCE));
         });
     }
 

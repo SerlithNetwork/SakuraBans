@@ -12,5 +12,5 @@ public final class DisplaySection {
     private String dateFormat = "dd MMM yyyy HH:mm";
     private String timezone = "default";
     private IdStyle idStyle = IdStyle.NUMERIC;
-    private boolean censorIpAddresses;
+    private boolean censorIpAddresses = true;
 }

@@ -2,6 +2,7 @@ package net.serlith.sakurabans.api.punish;
 
 import net.serlith.sakurabans.api.model.Punishment;
 
+import java.time.Duration;
 import java.util.Optional;
 
 /**
@@ -48,6 +49,13 @@ public sealed interface PunishResult permits PunishResult.Success, PunishResult.
          * @return the existing punishment, or empty
          */
         Optional<Punishment> conflicting();
+
+        /**
+         * How long the operator still has to wait, for {@link Reason#COOLDOWN}.
+         *
+         * @return the remaining cooldown, or empty
+         */
+        Optional<Duration> retryAfter();
 
         /**
          * Why a punishment wasn't created.

@@ -17,7 +17,8 @@ class BackendLoginCheckTest extends ServiceTest {
 
     @Override
     protected String configYaml() {
-        return "enforcement:\n  login-check: false\n  network-kick: true\n";
+        return "notifications:\n  public: []\n"
+                + "enforcement:\n  login-check: false\n  network-kick: true\n";
     }
 
     private void ban() {

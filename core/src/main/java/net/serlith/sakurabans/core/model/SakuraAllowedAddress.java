@@ -9,13 +9,21 @@ import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Optional;
 
-public record SakuraAllowedAddress(InetAddress address, Actor addedBy, Instant addedAt,
-        @Nullable String noteOrNull) implements AllowedAddress {
+public record SakuraAllowedAddress(String hash, @Nullable InetAddress addressOrNull,
+        Actor addedBy, Instant addedAt, @Nullable String noteOrNull) implements AllowedAddress {
 
     public SakuraAllowedAddress {
-        address = ModelChecks.address(address, "address");
+        hash = ModelChecks.hash(hash, "hash");
+        if (addressOrNull != null) {
+            addressOrNull = ModelChecks.address(addressOrNull, "address");
+        }
         Preconditions.checkNotNull(addedBy, "addedBy");
         Preconditions.checkNotNull(addedAt, "addedAt");
+    }
+
+    @Override
+    public Optional<InetAddress> address() {
+        return Optional.ofNullable(this.addressOrNull);
     }
 
     @Override

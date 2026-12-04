@@ -10,6 +10,13 @@ load: STARTUP
 
 authors: [Biquaternions]
 
+permissions:
+  # Every player may list their own warnings (/warns); everything else is granted explicitly.
+  # A test checks this node against Permissions.LIST_WARNS_SELF.
+  sakurabans.list.warns.self:
+    description: List your own warnings
+    default: true
+
 dependencies:
   server:
     LuckPerms:

@@ -107,6 +107,10 @@ public final class PermissionService {
         return this.offline.weight(uuid);
     }
 
+    public void started() {
+        this.offline.started();
+    }
+
     public boolean weightsAvailable() {
         return this.offline.available();
     }

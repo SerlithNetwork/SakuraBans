@@ -4,20 +4,25 @@ import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
+import net.serlith.sakurabans.core.storage.dbo.VictimKind;
+import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
-import org.jooq.Condition;
-import org.jooq.DSLContext;
-import org.jooq.Table;
+import org.jooq.*;
+import org.jooq.Record;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -117,5 +122,28 @@ public abstract class DatabaseTest {
 
     protected final int count(final Table<?> table, final Condition condition) {
         return this.read(dsl -> dsl.fetchCount(table, condition));
+    }
+
+    /**
+     * A victim row's kind, UUID and address bytes: a range's network, the address of an address
+     * or composite victim from {@code sb_addresses} (null when redacted), null for a player.
+     */
+    protected final Record3<VictimKind, UUID, byte[]> victimRow(final long victimId) {
+        final SbAddresses address = SakuraTables.ADDRESSES;
+        final Record row = this.read(dsl -> dsl.select(SakuraTables.VICTIMS.fields())
+                .select(address.ADDRESS)
+                .from(SakuraTables.VICTIMS)
+                .leftJoin(address).on(address.HASH.eq(SakuraTables.VICTIMS.ADDRESS_HASH))
+                .where(SakuraTables.VICTIMS.ID.eq(victimId)).fetchSingle());
+        final VictimKind kind = row.get(SakuraTables.VICTIMS.KIND);
+        final InetAddress plain = row.get(address.ADDRESS);
+        final byte[] bytes = kind == VictimKind.ADDRESS_RANGE
+                ? row.get(SakuraTables.VICTIMS.NETWORK)
+                : kind == VictimKind.PLAYER || plain == null ? null : plain.getAddress();
+        final Record3<VictimKind, UUID, byte[]> result = DSL.using(SQLDialect.DEFAULT)
+                .newRecord(SakuraTables.VICTIMS.KIND, SakuraTables.VICTIMS.UUID,
+                        SakuraTables.VICTIMS.NETWORK);
+        result.values(kind, row.get(SakuraTables.VICTIMS.UUID), bytes);
+        return result;
     }
 }

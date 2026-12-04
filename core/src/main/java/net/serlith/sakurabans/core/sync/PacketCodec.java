@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.sync;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.model.SubjectType;
+import org.jspecify.annotations.Nullable;
 
 import java.io.*;
 import java.util.ArrayList;
@@ -26,7 +27,14 @@ public final class PacketCodec {
     private static final int KICKED = 10;
     private static final int RESET = 11;
     private static final int ALTS_AUTO_BANNED = 12;
+    // D45 staff notices. An older build logs "unknown type" and skips them.
+    private static final int JOIN_ATTEMPT = 13;
+    private static final int CHAT_ATTEMPT = 14;
+    private static final int GEOIP_ATTEMPT = 15;
+    private static final int ALTS_JOIN = 16;
     private static final int MAX_NAMES = 10_000;
+    /** The size of {@code sb_sync_messages.payload}. */
+    static final int MAX_PAYLOAD = 16_384;
 
     private final UUID instanceId;
     private final ComponentLogger logger;
@@ -100,11 +108,86 @@ public final class PacketCodec {
                         out.writeUTF(name);
                     }
                 }
+                case SyncPacket.JoinAttemptPacket join -> {
+                    out.writeByte(JOIN_ATTEMPT);
+                    out.writeLong(join.banId());
+                    writePlayer(out, join);
+                    writeOptional(out, join.countryOrNull());
+                }
+                case SyncPacket.ChatAttemptPacket chat -> {
+                    out.writeByte(CHAT_ATTEMPT);
+                    out.writeLong(chat.muteId());
+                    writePlayer(out, chat);
+                    out.writeUTF(chat.message());
+                }
+                case SyncPacket.GeoIpAttemptPacket geoip -> {
+                    out.writeByte(GEOIP_ATTEMPT);
+                    writePlayer(out, geoip);
+                    writeOptional(out, geoip.countryOrNull());
+                }
+                case SyncPacket.AltsJoinPacket alts -> {
+                    out.writeByte(ALTS_JOIN);
+                    writePlayer(out, alts);
+                    writeAlts(out, alts.all());
+                    out.writeBoolean(alts.visibleOrNull() != null);
+                    if (alts.visibleOrNull() != null) {
+                        writeAlts(out, alts.visibleOrNull());
+                    }
+                    writeOptional(out, alts.countryOrNull());
+                }
             }
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }
-        return bytes.toByteArray();
+        final byte[] encoded = bytes.toByteArray();
+        if (encoded.length > MAX_PAYLOAD) {
+            throw new IllegalArgumentException("A sync message of " + encoded.length
+                    + " bytes doesn't fit the payload column: " + packet);
+        }
+        return encoded;
+    }
+
+    private static void writePlayer(final DataOutputStream out,
+            final SyncPacket.StaffNoticePacket notice) throws IOException {
+        out.writeLong(notice.uuid().getMostSignificantBits());
+        out.writeLong(notice.uuid().getLeastSignificantBits());
+        out.writeUTF(notice.name());
+    }
+
+    private static void writeOptional(final DataOutputStream out, final @Nullable String text)
+            throws IOException {
+        out.writeBoolean(text != null);
+        if (text != null) {
+            out.writeUTF(text);
+        }
+    }
+
+    private static void writeAlts(final DataOutputStream out,
+            final SyncPacket.AltsJoinPacket.Alts alts) throws IOException {
+        out.writeInt(alts.count());
+        out.writeInt(alts.shown().size());
+        for (final SyncPacket.AltsJoinPacket.Alt alt : alts.shown()) {
+            out.writeUTF(alt.name());
+            out.writeBoolean(alt.punished());
+        }
+    }
+
+    private static @Nullable String readOptional(final DataInputStream in) throws IOException {
+        return in.readBoolean() ? in.readUTF() : null;
+    }
+
+    private static SyncPacket.AltsJoinPacket.Alts readAlts(final DataInputStream in)
+            throws IOException {
+        final int count = in.readInt();
+        final int shown = in.readInt();
+        if (shown < 0 || shown > SyncPacket.StaffNoticePacket.MAX_ALTS) {
+            throw new IllegalArgumentException("too many alts");
+        }
+        final List<SyncPacket.AltsJoinPacket.Alt> alts = new ArrayList<>(shown);
+        for (int i = 0; i < shown; i++) {
+            alts.add(new SyncPacket.AltsJoinPacket.Alt(in.readUTF(), in.readBoolean()));
+        }
+        return new SyncPacket.AltsJoinPacket.Alts(count, alts);
     }
 
     public Optional<SyncPacket> decode(final byte[] data) {
@@ -159,6 +242,35 @@ public final class PacketCodec {
                         names.add(in.readUTF());
                     }
                     yield Optional.of(new SyncPacket.AltsAutoBannedPacket(banId, names));
+                }
+                case JOIN_ATTEMPT -> {
+                    final long banId = in.readLong();
+                    final UUID uuid = new UUID(in.readLong(), in.readLong());
+                    final String name = in.readUTF();
+                    yield Optional.of(new SyncPacket.JoinAttemptPacket(banId, uuid, name,
+                            readOptional(in)));
+                }
+                case CHAT_ATTEMPT -> {
+                    final long muteId = in.readLong();
+                    final UUID uuid = new UUID(in.readLong(), in.readLong());
+                    final String name = in.readUTF();
+                    yield Optional.of(new SyncPacket.ChatAttemptPacket(muteId, uuid, name,
+                            in.readUTF()));
+                }
+                case GEOIP_ATTEMPT -> {
+                    final UUID uuid = new UUID(in.readLong(), in.readLong());
+                    final String name = in.readUTF();
+                    yield Optional.of(new SyncPacket.GeoIpAttemptPacket(uuid, name,
+                            readOptional(in)));
+                }
+                case ALTS_JOIN -> {
+                    final UUID uuid = new UUID(in.readLong(), in.readLong());
+                    final String name = in.readUTF();
+                    final SyncPacket.AltsJoinPacket.Alts all = readAlts(in);
+                    final SyncPacket.AltsJoinPacket.Alts visible =
+                            in.readBoolean() ? readAlts(in) : null;
+                    yield Optional.of(new SyncPacket.AltsJoinPacket(uuid, name, all, visible,
+                            readOptional(in)));
                 }
                 default -> {
                     this.logger.warn("Ignoring a sync message of an unknown type");

@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.storage;
 
+import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
 import net.serlith.sakurabans.core.RecordingLogger;
@@ -11,6 +12,7 @@ import net.serlith.sakurabans.core.util.Uuids;
 import org.assertj.core.api.Assertions;
 import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
+import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -107,37 +109,102 @@ class SchemaManagerTest extends DatabaseTest {
 
     @Test
     void theDatabaseEnforcesVictimShapes() throws Exception {
-        final byte[] v4 = InetAddresses.toBytes(InetAddress.getByName("203.0.113.7"));
+        final byte[] v4 = InetAddresses.toBytes(InetAddress.getByName("203.0.113.0"));
+        final byte[] v6 = InetAddresses.toBytes(InetAddress.getByName("2001:db8::"));
+        final byte[] none = new byte[AddressHasher.LENGTH];
+        final byte[] hash = this.hasher.hash(InetAddress.getByName("198.51.100.9"));
 
-        this.read(dsl -> insertVictim(dsl, VictimKind.PLAYER, UUID.randomUUID(), new byte[0], 0));
-        this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS, Uuids.ZERO, v4, 32));
-        this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS_RANGE, Uuids.ZERO, v4, 24));
+        // Players, addresses and composites: no network, prefix 0; a range: its network.
+        this.read(dsl -> insertVictim(dsl, VictimKind.PLAYER, UUID.randomUUID(), null, 0, none));
+        this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS, Uuids.ZERO, null, 0, hash));
+        this.read(dsl -> insertVictim(dsl, VictimKind.COMPOSITE, UUID.randomUUID(), null, 0,
+                hash));
+        this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS_RANGE, Uuids.ZERO, v4, 24,
+                this.hasher.hash(InetAddresses.fromBytes(v4))));
+        this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS_RANGE, Uuids.ZERO, v6, 32,
+                this.hasher.hash(InetAddresses.fromBytes(v6))));
 
         Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl, VictimKind.PLAYER,
-                UUID.randomUUID(), v4, 0))).hasCauseInstanceOf(DataAccessException.class);
+                UUID.randomUUID(), v4, 0, none))).as("a player has no network")
+                .hasCauseInstanceOf(DataAccessException.class);
+        final byte[] other = this.hasher.hash(InetAddress.getByName("198.51.100.10"));
         Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl,
-                VictimKind.ADDRESS_RANGE,
-                Uuids.ZERO, v4, 33))).hasCauseInstanceOf(DataAccessException.class);
+                VictimKind.ADDRESS, Uuids.ZERO, v4, 0, other))).as("nor an address")
+                .hasCauseInstanceOf(DataAccessException.class);
+        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl,
+                VictimKind.COMPOSITE, UUID.randomUUID(), null, 32, hash))).as("prefix 0")
+                .hasCauseInstanceOf(DataAccessException.class);
+        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl,
+                VictimKind.ADDRESS_RANGE, Uuids.ZERO, v4, 33, hash))).as("prefix too long")
+                .hasCauseInstanceOf(DataAccessException.class);
+        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl,
+                VictimKind.ADDRESS_RANGE, Uuids.ZERO, null, 24, hash))).as("a range's network")
+                .hasCauseInstanceOf(DataAccessException.class);
         Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS,
-                Uuids.ZERO, v4, 32))).as("victims are unique")
+                Uuids.ZERO, null, 0, hash))).as("victims are unique")
                 .hasCauseInstanceOf(DataAccessException.class);
+        // Ranges are told apart by their prefix.
+        this.read(dsl -> insertVictim(dsl, VictimKind.ADDRESS_RANGE, Uuids.ZERO, v4, 16,
+                this.hasher.hash(InetAddresses.fromBytes(v4))));
+    }
 
-        // An erased victim has its hash and prefix but no address.
-        final byte[] hash = this.hasher.hash(InetAddress.getByName("198.51.100.9"));
-        this.read(dsl -> insertVictim(dsl, VictimKind.COMPOSITE, UUID.randomUUID(), null, 32,
-                hash));
-        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl,
-                VictimKind.ADDRESS, Uuids.ZERO, null, 0, hash)))
+    @Test
+    void theDatabaseEnforcesAddressShapes() throws Exception {
+        final InetAddress v4 = InetAddress.getByName("203.0.113.7");
+        final InetAddress v6 = InetAddress.getByName("2001:db8::7");
+
+        this.read(dsl -> insertAddress(dsl, this.hasher.hash(v4), InetAddresses.toBytes(v4)));
+        this.read(dsl -> insertAddress(dsl, this.hasher.hash(v6), InetAddresses.toBytes(v6)));
+        // Redacted: the hash without its address.
+        this.read(dsl -> insertAddress(dsl, new byte[AddressHasher.LENGTH], null));
+
+        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertAddress(dsl,
+                this.hasher.hash(v4), null))).as("one row per hash")
                 .hasCauseInstanceOf(DataAccessException.class);
-        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertVictim(dsl,
-                VictimKind.ADDRESS_RANGE, Uuids.ZERO, null, 24, hash)))
-                .hasCauseInstanceOf(DataAccessException.class);
+        final byte[] other = this.hasher.hash(InetAddress.getByName("203.0.113.8"));
+        Assertions.assertThatThrownBy(() -> this.read(dsl -> insertAddress(dsl,
+                other, new byte[5])))
+                .as("4 or 16 bytes").hasCauseInstanceOf(DataAccessException.class);
+    }
+
+    private static int insertAddress(final DSLContext dsl, final byte[] hash,
+            final byte @Nullable [] address) {
+        return dsl.insertInto(SakuraTables.ADDRESSES)
+                .set(SakuraTables.ADDRESSES.HASH, hash)
+                .set(DSL.field(SakuraTables.ADDRESSES.ADDRESS.getQualifiedName(),
+                        SbTypes.varbinary(16)), address)
+                .set(SakuraTables.ADDRESSES.FIRST_SEEN, Instant.ofEpochMilli(1000))
+                .execute();
+    }
+
+    @Test
+    void reasonsHoldTheirFullLength() {
+        final long victim = this.read(dsl -> insertVictim(dsl, VictimKind.PLAYER,
+                UUID.randomUUID(), null, 0, new byte[AddressHasher.LENGTH]));
+        final int global = this.read(dsl -> dsl.select(SakuraTables.SCOPES.ID)
+                .from(SakuraTables.SCOPES).fetchSingle(SakuraTables.SCOPES.ID));
+        final long id = this.read(dsl -> insertPunishment(dsl, PunishmentType.BAN, victim,
+                global));
+        // Multi-byte text, so a byte-counted column would be too short.
+        final String reason = "é".repeat(Lengths.MAX_REASON);
+
+        this.read(dsl -> dsl.update(SakuraTables.PUNISHMENTS)
+                .set(SakuraTables.PUNISHMENTS.REASON, reason)
+                .set(SakuraTables.PUNISHMENTS.REVOKE_REASON, reason)
+                .set(SakuraTables.PUNISHMENTS.VOID_REASON, reason)
+                .where(SakuraTables.PUNISHMENTS.ID.eq(id)).execute());
+
+        final SbPunishmentsRecord row = this.read(dsl -> dsl.selectFrom(SakuraTables.PUNISHMENTS)
+                .where(SakuraTables.PUNISHMENTS.ID.eq(id)).fetchSingle());
+        Assertions.assertThat(row.reason()).isEqualTo(reason);
+        Assertions.assertThat(row.revokeReason()).isEqualTo(reason);
+        Assertions.assertThat(row.voidReason()).isEqualTo(reason);
     }
 
     @Test
     void oneActiveBanPerVictimAndScopeButWarnsStack() {
         final long victim = this.read(dsl -> insertVictim(dsl, VictimKind.PLAYER,
-                UUID.randomUUID(), new byte[0], 0));
+                UUID.randomUUID(), null, 0, new byte[AddressHasher.LENGTH]));
         final int global = this.read(dsl -> dsl.select(SakuraTables.SCOPES.ID)
                 .from(SakuraTables.SCOPES).fetchSingle(SakuraTables.SCOPES.ID));
 
@@ -161,20 +228,12 @@ class SchemaManagerTest extends DatabaseTest {
     }
 
     private static long insertVictim(final DSLContext dsl, final VictimKind kind,
-            final UUID uuid, final byte[] address, final int prefixLength) {
-        return insertVictim(dsl, kind, uuid, address, prefixLength, address.length == 0
-                ? new byte[AddressHasher.LENGTH]
-                : AddressHasher.keyed("schema-test-key-0123456789abcdef")
-                        .hash(InetAddresses.fromBytes(address)));
-    }
-
-    private static long insertVictim(final DSLContext dsl, final VictimKind kind,
-            final UUID uuid, final byte @Nullable [] address, final int prefixLength,
+            final UUID uuid, final byte @Nullable [] network, final int prefixLength,
             final byte[] hash) {
         return dsl.insertInto(SakuraTables.VICTIMS)
                 .set(SakuraTables.VICTIMS.KIND, kind)
                 .set(SakuraTables.VICTIMS.UUID, uuid)
-                .set(SakuraTables.VICTIMS.ADDRESS, address)
+                .set(SakuraTables.VICTIMS.NETWORK, network)
                 .set(SakuraTables.VICTIMS.PREFIX_LENGTH, (short) prefixLength)
                 .set(SakuraTables.VICTIMS.ADDRESS_HASH, hash)
                 .returningResult(SakuraTables.VICTIMS.ID)

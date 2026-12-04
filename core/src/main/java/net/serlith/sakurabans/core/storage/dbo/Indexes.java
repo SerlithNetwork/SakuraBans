@@ -12,6 +12,12 @@ public final class Indexes {
                     SakuraTables.PLAYERS,
                     new OrderField<?>[] {SakuraTables.PLAYERS.LAST_NAME_LOWER}, false);
 
+    // The orphan sweep of sb_addresses looks every hash up in each table that points at it.
+    public static final Index PLAYERS_LAST_ADDRESS_IX =
+            Internal.createIndex(DSL.name(SakuraTables.prefix() + "players_last_address_ix"),
+                    SakuraTables.PLAYERS,
+                    new OrderField<?>[] {SakuraTables.PLAYERS.LAST_ADDRESS_HASH}, false);
+
     public static final Index PLAYER_NAMES_NAME_IX =
             Internal.createIndex(DSL.name(SakuraTables.prefix() + "player_names_name_ix"),
                     SakuraTables.PLAYER_NAMES,
@@ -20,11 +26,11 @@ public final class Indexes {
                             SakuraTables.PLAYER_NAMES.LAST_SEEN
                     }, false);
 
-    public static final Index PLAYER_ADDRESSES_ADDRESS_IX =
-            Internal.createIndex(DSL.name(SakuraTables.prefix() + "player_addresses_address_ix"),
+    public static final Index PLAYER_ADDRESSES_HASH_IX =
+            Internal.createIndex(DSL.name(SakuraTables.prefix() + "player_addresses_hash_ix"),
                     SakuraTables.PLAYER_ADDRESSES,
                     new OrderField<?>[] {
-                            SakuraTables.PLAYER_ADDRESSES.ADDRESS,
+                            SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH,
                             SakuraTables.PLAYER_ADDRESSES.LAST_SEEN
                     }, false);
 
@@ -59,6 +65,12 @@ public final class Indexes {
             Internal.createIndex(DSL.name(SakuraTables.prefix() + "punishments_created_ix"),
                     SakuraTables.PUNISHMENTS,
                     new OrderField<?>[] {SakuraTables.PUNISHMENTS.CREATED_AT}, false);
+
+    public static final Index PUNISHMENTS_ISSUED_ADDRESS_IX =
+            Internal.createIndex(
+                    DSL.name(SakuraTables.prefix() + "punishments_issued_address_ix"),
+                    SakuraTables.PUNISHMENTS,
+                    new OrderField<?>[] {SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH}, false);
 
     public static final Index PUNISHMENTS_TYPE_IX =
             Internal.createIndex(DSL.name(SakuraTables.prefix() + "punishments_type_ix"),

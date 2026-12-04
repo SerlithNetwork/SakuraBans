@@ -20,7 +20,8 @@ class RangeCommandsTest extends CommandTest {
 
         mod.grant(Permissions.range(PunishmentType.BAN));
         this.run(mod, "ban 10.0.*.* -r spam");
-        Assertions.assertThat(mod.last()).contains("Banned 10.0.0.0/16");
+        // Censored: addresses need sakurabans.viewips by default.
+        Assertions.assertThat(mod.last()).contains("Banned 10.0.*.*/16");
     }
 
     @Test

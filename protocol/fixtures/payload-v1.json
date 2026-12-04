@@ -416,7 +416,8 @@
           "type": "mute",
           "reason": "Spamming in Skywars",
           "duration": "1d",
-          "message": "<red>Muted in Skywars for spamming.</red>"
+          "message": "<red>Muted in Skywars for spamming.</red>",
+          "silent": false
         }
       },
       {

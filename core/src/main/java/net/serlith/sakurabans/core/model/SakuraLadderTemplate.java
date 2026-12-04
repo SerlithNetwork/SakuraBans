@@ -27,7 +27,7 @@ public record SakuraLadderTemplate(
         Map<String, Integer> groups,
         @Nullable String messageOrNull,
         TemplateDisplay display,
-        boolean silent,
+        @Nullable Boolean silentOrNull,
         @Nullable Scope variantOrNull) implements LadderTemplate {
 
     public SakuraLadderTemplate {
@@ -42,6 +42,11 @@ public record SakuraLadderTemplate(
     @Override
     public Optional<Duration> expiry() {
         return Optional.ofNullable(this.expiryOrNull);
+    }
+
+    @Override
+    public Optional<Boolean> silent() {
+        return Optional.ofNullable(this.silentOrNull);
     }
 
     @Override

@@ -186,7 +186,8 @@ class ImportRunnerTest extends ImportTest {
         this.source.row(reader -> reader.punishment(new ImportedPunishment(PunishmentType.BAN,
                 PlayerVictim.of(STEVE), PlayerOperator.of(MOD, "Mod"),
                 this.ago(Duration.ofDays(1)), null, GlobalScope.INSTANCE,
-                reader.reason("x".repeat(2_000)), Visibility.NORMAL, false, null, null,
+                reader.reason("x".repeat(Lengths.MAX_REASON + 1)), Visibility.NORMAL, false,
+                null, null,
                 FakeSource.ID + ":bans:long")));
 
         final ImportReport report = this.importFrom(FakeSource.ID);
@@ -248,7 +249,7 @@ class ImportRunnerTest extends ImportTest {
         Assertions.assertThat(this.players.names(STEVE).join())
                 .extracting(name -> name.name()).containsExactly("Steve", "OldSteve");
         Assertions.assertThat(this.players.addresses(STEVE).join()).singleElement()
-                .satisfies(known -> Assertions.assertThat(known.address()).isEqualTo(address));
+                .satisfies(known -> Assertions.assertThat(known.address()).contains(address));
         Assertions.assertThat(this.players.profile(ALEX).join()).isEmpty();
     }
 

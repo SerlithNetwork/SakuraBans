@@ -3,8 +3,7 @@ package net.serlith.sakurabans.core.command;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.Victim;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.geoip.CountryLookup;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -18,6 +17,7 @@ import net.serlith.sakurabans.core.punish.PunishmentCounts;
 import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.Optional;
@@ -78,6 +78,13 @@ public final class Replies {
                         : Component.empty()));
     }
 
+    /** {@code <remaining>}: what is left of a wait, rounded up to the second. */
+    public TagResolver remaining(final CommandActor actor, final @Nullable Duration left) {
+        return Placeholder.unparsed("remaining", left == null ? ""
+                : this.placeholders.duration(Duration.ofSeconds(left.plusMillis(999).toSeconds()),
+                        this.runner.locale(actor)));
+    }
+
     public TagResolver victimCountry(final Punishment punishment) {
         return Placeholders.country(Placeholders.victimAddress(punishment)
                 .flatMap(this.countries::countryName).orElse(null));
@@ -85,6 +92,18 @@ public final class Replies {
 
     public TagResolver country(final InetAddress address) {
         return Placeholders.country(this.countries.countryName(address).orElse(null));
+    }
+
+    public TagResolver country(final KnownAddress address) {
+        return Placeholders.country(address.address().flatMap(this.countries::countryName)
+                .orElse(null));
+    }
+
+    /** A stored address, censored as a victim is; a redacted one reads as erased. */
+    public String address(final CommandActor actor, final KnownAddress address) {
+        return this.victim(actor, address.address()
+                .map(plain -> (Victim) AddressVictim.of(plain))
+                .orElseGet(() -> ErasedAddressVictim.of(address.hash(), null)));
     }
 
     public String victim(final CommandActor actor, final Victim victim) {

@@ -90,6 +90,19 @@ const presetCommands = computed(() => {
 
 const kindItems = TEMPLATE_KINDS.map(kind => ({ label: KIND_LABEL[kind], value: kind }))
 
+type SilentChoice = 'default' | 'silent' | 'public'
+const silentItems: Array<{ label: string, value: SilentChoice }> = [
+  { label: 'Default (follow the network)', value: 'default' },
+  { label: 'Silent', value: 'silent' },
+  { label: 'Public', value: 'public' }
+]
+const silentChoice = computed<SilentChoice>(() =>
+  form.value.silent === null ? 'default' : form.value.silent ? 'silent' : 'public')
+
+function silentValue(choice: SilentChoice): boolean | null {
+  return choice === 'default' ? null : choice === 'silent'
+}
+
 /** The type whose network message and placeholders the template's message is shown with. */
 const messageType = computed<PunishmentType>(() => {
   const current = form.value
@@ -395,11 +408,17 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
           <code class="rounded bg-elevated px-1 py-0.5">{{ permissionNode(form.name || '<name>') }}</code>
         </p>
       </div>
-      <USwitch
-        v-model="form.silent"
-        label="Silent"
-        description="Its punishments are silent, as with -s: only staff who may see silent punishments are told. --hide and --quiet still hide them further."
-      />
+      <UFormField
+        label="Staff notices"
+        help="Silent: only staff who may see silent punishments are told, as with -s. Public: everyone who may hear about punishments is told, as with -p. Default: the network's silent-by-default setting decides. A flag on the command always wins."
+      >
+        <USelect
+          :model-value="silentChoice"
+          :items="silentItems"
+          class="w-full sm:w-72"
+          @update:model-value="form.silent = silentValue($event as SilentChoice)"
+        />
+      </UFormField>
     </div>
     <p
       v-if="issueFor('shadow')"

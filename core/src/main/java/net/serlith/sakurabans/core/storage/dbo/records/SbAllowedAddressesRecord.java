@@ -6,7 +6,6 @@ import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -19,12 +18,12 @@ public final class SbAllowedAddressesRecord extends UpdatableRecordImpl<SbAllowe
         super(SakuraTables.ALLOWED_ADDRESSES);
     }
 
-    public InetAddress address() {
-        return this.get(SakuraTables.ALLOWED_ADDRESSES.ADDRESS);
+    public byte[] addressHash() {
+        return this.get(SakuraTables.ALLOWED_ADDRESSES.ADDRESS_HASH);
     }
 
-    public SbAllowedAddressesRecord address(final InetAddress value) {
-        this.set(SakuraTables.ALLOWED_ADDRESSES.ADDRESS, value);
+    public SbAllowedAddressesRecord addressHash(final byte[] value) {
+        this.set(SakuraTables.ALLOWED_ADDRESSES.ADDRESS_HASH, value);
         return this;
     }
 

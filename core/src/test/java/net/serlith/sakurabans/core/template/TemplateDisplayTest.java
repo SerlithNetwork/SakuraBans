@@ -26,6 +26,11 @@ import java.util.UUID;
 /** A template's mute notice and warning as chat or as a dialog. */
 class TemplateDisplayTest extends ServiceTest {
 
+    @Override
+    protected String configYaml() {
+        return "notifications:\n  public: []\n";
+    }
+
     @BeforeEach
     void templates() {
         this.templates.create(TemplateBuilder.preset("spam", PunishmentType.MUTE)

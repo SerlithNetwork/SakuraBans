@@ -33,7 +33,7 @@ class ProxyEnforcementTest extends ServiceTest {
 
     @Override
     protected String configYaml() {
-        return "scopes:\n  categories:\n    hubs: [lobby, hub]\n";
+        return "notifications:\n  public: []\nscopes:\n  categories:\n    hubs: [lobby, hub]\n";
     }
 
     private void punish(final PunishmentType type, final String server) {

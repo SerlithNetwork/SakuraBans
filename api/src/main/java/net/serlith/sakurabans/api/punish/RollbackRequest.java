@@ -51,11 +51,12 @@ public interface RollbackRequest {
     Optional<String> reason();
 
     /**
-     * Who is told about the rollback.
+     * Who is told about the rollback, as asked.
      *
-     * @return the visibility; {@link Visibility#NORMAL} by default
+     * @return the visibility, or empty for the default: the network's
+     *         {@code notifications.silent-by-default}
      */
-    Visibility visibility();
+    Optional<Visibility> visibility();
 
     /**
      * A builder that starts with this request's values.
@@ -65,7 +66,7 @@ public interface RollbackRequest {
     default Builder toBuilder() {
         return builder(this.target(), this.since(), this.actor())
                 .reason(this.reason().orElse(null))
-                .visibility(this.visibility());
+                .visibility(this.visibility().orElse(null));
     }
 
     /**
@@ -89,7 +90,7 @@ public interface RollbackRequest {
         private final Instant since;
         private final Actor actor;
         private @Nullable String reason;
-        private Visibility visibility = Visibility.NORMAL;
+        private @Nullable Visibility visibility;
 
         private Builder(final Operator target, final Instant since, final Actor actor) {
             this.target = Objects.requireNonNull(target, "target");
@@ -111,11 +112,11 @@ public interface RollbackRequest {
         /**
          * Sets the visibility.
          *
-         * @param visibility who is told
+         * @param visibility who is told, or {@code null} for the default (the network's)
          * @return this builder
          */
-        public Builder visibility(final Visibility visibility) {
-            this.visibility = Objects.requireNonNull(visibility, "visibility");
+        public Builder visibility(final @Nullable Visibility visibility) {
+            this.visibility = visibility;
             return this;
         }
 
@@ -138,12 +139,12 @@ public interface RollbackRequest {
          */
         public RollbackRequest build() {
             record Impl(Operator target, Instant since, Actor actor, Optional<String> reason,
-                    Visibility visibility) implements RollbackRequest {
+                    Optional<Visibility> visibility) implements RollbackRequest {
             }
 
             ValidationException.throwIfAny(this.validate());
             return new Impl(this.target, this.since, this.actor, Optional.ofNullable(this.reason),
-                    this.visibility);
+                    Optional.ofNullable(this.visibility));
         }
     }
 }

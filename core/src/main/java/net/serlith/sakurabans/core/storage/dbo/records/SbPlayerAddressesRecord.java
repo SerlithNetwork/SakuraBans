@@ -5,7 +5,6 @@ import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -24,15 +23,6 @@ public final class SbPlayerAddressesRecord extends UpdatableRecordImpl<SbPlayerA
 
     public SbPlayerAddressesRecord uuid(final UUID value) {
         this.set(SakuraTables.PLAYER_ADDRESSES.UUID, value);
-        return this;
-    }
-
-    public InetAddress address() {
-        return this.get(SakuraTables.PLAYER_ADDRESSES.ADDRESS);
-    }
-
-    public SbPlayerAddressesRecord address(final InetAddress value) {
-        this.set(SakuraTables.PLAYER_ADDRESSES.ADDRESS, value);
         return this;
     }
 

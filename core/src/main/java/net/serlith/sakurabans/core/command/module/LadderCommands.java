@@ -4,6 +4,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.LadderRequest;
 import net.serlith.sakurabans.api.punish.LadderResult;
+import net.serlith.sakurabans.api.punish.OverridePolicy;
 import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.PresetTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
@@ -79,6 +80,7 @@ public final class LadderCommands implements CommandModule {
                 .required("ladder", StringParser.stringParser(), this.ladderNames());
         for (final CommandFlag<?> flag : List.of(
                 this.flags.silent(Permissions.punishFlag(PunishFlags.SILENT)),
+                this.flags.publicFlag(Permissions.punishFlag(PunishFlags.PUBLIC)),
                 this.flags.hide(Permissions.punishFlag(PunishFlags.HIDE)),
                 this.flags.quiet(Permissions.punishFlag(PunishFlags.QUIET)),
                 this.flags.serverOrigin(),
@@ -106,7 +108,11 @@ public final class LadderCommands implements CommandModule {
         final TargetInput input = context.get("target");
         final String name = context.<String>get("ladder").strip().toLowerCase(Locale.ROOT);
         final Optional<Scope> scope = PunishSupport.scope(flags);
-        final Visibility visibility = PunishSupport.visibility(flags);
+        if (PunishSupport.visibilityConflict(flags)) {
+            this.runner.send(actor, MessageKey.COMMAND_VISIBILITY_CONFLICT);
+            return CompletableFuture.completedFuture(null);
+        }
+        final Visibility visibility = PunishSupport.visibility(flags).orElse(null);
         final Actor issuer = PunishSupport.issuer(actor, flags);
         if (issuer == null) {
             this.runner.send(actor, MessageKey.COMMAND_SENDER_NEEDS_NAME);
@@ -165,24 +171,26 @@ public final class LadderCommands implements CommandModule {
             final String shown = target instanceof ResolvedTarget.Player player
                     ? PunishCommands.displayName(player) : PunishCommands.inputText(input);
             return this.punishments.applyLadder(request, PunishSupport.options(flags, visibility))
-                    .thenAccept(result -> this.reply(actor, template.name(), shown, result))
+                    .thenAccept(result -> this.reply(actor, template.name(), shown, result,
+                            PunishSupport.options(flags, visibility).override()))
                     .exceptionally(failure -> this.support.invalidOrRethrow(actor, failure));
         });
     }
 
     private void reply(final CommandActor actor, final String ladder, final String victim,
-            final LadderResult result) {
+            final LadderResult result, final OverridePolicy policy) {
         switch (result) {
             case LadderResult.Punished punished -> this.support.reply(actor,
                     new SakuraPunishResult.Success(punished.punishment(),
-                            punished.superseded().orElse(null)));
+                            punished.superseded().orElse(null)), policy);
             case LadderResult.ActionsOnly only -> this.runner.send(actor,
                     MessageKey.PUNISH_ACTIONS_ONLY, Placeholder.unparsed("name", ladder),
                     Placeholder.unparsed("victim", victim),
                     Placeholder.unparsed("step", Integer.toString(only.step() + 1)));
             case LadderResult.Failure failure -> this.support.reply(actor,
                     new SakuraPunishResult.Failure(failure.reason(),
-                            failure.conflicting().orElse(null)));
+                            failure.conflicting().orElse(null),
+                            failure.retryAfter().orElse(null)), policy);
         }
     }
 

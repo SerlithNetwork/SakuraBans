@@ -22,9 +22,22 @@ public final class FakeCommandActor implements CommandActor {
         }
     };
 
+    private final boolean remote;
+
     private FakeCommandActor(final String name, final @Nullable UUID uuid) {
+        this(name, uuid, false);
+    }
+
+    private FakeCommandActor(final String name, final @Nullable UUID uuid,
+            final boolean remote) {
         this.name = name;
         this.uuid = uuid;
+        this.remote = remote;
+    }
+
+    /** A remote console (RCON): a console with its own audit source. */
+    public static FakeCommandActor theRemoteConsole() {
+        return new FakeCommandActor("Rcon", null, true);
     }
 
     public static FakeCommandActor theConsole() {
@@ -84,6 +97,11 @@ public final class FakeCommandActor implements CommandActor {
     @Override
     public boolean console() {
         return this.uuid == null;
+    }
+
+    @Override
+    public String actorSource() {
+        return this.remote ? SOURCE_RCON : CommandActor.super.actorSource();
     }
 
     @Override

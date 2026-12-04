@@ -130,7 +130,7 @@ public final class SbTemplatesRecord extends UpdatableRecordImpl<SbTemplatesReco
         return this.get(SakuraTables.TEMPLATES.DISPLAY);
     }
 
-    public Boolean silent() {
+    public @Nullable Boolean silent() {
         return this.get(SakuraTables.TEMPLATES.SILENT);
     }
 

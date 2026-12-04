@@ -9,13 +9,16 @@ import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
+import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.LoginAttempt;
+import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +26,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.net.InetAddress;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -79,9 +83,33 @@ class PlayerDataTest extends ServiceTest {
         return String.join("\n", values);
     }
 
+    private byte[] hash(final InetAddress address) {
+        return this.hasher.hash(address);
+    }
+
+    /** The plain text {@code sb_addresses} holds for the address; null when redacted. */
+    private @Nullable InetAddress plaintext(final InetAddress address) {
+        return this.read(dsl -> dsl.select(SakuraTables.ADDRESSES.ADDRESS)
+                .from(SakuraTables.ADDRESSES)
+                .where(SakuraTables.ADDRESSES.HASH.eq(this.hash(address)))
+                .fetchSingle(SakuraTables.ADDRESSES.ADDRESS));
+    }
+
+    private List<String> history(final UUID uuid) {
+        return this.read(dsl -> dsl.select(SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH)
+                .from(SakuraTables.PLAYER_ADDRESSES)
+                .where(SakuraTables.PLAYER_ADDRESSES.UUID.eq(uuid))
+                .fetch(row -> HexFormat.of().formatHex(row.value1())));
+    }
+
+    private String hex(final InetAddress address) {
+        return HexFormat.of().formatHex(this.hash(address));
+    }
+
     @Test
     void anExportHasEverythingAboutTheAccount() throws Exception {
         this.connect(STEVE, "Steve", this.home);
+        this.connect(STEVE, "Steve", this.other);
         final Punishment ban = this.punish(PunishmentType.BAN, PlayerVictim.of(STEVE),
                 MODERATOR);
         // Steve acts as staff, online.
@@ -89,26 +117,56 @@ class PlayerDataTest extends ServiceTest {
         final Punishment issued = this.punish(PunishmentType.WARN, PlayerVictim.of(ALEX),
                 STEVE_STAFF);
         this.allowList.allow(STEVE, MODERATOR, "streamer").join();
+        // An audit entry about Steve that names an address (by token).
+        this.players.forget(STEVE, this.other, MODERATOR, this.now.get()).join();
 
         final PlayerDataExport export = ok(this.playerData.export(STEVE, MODERATOR).join());
         Assertions.assertThat(export.profile()).hasValueSatisfying(profile ->
                 Assertions.assertThat(profile.name()).isEqualTo("Steve"));
         Assertions.assertThat(export.names()).hasSize(1);
         Assertions.assertThat(export.addresses()).singleElement().satisfies(address ->
-                Assertions.assertThat(address.address()).isEqualTo(this.home));
+                Assertions.assertThat(address.address()).contains(this.home));
         Assertions.assertThat(export.received()).extracting(Punishment::id)
                 .containsExactly(ban.id());
         Assertions.assertThat(export.issued()).extracting(Punishment::id)
                 .containsExactly(issued.id());
         Assertions.assertThat(export.allowEntries()).hasSize(1);
-        Assertions.assertThat(export.auditEntries()).isNotEmpty();
+        // Tokens are resolved: the address, never "addr:".
+        Assertions.assertThat(export.auditEntries()).anySatisfy(entry ->
+                Assertions.assertThat(entry.oldValue()).contains(this.other.getHostAddress()));
+        Assertions.assertThat(export.auditEntries()).allSatisfy(entry -> {
+            Assertions.assertThat(entry.oldValue().orElse("")).doesNotContain("addr:");
+            Assertions.assertThat(entry.newValue().orElse("")).doesNotContain("addr:");
+        });
     }
 
     @Test
-    void erasingKeepsPunishmentsAndUuidsAndRemovesNamesAndAddresses() {
+    void anExportAfterAnEraseHasHashesWithoutAddresses() {
+        this.connect(STEVE, "Steve", this.home);
+        this.connect(STEVE, "Steve", this.other);
+        this.players.forget(STEVE, this.other, MODERATOR, this.now.get()).join();
+        ok(this.playerData.erase(STEVE, MODERATOR).join());
+
+        final PlayerDataExport export = ok(this.playerData.export(STEVE, MODERATOR).join());
+
+        Assertions.assertThat(export.addresses()).singleElement().satisfies(address -> {
+            Assertions.assertThat(address.address()).isEmpty();
+            Assertions.assertThat(address.hash()).isEqualTo(this.hex(this.home));
+        });
+        Assertions.assertThat(export.profile()).hasValueSatisfying(profile ->
+                Assertions.assertThat(profile.name()).isEqualTo("erased"));
+        Assertions.assertThat(export.auditEntries()).anySatisfy(entry -> Assertions
+                .assertThat(entry.oldValue()).contains("erased"));
+        Assertions.assertThat(export.auditEntries().toString())
+                .doesNotContain(this.other.getHostAddress())
+                .doesNotContain(this.home.getHostAddress());
+    }
+
+    @Test
+    void erasingKeepsTheLinksAndRemovesOnlyNamesAndPlainText() {
         this.connect(STEVE, "Steve", this.other);
         this.connect(STEVE, "Steve", this.home);
-        // Composite ban with evidence: kept, address cleared, evidence gone.
+        // Composite ban with evidence: kept with its hash, evidence gone.
         final Punishment composite = this.punish(PunishmentType.BAN,
                 CompositeVictim.of(STEVE, this.home), MODERATOR);
         this.service.attachEvidence(composite.id(), EvidenceRef.of("https://example.org/e"),
@@ -118,7 +176,7 @@ class PlayerDataTest extends ServiceTest {
                 MODERATOR);
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ById.of(mute.id()),
                 MODERATOR).build()).join();
-        // An address ban only he was seen on: cleared. One on a stranger's: untouched.
+        // An address ban on one of his addresses: redacted. One on a stranger's: untouched.
         final Punishment address = this.punish(PunishmentType.BAN, AddressVictim.of(this.other),
                 MODERATOR);
         final Punishment stranger = this.punish(PunishmentType.BAN,
@@ -144,12 +202,32 @@ class PlayerDataTest extends ServiceTest {
         final EraseResult erased = ok(this.playerData.erase(STEVE, MODERATOR).join());
 
         Assertions.assertThat(erased.namesRemoved()).isEqualTo(1);
-        Assertions.assertThat(erased.addressesRemoved()).isEqualTo(2);
-        Assertions.assertThat(erased.allowedAddressesRemoved()).isEqualTo(1);
-        Assertions.assertThat(erased.victimAddressesCleared()).isEqualTo(2);
+        Assertions.assertThat(erased.addressesRedacted()).isEqualTo(2);
         Assertions.assertThat(erased.evidenceRemoved()).isEqualTo(1);
         Assertions.assertThat(erased.punishmentsKept()).isEqualTo(2);
         Assertions.assertThat(erased.namesRedacted()).isGreaterThanOrEqualTo(4);
+
+        // The links stay: history, last address, composite victim, issued address, allow list.
+        Assertions.assertThat(this.history(STEVE))
+                .containsExactlyInAnyOrder(this.hex(this.home), this.hex(this.other));
+        final byte[] last = this.read(dsl -> dsl.select(SakuraTables.PLAYERS.LAST_ADDRESS_HASH)
+                .from(SakuraTables.PLAYERS).where(SakuraTables.PLAYERS.UUID.eq(STEVE))
+                .fetchSingle(SakuraTables.PLAYERS.LAST_ADDRESS_HASH));
+        Assertions.assertThat(last).isEqualTo(this.hash(this.home));
+        Assertions.assertThat(this.count(SakuraTables.VICTIMS,
+                SakuraTables.VICTIMS.KIND.eq(VictimKind.COMPOSITE)
+                        .and(SakuraTables.VICTIMS.UUID.eq(STEVE))
+                        .and(SakuraTables.VICTIMS.ADDRESS_HASH.eq(this.hash(this.home)))))
+                .isOne();
+        Assertions.assertThat(this.reload(composite).issuedAddress()).hasValueSatisfying(at -> {
+            Assertions.assertThat(at.hash()).isEqualTo(this.hex(this.home));
+            Assertions.assertThat(at.redacted()).isTrue();
+        });
+        Assertions.assertThat(this.count(SakuraTables.ALLOWED_ADDRESSES)).isEqualTo(2);
+        // Only the plain text of his addresses is gone, everywhere.
+        Assertions.assertThat(this.plaintext(this.home)).isNull();
+        Assertions.assertThat(this.plaintext(this.other)).isNull();
+        Assertions.assertThat(this.plaintext(this.elsewhere)).isEqualTo(this.elsewhere);
 
         Assertions.assertThat(this.reload(mute).end()).isPresent();
         final Punishment kept = this.reload(composite);
@@ -170,13 +248,14 @@ class PlayerDataTest extends ServiceTest {
         Assertions.assertThat(this.service.activeBan(STEVE, null,
                 GlobalScope.INSTANCE).join()).isPresent();
 
-        Assertions.assertThat(this.players.profile(STEVE).join()).isEmpty();
+        // The profile row stays (its history hangs off it) without his name.
+        Assertions.assertThat(this.players.profile(STEVE).join()).hasValueSatisfying(profile ->
+                Assertions.assertThat(profile.name()).isEqualTo("erased"));
+        Assertions.assertThat(this.players.profile("Steve").join()).isEmpty();
+        Assertions.assertThat(this.players.profile("erased").join()).isEmpty();
+        Assertions.assertThat(this.players.lastUuid("Steve").join()).isEmpty();
         Assertions.assertThat(this.names.name(STEVE)).isEmpty();
         Assertions.assertThat(this.count(SakuraTables.PLAYER_NAMES)).isZero();
-        Assertions.assertThat(this.count(SakuraTables.PLAYER_ADDRESSES)).isZero();
-        Assertions.assertThat(this.count(SakuraTables.VICTIMS,
-                SakuraTables.VICTIMS.ADDRESS.in(this.home.getAddress(),
-                        this.other.getAddress()))).isZero();
         Assertions.assertThat(this.count(SakuraTables.TEMPLATE_USES,
                 SakuraTables.TEMPLATE_USES.OPERATOR_UUID.eq(STEVE)
                         .and(SakuraTables.TEMPLATE_USES.OPERATOR_NAME.eq("erased"))))
@@ -192,34 +271,107 @@ class PlayerDataTest extends ServiceTest {
                 .isEqualTo(this.count(SakuraTables.AUDIT_LOG,
                         SakuraTables.AUDIT_LOG.ACTOR_NAME.eq("erased")));
 
-        // His addresses are gone from the audit values; his UUID stays.
+        // Audit values never held his addresses as text, and the erase didn't rewrite them.
         Assertions.assertThat(this.auditValues())
                 .doesNotContain(this.home.getHostAddress())
                 .doesNotContain(this.other.getHostAddress())
+                .contains("addr:" + this.hex(this.home))
+                .contains("addr:" + this.hex(this.other))
                 .contains(STEVE.toString());
+        final String summary = this.read(dsl -> dsl.select(SakuraTables.AUDIT_LOG.NEW_VALUE)
+                .from(SakuraTables.AUDIT_LOG)
+                .where(SakuraTables.AUDIT_LOG.ACTION.eq(AuditAction.ERASE))
+                .and(SakuraTables.AUDIT_LOG.SUBJECT_TYPE.eq(SubjectType.PLAYER))
+                .and(SakuraTables.AUDIT_LOG.SUBJECT_ID.eq(STEVE.toString()))
+                .fetchSingle(SakuraTables.AUDIT_LOG.NEW_VALUE));
+        Assertions.assertThat(summary).isEqualTo("names=1, addresses_redacted=2, evidence=1,"
+                + " punishments_kept=2, names_redacted=" + erased.namesRedacted());
         Assertions.assertThat(this.published).anySatisfy(packet -> Assertions.assertThat(packet)
                 .isInstanceOf(SyncPacket.PlayerDataErasedPacket.class));
         Assertions.assertThat(this.events(PlayerDataErasedEvent.class)).hasSize(1);
     }
 
     @Test
-    void anAddressOthersWereSeenOnKeepsItsAddress() {
+    void sharedAddressesAreRedactedForEveryAccount() {
         this.connect(STEVE, "Steve", this.other);
         this.connect(ALEX, "Alex", this.other);
         this.connect(STEVE, "Steve", this.home);
         final Punishment shared = this.punish(PunishmentType.BAN, AddressVictim.of(this.other),
                 MODERATOR);
-        // Alex's own composite on Steve's address belongs to Alex.
+        // Alex's own composite on Steve's address: its address is Steve's, so it goes too.
         final Punishment alexs = this.punish(PunishmentType.MUTE,
                 CompositeVictim.of(ALEX, this.home), MODERATOR);
 
         final EraseResult erased = ok(this.playerData.erase(STEVE, MODERATOR).join());
 
-        Assertions.assertThat(erased.victimAddressesCleared()).isZero();
+        Assertions.assertThat(erased.addressesRedacted()).isEqualTo(2);
         Assertions.assertThat(this.reload(shared).victim())
-                .isEqualTo(AddressVictim.of(this.other));
+                .isInstanceOf(ErasedAddressVictim.class);
         Assertions.assertThat(this.reload(alexs).victim())
-                .isEqualTo(CompositeVictim.of(ALEX, this.home));
+                .isInstanceOfSatisfying(ErasedAddressVictim.class, victim ->
+                        Assertions.assertThat(victim.uuid()).contains(ALEX));
+        // Alex's history still has the address, as an erased one.
+        Assertions.assertThat(this.players.addresses(ALEX).join()).singleElement()
+                .satisfies(record -> {
+                    Assertions.assertThat(record.address()).isEmpty();
+                    Assertions.assertThat(record.hash()).isEqualTo(this.hex(this.other));
+                });
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AddressStrictness.class, names = {"NORMAL", "STERN", "STRICT"})
+    void altsStillLinkTheErasedAccount(final AddressStrictness strictness) {
+        this.connect(STEVE, "Steve", this.other);
+        this.connect(ALEX, "Alex", this.other);
+
+        ok(this.playerData.erase(STEVE, MODERATOR).join());
+
+        Assertions.assertThat(this.altService.alts(ALEX, strictness).join()).singleElement()
+                .satisfies(alt -> {
+                    Assertions.assertThat(alt.account().uuid()).isEqualTo(STEVE);
+                    Assertions.assertThat(alt.account().name()).isEqualTo("erased");
+                    Assertions.assertThat(alt.sharedAddresses()).singleElement()
+                            .satisfies(address -> {
+                                Assertions.assertThat(address.redacted()).isTrue();
+                                Assertions.assertThat(address.hash())
+                                        .isEqualTo(this.hex(this.other));
+                            });
+                });
+        Assertions.assertThat(this.altService.alts(STEVE, strictness).join())
+                .extracting(alt -> alt.account().uuid()).containsExactly(ALEX);
+    }
+
+    @Test
+    void anIpBanStillRefusesTheErasedAccountAndItsAddress() {
+        this.connect(STEVE, "Steve", this.other);
+        this.punish(PunishmentType.BAN, AddressVictim.of(this.other), MODERATOR);
+
+        ok(this.playerData.erase(STEVE, MODERATOR).join());
+
+        Assertions.assertThat(this.login(UUID.randomUUID(), this.other))
+                .isInstanceOf(LoginDecision.Denied.class);
+        // Under NORMAL strictness his kept history still counts from another address.
+        Assertions.assertThat(this.login(STEVE, this.elsewhere))
+                .isInstanceOf(LoginDecision.Denied.class);
+    }
+
+    @Test
+    void theNextLoginRestoresThePlainTextAndChangesNothingElse() {
+        this.connect(STEVE, "Steve", this.other);
+        this.connect(STEVE, "Steve", this.home);
+        ok(this.playerData.erase(STEVE, MODERATOR).join());
+        final long rows = this.count(SakuraTables.ADDRESSES);
+
+        this.now.set(this.now.get().plus(Duration.ofHours(1)));
+        this.connect(STEVE, "Steve", this.home);
+
+        Assertions.assertThat(this.plaintext(this.home)).isEqualTo(this.home);
+        Assertions.assertThat(this.plaintext(this.other)).isNull();
+        Assertions.assertThat(this.count(SakuraTables.ADDRESSES)).isEqualTo(rows);
+        Assertions.assertThat(this.history(STEVE)).hasSize(2);
+        Assertions.assertThat(this.players.profile(STEVE).join()).hasValueSatisfying(profile ->
+                Assertions.assertThat(profile.name()).isEqualTo("Steve"));
+        Assertions.assertThat(this.players.profile("Steve").join()).isPresent();
     }
 
     @Test
@@ -230,6 +382,9 @@ class PlayerDataTest extends ServiceTest {
         ok(this.playerData.erase(STEVE, MODERATOR).join());
         // Seen on the address after the erase: under NORMAL strictness that history counts.
         this.connect(ALEX, "Alex", this.other);
+        // That join gave the address back (D46: a redaction isn't sticky); redacted again, so
+        // the history is matched by its hash alone.
+        this.redact(this.other);
 
         // Matched through Alex's history, not his connection: the row stays erased.
         Assertions.assertThat(this.login(ALEX, this.elsewhere))
@@ -252,18 +407,20 @@ class PlayerDataTest extends ServiceTest {
 
         Assertions.assertThat(this.login(STEVE, this.elsewhere))
                 .isInstanceOf(LoginDecision.Denied.class);
-        Assertions.assertThat(this.login(UUID.randomUUID(), this.home))
-                .isInstanceOf(LoginDecision.Denied.class);
         Assertions.assertThat(this.reload(ban).victim()).isInstanceOf(ErasedAddressVictim.class);
         Assertions.assertThat(this.service.query(PunishmentQuery.builder()
                 .applicableTo(PunishmentQuery.Applicability.of(STEVE, null,
                         this.config.settings().enforcement().addressStrictness()))
                 .build()).join().items()).hasSize(1);
 
+        // Any join from the address records it, which gives it back (D46: not sticky). The
+        // login records the connection without waiting for it.
+        Assertions.assertThat(this.login(UUID.randomUUID(), this.home))
+                .isInstanceOf(LoginDecision.Denied.class);
+        eventually(() -> this.reload(ban).victim()
+                .equals(CompositeVictim.of(STEVE, this.home)));
         Assertions.assertThat(this.login(STEVE, this.home))
                 .isInstanceOf(LoginDecision.Denied.class);
-        Assertions.assertThat(this.reload(ban).victim())
-                .isEqualTo(CompositeVictim.of(STEVE, this.home));
     }
 
     @ParameterizedTest
@@ -280,6 +437,8 @@ class PlayerDataTest extends ServiceTest {
         this.connect(bob, "Bob", this.other);
         this.connect(bob, "Bob", shared);
         this.connect(ALEX, "Alex", shared);
+        // Bob's join gave the address back (D46); redacted again, so only hashes match.
+        this.redact(this.other);
 
         Assertions.assertThat(this.applicable(bob, strictness)).containsExactly(ban.id());
         if (strictness == AddressStrictness.NORMAL) {
@@ -288,6 +447,13 @@ class PlayerDataTest extends ServiceTest {
             Assertions.assertThat(this.applicable(ALEX, strictness)).containsExactly(ban.id());
         }
         Assertions.assertThat(this.reload(ban).victim()).isInstanceOf(ErasedAddressVictim.class);
+    }
+
+    private void redact(final InetAddress address) {
+        this.read(dsl -> dsl.update(SakuraTables.ADDRESSES)
+                .setNull(SakuraTables.ADDRESSES.ADDRESS)
+                .where(SakuraTables.ADDRESSES.HASH.eq(this.hasher.hash(address)))
+                .execute());
     }
 
     private List<Long> applicable(final UUID uuid, final AddressStrictness strictness) {

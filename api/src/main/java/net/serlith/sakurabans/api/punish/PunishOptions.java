@@ -15,11 +15,13 @@ import java.util.Optional;
 public interface PunishOptions {
 
     /**
-     * Who is told about the punishment.
+     * Who is told about the punishment, as asked.
      *
-     * @return the visibility; {@link Visibility#NORMAL} by default
+     * @return the visibility, or empty for the default: the template's {@code silent} setting
+     *         for a punishment made from a template that sets it, else the network's
+     *         {@code notifications.silent-by-default}
      */
-    Visibility visibility();
+    Optional<Visibility> visibility();
 
     /**
      * What to do with an existing active punishment of the same type and scope.
@@ -57,7 +59,7 @@ public interface PunishOptions {
      */
     default Builder toBuilder() {
         return builder()
-                .visibility(this.visibility())
+                .visibility(this.visibility().orElse(null))
                 .override(this.override())
                 .enforce(this.enforce())
                 .bypassLimits(this.bypassLimits())
@@ -67,7 +69,7 @@ public interface PunishOptions {
     /**
      * The default options.
      *
-     * @return normal visibility, reject, enforced right away, limits applied
+     * @return the default visibility, reject, enforced right away, limits applied
      */
     static PunishOptions defaults() {
         return builder().build();
@@ -87,7 +89,7 @@ public interface PunishOptions {
      */
     final class Builder {
 
-        private Visibility visibility = Visibility.NORMAL;
+        private @Nullable Visibility visibility;
         private OverridePolicy override = OverridePolicy.REJECT;
         private boolean enforce = true;
         private boolean bypassLimits;
@@ -99,11 +101,12 @@ public interface PunishOptions {
         /**
          * Sets the visibility.
          *
-         * @param visibility who is told
+         * @param visibility who is told, or {@code null} for the default (the template's, else
+         *         the network's)
          * @return this builder
          */
-        public Builder visibility(final Visibility visibility) {
-            this.visibility = Objects.requireNonNull(visibility, "visibility");
+        public Builder visibility(final @Nullable Visibility visibility) {
+            this.visibility = visibility;
             return this;
         }
 
@@ -167,7 +170,7 @@ public interface PunishOptions {
          * @return the options
          */
         public PunishOptions build() {
-            record Impl(Visibility visibility, OverridePolicy override, boolean enforce,
+            record Impl(Optional<Visibility> visibility, OverridePolicy override, boolean enforce,
                     boolean bypassLimits, Optional<String> originServer)
                     implements PunishOptions {
                 Impl {
@@ -177,8 +180,8 @@ public interface PunishOptions {
             }
 
             Validator.create().identifier("originServer", this.originServer).throwIfAny();
-            return new Impl(this.visibility, this.override, this.enforce, this.bypassLimits,
-                    Optional.ofNullable(this.originServer)
+            return new Impl(Optional.ofNullable(this.visibility), this.override, this.enforce,
+                    this.bypassLimits, Optional.ofNullable(this.originServer)
                             .flatMap(Validator::normalizeIdentifier));
         }
     }

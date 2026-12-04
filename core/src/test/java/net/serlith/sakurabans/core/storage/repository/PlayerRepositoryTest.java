@@ -42,7 +42,7 @@ class PlayerRepositoryTest extends DatabaseTest {
         Assertions.assertThat(profile.lastAddress()).contains(this.home);
         final List<AddressRecord> addresses = this.players.addresses(STEVE).join();
         Assertions.assertThat(addresses).singleElement().satisfies(address -> {
-            Assertions.assertThat(address.address()).isEqualTo(this.home);
+            Assertions.assertThat(address.address()).contains(this.home);
             Assertions.assertThat(address.lastServer()).contains("lobby");
         });
     }
@@ -64,7 +64,7 @@ class PlayerRepositoryTest extends DatabaseTest {
         Assertions.assertThat(names).extracting(NameRecord::name).containsExactly("Steve2",
                 "Steve");
         Assertions.assertThat(this.players.addresses(STEVE).join())
-                .extracting(AddressRecord::address)
+                .extracting(record -> record.address().orElseThrow())
                 .containsExactly(this.work, this.home);
         Assertions.assertThat(this.players.lastUuid("steve").join()).contains(STEVE);
         Assertions.assertThat(this.players.profile("STEVE2").join()).map(PlayerProfileView::uuid)

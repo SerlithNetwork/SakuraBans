@@ -151,7 +151,7 @@ alts:
     only-if-punished: true
     # The fewest alts that trigger a notice.
     threshold: 2
-    # The most alts listed in one notice.
+    # The most alts listed in one notice (at most 50).
     limit: 20
   # Accounts and addresses that /alts, /ipreport and the join notification never list (staff
   # accounts, a shared office or school address): player names, UUIDs, addresses or ranges
@@ -176,9 +176,13 @@ alts:
   auto-ban: DISABLED
   # A /ban that would also ban more linked accounts than this needs --confirm (0: always).
   auto-ban-confirm-above: 5
+  # Whether only the console (RCON included) may use /iphistory, which lists every address a
+  # player joined from. With false, staff with sakurabans.alts.iphistory may use it too, and
+  # see the addresses censored unless they have sakurabans.viewips.
+  iphistory-console-only: true
 
 reasons:
-  # The reason used when none is given (at most 1024 characters).
+  # The reason used when none is given (at most 2048 characters).
   default: No reason specified
   # Punishments that need a reason.
   require:
@@ -193,14 +197,14 @@ reasons:
   # Reason shortcuts: with "griefing: Griefing", /ban Steve --template griefing uses "Griefing"
   # as the reason (a reason given with -r is added after it). A template with the same name
   # wins; see templates.yml.
-  # Names are 1-64 characters of a-z, 0-9, _ and -; a reason is 1-1024 characters. For example:
+  # Names are 1-64 characters of a-z, 0-9, _ and -; a reason is 1-2048 characters. For example:
   #   shortcuts:
   #     griefing: Griefing
   #     language: Inappropriate language
   shortcuts: {}
 
 exemption:
-  # Who can't be punished: NONE, PERMISSION (sakurabans.exempt.<type>) or LUCKPERMS_WEIGHT
+  # Who can't be punished: NONE, PERMISSION (sakurabans.<type>.exempt) or LUCKPERMS_WEIGHT
   # (staff can't punish someone with a higher group weight; needs LuckPerms).
   provider: PERMISSION
   # With LUCKPERMS_WEIGHT: whether staff may punish someone with the same weight.
@@ -242,8 +246,9 @@ display:
   timezone: default
   # How punishment ids are shown: NUMERIC, SCRAMBLED or BOTH.
   id-style: NUMERIC
-  # Whether addresses are shown as 203.0.*.* to staff without sakurabans.viewips.
-  censor-ip-addresses: false
+  # Whether addresses are shown as 203.0.*.* to staff without sakurabans.viewips. The console
+  # always sees them in full.
+  censor-ip-addresses: true
 
 lockdown:
   # Whether an active lockdown survives a restart.
@@ -252,8 +257,21 @@ lockdown:
 notifications:
   # The shortest time between two "tried to join while banned" or "tried to chat while muted"
   # notices about the same player (a duration, for example 30s).
-  # 0s turns the throttle off: every attempt is announced.
+  # 0s turns the throttle off: every attempt is announced. The server where the attempt happened
+  # decides and tells the other servers. After a ban, the join notices of the banned player are
+  # held this long (at least 10s, also with 0s): the proxy's fallback connection is no attempt.
   attempt-throttle: 30s
+  # Whether punishments and revokes are silent (as with -s) unless the staff member asks
+  # otherwise. Order: a flag (-s, -p, --hide, --quiet), then the template's own "silent" setting
+  # (punishments made from a template), then this. With true, -p (--public) makes one public.
+  # Global: it is the same on every server.
+  silent-by-default: false
+  # The punishment types announced to every player without the notify permission when staff
+  # give one with normal visibility (not -s, --hide or --quiet), and the same for revocations:
+  # "<victim> was banned by <operator>: <reason>". Any of ban, mute, warn, kick; [] turns the
+  # announcements off. Staff with sakurabans.<type>.notify get the longer staff notice instead.
+  # Per server: each server decides what its own players are told.
+  public: [ban, mute, warn, kick]
 
 players:
   # Whether a name SakuraBans has never seen (for example /ban on someone who never joined) is

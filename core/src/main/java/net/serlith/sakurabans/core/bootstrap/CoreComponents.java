@@ -37,6 +37,7 @@ import net.serlith.sakurabans.core.placeholder.PlaceholderBridges;
 import net.serlith.sakurabans.core.placeholder.PlaceholderValues;
 import net.serlith.sakurabans.core.platform.LatePlatform;
 import net.serlith.sakurabans.core.player.NameCache;
+import net.serlith.sakurabans.core.player.NameLookup;
 import net.serlith.sakurabans.core.player.SakuraIntegrationRegistry;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.player.UuidResolver;
@@ -160,8 +161,9 @@ final class CoreComponents {
                         this.config, this.databaseClock, environment.logger())),
                 environment.logger());
         this.events = new SakuraEventBus(environment.logger());
-        this.allowList = new SakuraAllowListService(new AllowListRepository(this.storage),
-                this.sync, this.config, clock);
+        this.allowList = new SakuraAllowListService(
+                new AllowListRepository(this.storage, this.hasher), this.hasher, this.sync,
+                this.config, clock);
         this.punishments = new PunishmentRepository(this.storage, this.hasher,
                 new PunishmentMapper(this.displayIds::display), this.allowList);
         this.counts = new PunishmentCounts(this.punishments, totals, this.events, this.config,
@@ -195,7 +197,7 @@ final class CoreComponents {
         final MuteCache mutes = new MuteCache(this.punishments, this.scopeService, this.config,
                 clock, this.ranges);
         this.permissions = new PermissionService(this.platform,
-                LuckPermsBridge.detect(environment.logger()), this.executors.worker(),
+                LuckPermsBridge.standard(environment.logger()), this.executors.worker(),
                 environment.logger());
         this.exemption = new ExemptionService(this.config, this.permissions,
                 environment.logger(), this.names::name);
@@ -237,8 +239,10 @@ final class CoreComponents {
                 this.permissions, this.allowList, this.sync, this.config, clock,
                 environment.logger());
         this.notifications = new NotificationService(this.platform, this.messages,
-                this.placeholders, this.names, this.config, this.events, new Throttle(clock),
-                this.executors.worker(), clock, this.counts, environment.logger());
+                this.placeholders, new NameLookup(this.names, this.players), this.config,
+                this.scopeService, this.events, new Throttle(clock), this.sync,
+                this.executors.worker(),
+                clock, this.counts, environment.logger());
 
         this.enforcementMessages =
                 new EnforcementMessages(this.messages, this.placeholders, this.names,
@@ -246,7 +250,7 @@ final class CoreComponents {
                         clock, this.counts, this.geoip);
         this.enforcer = new LocalEnforcer(this.platform, this.scopeService, this.punishments,
                 mutes, this.enforcementMessages, this.config, clock, this.ranges, this.counts,
-                environment.logger());
+                this.notifications, environment.logger());
         this.punishmentService = new SakuraPunishmentService(this.lifecycle,
                 this.executors.worker(), clock, this.config, this.scopeService, this.punishments,
                 new PunishmentFactory(this.scopeService, this.config, this.players, this.platform,
@@ -255,7 +259,7 @@ final class CoreComponents {
                 this.events, this.sync, this.displayIds, this.templates,
                 this.templateRepository, templateActions, environment.logger());
         this.playerData = new SakuraPlayerDataService(new PlayerDataRepository(this.storage,
-                this.hasher, new PunishmentMapper(this.displayIds::display)), this.players, audit,
+                new PunishmentMapper(this.displayIds::display)), this.players, audit,
                 this.allowList, mutes, this.counts, this.names, authorization, this.sync,
                 this.events, clock);
         this.resetService = new ResetService(new PunishmentResetRepository(this.storage), mutes,
@@ -267,6 +271,8 @@ final class CoreComponents {
                 this.playerData, this.ranges, this.displayIds, environment.logger());
         this.sweeper = new ExpirySweeper(lease,
                 new AuditRetention(audit, this.config, clock, environment.logger()),
+                new AddressSweep(new AddressRepository(this.storage), clock,
+                        environment.logger()),
                 this.punishments, mutes, this.enforcer,
                 this.sync, this.events, this.executors, this.platform, clock,
                 environment.logger());
@@ -511,6 +517,10 @@ final class CoreComponents {
 
     SakuraPunishmentService punishmentService() {
         return this.punishmentService;
+    }
+
+    PermissionService permissions() {
+        return this.permissions;
     }
 
     ExpirySweeper sweeper() {

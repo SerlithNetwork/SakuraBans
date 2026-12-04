@@ -40,9 +40,7 @@ class AdvancedBanSourceTest extends ImportTest {
     }
 
     private Record3<VictimKind, UUID, byte[]> victim(final SbPunishmentsRecord punishment) {
-        return this.read(dsl -> dsl.select(SakuraTables.VICTIMS.KIND, SakuraTables.VICTIMS.UUID,
-                        SakuraTables.VICTIMS.ADDRESS).from(SakuraTables.VICTIMS)
-                .where(SakuraTables.VICTIMS.ID.eq(punishment.victimId())).fetchSingle());
+        return this.victimRow(punishment.victimId());
     }
 
     private String name(final UUID uuid) {

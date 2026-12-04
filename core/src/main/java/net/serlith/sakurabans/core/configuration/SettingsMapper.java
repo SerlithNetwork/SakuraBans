@@ -302,7 +302,9 @@ final class SettingsMapper {
                 config.notifications().attemptThrottle());
         return new Settings(server, scopes, enforcementSettings, alts, reasons, exemption,
                 warnings, display, new Settings.Lockdown(config.lockdown().persist()),
-                new Settings.Notifications(attemptThrottle),
+                new Settings.Notifications(attemptThrottle,
+                        config.notifications().silentByDefault(),
+                        this.publicTypes(config.notifications().publicTypes())),
                 new Settings.Players(config.players().remoteLookup()),
                 new Settings.Audit(this.durationOrNever("audit.retention",
                         config.audit().retention()).orElse(null)),
@@ -310,6 +312,20 @@ final class SettingsMapper {
                 this.geoip(config.geoip()),
                 this.web(config.web().url(), config.web().token(), config.web().liveApply()),
                 this.commands(config.commands()));
+    }
+
+    private Set<PunishmentType> publicTypes(final List<String> names) {
+        final Set<PunishmentType> types = EnumSet.noneOf(PunishmentType.class);
+        for (final String name : names) {
+            final String text = name.strip().toUpperCase(Locale.ROOT);
+            try {
+                types.add(PunishmentType.valueOf(text));
+            } catch (final IllegalArgumentException unknown) {
+                this.error("notifications.public", "\"" + name
+                        + "\" is not a punishment type (ban, mute, warn or kick)");
+            }
+        }
+        return Collections.unmodifiableSet(types);
     }
 
     private Settings.Placeholders placeholders(final Duration refresh) {
@@ -417,7 +433,7 @@ final class SettingsMapper {
                 new Settings.JoinNotification(join.enabled(), join.onlyIfPunished(),
                         join.threshold(), join.limit()),
                 this.hiddenPlayers(alts.hiddenPlayers()), alts.autoBan(),
-                alts.autoBanConfirmAbove());
+                alts.autoBanConfirmAbove(), alts.iphistoryConsoleOnly());
     }
 
     // Names, UUIDs, addresses and ranges (10.0.0.0/8, 10.0.*.*).

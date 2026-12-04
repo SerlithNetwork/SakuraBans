@@ -112,7 +112,10 @@ class LimitServiceTest extends ServiceTest {
 
         Assertions.assertThat(reason(this.ban(Duration.ofHours(1))))
                 .isEqualTo(PunishResult.Failure.Reason.COOLDOWN);
-        this.now.set(this.now.get().plus(Duration.ofSeconds(31)));
+        this.now.set(this.now.get().plus(Duration.ofSeconds(10)));
+        Assertions.assertThat(((PunishResult.Failure) this.ban(Duration.ofHours(1))).retryAfter())
+                .contains(Duration.ofSeconds(20));
+        this.now.set(this.now.get().plus(Duration.ofSeconds(21)));
         Assertions.assertThat(this.ban(Duration.ofHours(1)))
                 .isInstanceOf(PunishResult.Success.class);
 

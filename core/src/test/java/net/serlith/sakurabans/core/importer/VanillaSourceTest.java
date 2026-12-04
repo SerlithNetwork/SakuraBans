@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.importer;
 
 import net.serlith.sakurabans.api.model.EndKind;
+import net.serlith.sakurabans.api.model.Lengths;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
@@ -42,9 +43,7 @@ class VanillaSourceTest extends ImportTest {
     }
 
     private Record3<VictimKind, UUID, byte[]> victim(final SbPunishmentsRecord punishment) {
-        return this.read(dsl -> dsl.select(SakuraTables.VICTIMS.KIND, SakuraTables.VICTIMS.UUID,
-                        SakuraTables.VICTIMS.ADDRESS).from(SakuraTables.VICTIMS)
-                .where(SakuraTables.VICTIMS.ID.eq(punishment.victimId())).fetchSingle());
+        return this.victimRow(punishment.victimId());
     }
 
     @Test
@@ -94,7 +93,7 @@ class VanillaSourceTest extends ImportTest {
         final SbPunishmentsRecord longReason = this.stored(
                 "vanilla:players:" + LONG + ":" + Instant.parse("2026-10-02T00:00:00Z")
                         .getEpochSecond());
-        Assertions.assertThat(longReason.reason()).hasSize(1024);
+        Assertions.assertThat(longReason.reason()).hasSize(Lengths.MAX_REASON);
 
         final SbPunishmentsRecord address = this.stored("vanilla:ips:203.0.113.50:"
                 + Instant.parse("2026-10-03T10:00:00Z").getEpochSecond());

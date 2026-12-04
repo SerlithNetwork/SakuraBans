@@ -19,6 +19,7 @@ public record MessageKey(String key) {
     public static final MessageKey ERROR_NO_PERMISSION = new MessageKey("error.no_permission");
 
     public static final MessageKey OPERATOR_CONSOLE = new MessageKey("operator.console");
+    public static final MessageKey SOURCE_RCON = new MessageKey("source.rcon");
     public static final MessageKey VICTIM_ERASED_ADDRESS =
             new MessageKey("victim.erased_address");
 
@@ -76,6 +77,7 @@ public record MessageKey(String key) {
     public static final MessageKey CHAT_SHADOW_ECHO = new MessageKey("chat.shadow_echo");
 
     public static final MessageKey NOTIFY_SILENT_TAG = new MessageKey("notify.silent_tag");
+    public static final MessageKey NOTIFY_HIDDEN_TAG = new MessageKey("notify.hidden_tag");
     public static final MessageKey NOTIFY_BAN = new MessageKey("notify.ban");
     public static final MessageKey NOTIFY_ALTS_AUTO_BANNED =
             new MessageKey("notify.alts_auto_banned");
@@ -85,9 +87,19 @@ public record MessageKey(String key) {
     public static final MessageKey NOTIFY_UNBAN = new MessageKey("notify.unban");
     public static final MessageKey NOTIFY_UNMUTE = new MessageKey("notify.unmute");
     public static final MessageKey NOTIFY_UNWARN = new MessageKey("notify.unwarn");
+    public static final MessageKey NOTIFY_REVOKE_REASON_SUFFIX =
+            new MessageKey("notify.revoke_reason_suffix");
     public static final MessageKey NOTIFY_ATTEMPT_JOIN = new MessageKey("notify.attempt_join");
     public static final MessageKey NOTIFY_ATTEMPT_CHAT = new MessageKey("notify.attempt_chat");
     public static final MessageKey NOTIFY_ATTEMPT_GEOIP = new MessageKey("notify.attempt_geoip");
+
+    public static final MessageKey BROADCAST_BAN = new MessageKey("broadcast.ban");
+    public static final MessageKey BROADCAST_MUTE = new MessageKey("broadcast.mute");
+    public static final MessageKey BROADCAST_WARN = new MessageKey("broadcast.warn");
+    public static final MessageKey BROADCAST_KICK = new MessageKey("broadcast.kick");
+    public static final MessageKey BROADCAST_UNBAN = new MessageKey("broadcast.unban");
+    public static final MessageKey BROADCAST_UNMUTE = new MessageKey("broadcast.unmute");
+    public static final MessageKey BROADCAST_UNWARN = new MessageKey("broadcast.unwarn");
 
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_BOOLEAN =
             new MessageKey("command.caption.argument.parse.failure.boolean");
@@ -204,6 +216,8 @@ public record MessageKey(String key) {
     public static final MessageKey COMMAND_INVALID = new MessageKey("command.invalid");
     public static final MessageKey COMMAND_UNKNOWN_TARGET =
             new MessageKey("command.unknown_target");
+    public static final MessageKey COMMAND_VISIBILITY_CONFLICT =
+            new MessageKey("command.visibility_conflict");
     public static final MessageKey COMMAND_ID_NOT_ALLOWED =
             new MessageKey("command.id_not_allowed");
     public static final MessageKey COMMAND_RANGE_NO_PERMISSION =
@@ -224,6 +238,7 @@ public record MessageKey(String key) {
     public static final MessageKey PUNISH_MUTE = new MessageKey("punish.mute");
     public static final MessageKey PUNISH_WARN = new MessageKey("punish.warn");
     public static final MessageKey PUNISH_KICK = new MessageKey("punish.kick");
+    public static final MessageKey PUNISH_REPLACED = new MessageKey("punish.replaced");
     public static final MessageKey PUNISH_KICK_UNRECORDED =
             new MessageKey("punish.kick_unrecorded");
     public static final MessageKey PUNISH_FAILURE_UNRECORDED_OPTIONS =
@@ -238,6 +253,8 @@ public record MessageKey(String key) {
             new MessageKey("punish.failure.cancelled");
     public static final MessageKey PUNISH_FAILURE_LIMIT_EXCEEDED =
             new MessageKey("punish.failure.limit_exceeded");
+    public static final MessageKey PUNISH_FAILURE_NOT_LONGER =
+            new MessageKey("punish.failure.not_longer");
     public static final MessageKey PUNISH_FAILURE_COOLDOWN =
             new MessageKey("punish.failure.cooldown");
     public static final MessageKey PUNISH_FAILURE_REASON_REQUIRED =
@@ -269,6 +286,7 @@ public record MessageKey(String key) {
     public static final MessageKey REVOKE_BAN = new MessageKey("revoke.ban");
     public static final MessageKey REVOKE_MUTE = new MessageKey("revoke.mute");
     public static final MessageKey REVOKE_WARN = new MessageKey("revoke.warn");
+    public static final MessageKey REVOKE_REASON_SUFFIX = new MessageKey("revoke.reason_suffix");
     public static final MessageKey REVOKE_FAILURE_NOT_FOUND =
             new MessageKey("revoke.failure.not_found");
     public static final MessageKey REVOKE_FAILURE_NOT_OWN =
@@ -323,6 +341,7 @@ public record MessageKey(String key) {
     public static final MessageKey ALLOW_ALREADY = new MessageKey("allow.already");
     public static final MessageKey ALLOW_REMOVED = new MessageKey("allow.removed");
     public static final MessageKey ALLOW_NOT_LISTED = new MessageKey("allow.not_listed");
+    public static final MessageKey ALLOW_CHECK_LISTED = new MessageKey("allow.check.listed");
     public static final MessageKey ALLOW_TARGET = new MessageKey("allow.target");
     public static final MessageKey ALLOW_LIST_EMPTY = new MessageKey("allow.list.empty");
     public static final MessageKey ALLOW_LIST_HEADER = new MessageKey("allow.list.header");
@@ -369,6 +388,10 @@ public record MessageKey(String key) {
             new MessageKey("templates.reset.target");
 
     public static final MessageKey VICTIM_WARNED_AWAY = new MessageKey("victim.warned_away");
+    public static final MessageKey VICTIM_UNMUTED = new MessageKey("victim.unmuted");
+    public static final MessageKey VICTIM_UNWARNED = new MessageKey("victim.unwarned");
+    public static final MessageKey VICTIM_REVOKE_REASON_SUFFIX =
+            new MessageKey("victim.revoke_reason_suffix");
 
     public static final MessageKey COMMAND_DESCRIPTION_INFO =
             new MessageKey("command.description.info");
@@ -416,6 +439,7 @@ public record MessageKey(String key) {
     public static final MessageKey DELETE_DONE = new MessageKey("delete.done");
     public static final MessageKey INFO_EVIDENCE = new MessageKey("info.evidence");
     public static final MessageKey INFO_VISIBILITY = new MessageKey("info.visibility");
+    public static final MessageKey INFO_ISSUED_ADDRESS = new MessageKey("info.issued_address");
     public static final MessageKey INFO_ADDRESS_DECAYED =
             new MessageKey("info.address_decayed");
     public static final MessageKey INFO_ENDED = new MessageKey("info.ended");

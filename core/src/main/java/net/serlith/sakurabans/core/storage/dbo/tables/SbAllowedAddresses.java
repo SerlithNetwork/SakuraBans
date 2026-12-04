@@ -14,7 +14,6 @@ import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,8 +22,8 @@ public final class SbAllowedAddresses extends SbTable<SbAllowedAddressesRecord> 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    public final TableField<SbAllowedAddressesRecord, InetAddress> ADDRESS = createField(
-            DSL.name("address"), SbTypes.INET.nullable(false), this, "");
+    public final TableField<SbAllowedAddressesRecord, byte[]> ADDRESS_HASH = createField(
+            DSL.name("address_hash"), SbTypes.binary(32).nullable(false), this, "");
 
     public final TableField<SbAllowedAddressesRecord, OperatorKind> ADDED_BY_KIND = createField(
             DSL.name("added_by_kind"), SbTypes.OPERATOR_KIND.nullable(false), this, "");

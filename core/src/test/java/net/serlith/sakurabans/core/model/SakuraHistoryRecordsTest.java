@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.InetAddress;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +16,7 @@ class SakuraHistoryRecordsTest {
 
     private static final Instant FIRST = Instant.parse("2026-01-01T00:00:00Z");
     private static final Instant LAST = Instant.parse("2026-11-18T00:00:00Z");
+    private static final String HASH = "ab".repeat(32);
 
     @Test
     void lastSeenCantPrecedeFirstSeen() throws Exception {
@@ -23,7 +25,7 @@ class SakuraHistoryRecordsTest {
 
         assertThatThrownBy(() -> new SakuraNameRecord("Notch", LAST, FIRST))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SakuraAddressRecord(address, LAST, FIRST, null))
+        assertThatThrownBy(() -> new SakuraAddressRecord(HASH, address, LAST, FIRST, null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new SakuraPlayerProfileView(
                 uuid, "Notch", LAST, FIRST, null))
@@ -36,8 +38,16 @@ class SakuraHistoryRecordsTest {
         final InetAddress named = InetAddress.getByAddress("host", new byte[] {1, 2, 3, 4});
         final InetAddress plain = InetAddress.getByName("1.2.3.4");
 
-        assertThat(new SakuraAddressRecord(named, FIRST, LAST, "lobby")
-                .address().toString()).isEqualTo("/1.2.3.4");
+        assertThat(new SakuraAddressRecord(HASH, named, FIRST, LAST, "lobby")
+                .address().orElseThrow().toString()).isEqualTo("/1.2.3.4");
+        assertThat(new SakuraAddressRecord(HASH.toUpperCase(Locale.ROOT), null, FIRST, LAST,
+                null)).satisfies(redacted -> {
+                    assertThat(redacted.address()).isEmpty();
+                    assertThat(redacted.redacted()).isTrue();
+                    assertThat(redacted.hash()).isEqualTo(HASH);
+                });
+        assertThatThrownBy(() -> new SakuraAddressRecord("ab", null, FIRST, LAST, null))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThat(new SakuraPlayerProfileView(
                 UUID.randomUUID(), "Notch", FIRST, LAST, named).lastAddress())
                 .contains(plain);

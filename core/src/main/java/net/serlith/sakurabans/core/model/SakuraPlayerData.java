@@ -65,14 +65,12 @@ public final class SakuraPlayerData {
         }
     }
 
-    public record Erase(UUID uuid, long namesRemoved, long addressesRemoved,
-            long allowedAddressesRemoved, long victimAddressesCleared, long evidenceRemoved,
-            long punishmentsKept, long namesRedacted) implements EraseResult {
+    public record Erase(UUID uuid, long namesRemoved, long addressesRedacted,
+            long evidenceRemoved, long punishmentsKept, long namesRedacted)
+            implements EraseResult {
 
         public String summary() {
-            return "names=" + this.namesRemoved + ", addresses=" + this.addressesRemoved
-                    + ", allowed_addresses=" + this.allowedAddressesRemoved
-                    + ", victim_addresses_cleared=" + this.victimAddressesCleared
+            return "names=" + this.namesRemoved + ", addresses_redacted=" + this.addressesRedacted
                     + ", evidence=" + this.evidenceRemoved
                     + ", punishments_kept=" + this.punishmentsKept
                     + ", names_redacted=" + this.namesRedacted;

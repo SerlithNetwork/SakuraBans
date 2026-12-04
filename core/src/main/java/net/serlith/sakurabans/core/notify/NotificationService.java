@@ -10,9 +10,7 @@ import net.serlith.sakurabans.api.event.EventPriority;
 import net.serlith.sakurabans.api.event.PunishmentCreatedEvent;
 import net.serlith.sakurabans.api.event.PunishmentRevokedEvent;
 import net.serlith.sakurabans.api.event.Subscription;
-import net.serlith.sakurabans.api.model.Punishment;
-import net.serlith.sakurabans.api.model.PunishmentType;
-import net.serlith.sakurabans.api.model.Visibility;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
@@ -21,34 +19,80 @@ import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.message.Placeholders;
 import net.serlith.sakurabans.core.model.ActorSources;
+import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.model.PlayerCounts;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
-import net.serlith.sakurabans.core.player.NameCache;
+import net.serlith.sakurabans.core.player.NameLookup;
 import net.serlith.sakurabans.core.punish.PunishmentCounts;
+import net.serlith.sakurabans.core.scope.SakuraScopeService;
+import net.serlith.sakurabans.core.sync.SyncPacket;
+import net.serlith.sakurabans.core.sync.SyncService;
 import net.serlith.sakurabans.core.util.Futures;
 import org.jspecify.annotations.Nullable;
 
+import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class NotificationService {
 
     private static final Duration ALT_NOTICE_REPEAT = Duration.ofMinutes(30);
+    /**
+     * How long join notices about a just-banned player are held at least: the time for the
+     * ban to reach the server the player is on and for the proxy to send them on.
+     */
+    static final Duration FALLBACK_WINDOW = Duration.ofSeconds(10);
+
+    /** Where the action that is announced happened, as seen by the instance announcing it. */
+    public enum Origin {
+        /** Here: the local event bus. */
+        THIS_INSTANCE,
+        /** On another instance: a sync packet. */
+        OTHER_INSTANCE
+    }
+
+    /**
+     * Who already got the reply of the command behind an action (D40), and so isn't sent its
+     * notice: the player who ran it, or this instance's console.
+     */
+    private record Replied(@Nullable UUID player, boolean console) {
+
+        private static final Replied NOBODY = new Replied(null, false);
+
+        private static Replied to(final Operator operator, final String source,
+                final Origin origin) {
+            // Only commands reply. RCON's reply goes to the remote client, not to the console
+            // this instance prints its notices on, and an API caller gets no reply at all.
+            final UUID player = ActorSources.IN_GAME.equals(source)
+                    && operator instanceof PlayerOperator issuer ? issuer.uuid() : null;
+            final boolean console = origin == Origin.THIS_INSTANCE
+                    && ActorSources.CONSOLE.equals(source);
+            return player == null && !console ? NOBODY : new Replied(player, console);
+        }
+
+        private boolean got(final OnlinePlayer online) {
+            return online.uuid().equals(this.player);
+        }
+    }
 
     private final Platform platform;
     private final MessageService messages;
     private final Placeholders placeholders;
-    private final NameCache names;
+    private final NameLookup names;
     private final ConfigService config;
+    private final SakuraScopeService scopes;
     private final SakuraEventBus events;
     private final Throttle throttle;
+    private final SyncService sync;
     private final Executor worker;
     private final InstantSource clock;
     private final PunishmentCounts counts;
@@ -56,8 +100,9 @@ public final class NotificationService {
     private final List<Subscription> subscriptions = new ArrayList<>();
 
     public NotificationService(final Platform platform, final MessageService messages,
-            final Placeholders placeholders, final NameCache names, final ConfigService config,
-            final SakuraEventBus events, final Throttle throttle, final Executor worker,
+            final Placeholders placeholders, final NameLookup names, final ConfigService config,
+            final SakuraScopeService scopes, final SakuraEventBus events,
+            final Throttle throttle, final SyncService sync, final Executor worker,
             final InstantSource clock, final PunishmentCounts counts,
             final ComponentLogger logger) {
         this.platform = platform;
@@ -65,8 +110,10 @@ public final class NotificationService {
         this.placeholders = placeholders;
         this.names = names;
         this.config = config;
+        this.scopes = scopes;
         this.events = events;
         this.throttle = throttle;
+        this.sync = sync;
         this.worker = worker;
         this.clock = clock;
         this.counts = counts;
@@ -75,12 +122,13 @@ public final class NotificationService {
 
     public void start() {
         this.subscriptions.add(this.events.subscribe(PunishmentCreatedEvent.class,
-                EventPriority.MONITOR, event -> this.created(event.punishment())));
+                EventPriority.MONITOR,
+                event -> this.created(event.punishment(), Origin.THIS_INSTANCE)));
         this.subscriptions.add(this.events.subscribe(PunishmentRevokedEvent.class,
                 EventPriority.MONITOR, event -> this.revoked(event.punishment(),
                         event instanceof SakuraPunishmentRevokedEvent own
                                 ? own.visibility()
-                                : Visibility.NORMAL)));
+                                : Visibility.NORMAL, Origin.THIS_INSTANCE)));
     }
 
     public void stop() {
@@ -88,7 +136,7 @@ public final class NotificationService {
         this.subscriptions.clear();
     }
 
-    public void created(final Punishment punishment) {
+    public void created(final Punishment punishment, final Origin origin) {
         if (punishment.visibility() == Visibility.QUIET
                 || ActorSources.AUTO.equals(punishment.source())) {
             return;
@@ -100,61 +148,86 @@ public final class NotificationService {
             case WARN -> MessageKey.NOTIFY_WARN;
             case KICK -> MessageKey.NOTIFY_KICK;
         };
-        this.announce(punishment, key, punishment.visibility(), switch (punishment.visibility()) {
-            case NORMAL -> List.of(Permissions.notify(type));
-            case SILENT -> List.of(Permissions.notifySilent(type));
-            case HIDDEN, QUIET -> null;
-        });
+        final MessageKey broadcast = switch (type) {
+            case BAN -> MessageKey.BROADCAST_BAN;
+            case MUTE -> MessageKey.BROADCAST_MUTE;
+            case WARN -> MessageKey.BROADCAST_WARN;
+            case KICK -> MessageKey.BROADCAST_KICK;
+        };
+        // A shadow mute is never announced to players: they would learn of it.
+        this.announce(punishment, key, punishment.shadow() ? null : broadcast,
+                punishment.visibility(),
+                Replied.to(punishment.operator(), punishment.source(), origin),
+                locale -> TagResolver.empty());
     }
 
     public void altsAutoBanned(final Punishment ban, final List<String> names) {
         if (ban.visibility() == Visibility.QUIET || names.isEmpty()) {
             return;
         }
-        this.withCounts(ban, MessageKey.NOTIFY_ALTS_AUTO_BANNED, counts -> {
+        // Nobody got a reply about these accounts: the operator is told too.
+        this.prepared(ban, MessageKey.NOTIFY_ALTS_AUTO_BANNED, counts -> {
             final Renderer renderer = (locale, showAddresses) -> this.messages.render(
                     MessageKey.NOTIFY_ALTS_AUTO_BANNED, locale,
                     this.punishmentTags(ban, counts, locale, showAddresses),
                     Placeholder.unparsed("count", Integer.toString(names.size())),
                     Placeholder.unparsed("names", String.join(", ", names)),
-                    Placeholder.component("silent", ban.visibility() == Visibility.NORMAL
-                            ? Component.empty()
-                            : this.messages.render(MessageKey.NOTIFY_SILENT_TAG, locale)));
-            this.async(() -> {
-                switch (ban.visibility()) {
-                    case NORMAL -> this.send(Permissions.notify(PunishmentType.BAN), renderer);
-                    case SILENT ->
-                            this.send(Permissions.notifySilent(PunishmentType.BAN), renderer);
-                    default -> this.toConsole(renderer);
-                }
-            });
+                    this.visibilityTag(ban.visibility(), locale));
+            this.async(() -> this.send(ban.visibility(), PunishmentType.BAN, Replied.NOBODY,
+                    renderer, null, ban.scope()));
         });
     }
 
-    public void revoked(final Punishment punishment, final Visibility visibility) {
+    public void revoked(final Punishment punishment, final Visibility visibility,
+            final Origin origin) {
         if (visibility == Visibility.QUIET) {
             return;
         }
-        final PunishmentType type = punishment.type();
-        final MessageKey key = switch (type) {
+        final MessageKey key = switch (punishment.type()) {
             case BAN -> MessageKey.NOTIFY_UNBAN;
             case MUTE -> MessageKey.NOTIFY_UNMUTE;
             case WARN -> MessageKey.NOTIFY_UNWARN;
             case KICK -> throw new IllegalArgumentException("a kick can't be revoked");
         };
-        this.announce(punishment, key, visibility, switch (visibility) {
-            case NORMAL -> List.of(Permissions.notifyRevoke(type));
-            case SILENT -> List.of(Permissions.notifyRevoke(type), Permissions.notifySilent(type));
-            case HIDDEN, QUIET -> null;
-        });
+        final Replied replied = punishment.end().flatMap(PunishmentEnd::actor)
+                .map(revoker -> Replied.to(revoker.operator(), revoker.source(), origin))
+                .orElse(Replied.NOBODY);
+        final MessageKey broadcast = switch (punishment.type()) {
+            case BAN -> MessageKey.BROADCAST_UNBAN;
+            case MUTE -> MessageKey.BROADCAST_UNMUTE;
+            case WARN -> MessageKey.BROADCAST_UNWARN;
+            case KICK -> throw new IllegalArgumentException("a kick can't be revoked");
+        };
+        this.announce(punishment, key, punishment.shadow() ? null : broadcast, visibility,
+                replied, locale -> this.placeholders
+                .revokeReasonSuffix(punishment, MessageKey.NOTIFY_REVOKE_REASON_SUFFIX, locale));
     }
 
-    public void attemptedJoin(final String name, final Punishment ban,
+    /**
+     * A banned player was refused here: staff and the console are told, here and, through a
+     * packet, on every other instance. Not for a quiet ban, nor while throttled or held.
+     */
+    public void attemptedJoin(final LoginAttempt attempt, final Punishment ban,
             final @Nullable String country) {
-        if (!this.joinNoticeDue(name)) {
+        if (ban.visibility() == Visibility.QUIET
+                || !this.joinNoticeDue(attempt.uuid(), attempt.address())) {
             return;
         }
-        this.withCounts(ban, MessageKey.NOTIFY_ATTEMPT_JOIN, counts -> this.async(() ->
+        this.showJoinAttempt(ban, attempt.name(), country);
+        this.sync.publish(new SyncPacket.JoinAttemptPacket(ban.id(), attempt.uuid(),
+                attempt.name(), country));
+    }
+
+    public void joinAttemptReceived(final SyncPacket.JoinAttemptPacket packet,
+            final Punishment ban) {
+        if (ban.visibility() != Visibility.QUIET) {
+            this.showJoinAttempt(ban, packet.name(), packet.country().orElse(null));
+        }
+    }
+
+    private void showJoinAttempt(final Punishment ban, final String name,
+            final @Nullable String country) {
+        this.prepared(ban, MessageKey.NOTIFY_ATTEMPT_JOIN, counts -> this.async(() ->
                 this.send(Permissions.NOTIFY_ATTEMPT_JOIN, (locale, showAddresses) ->
                         this.messages.render(MessageKey.NOTIFY_ATTEMPT_JOIN, locale,
                                 this.punishmentTags(ban, counts, locale, showAddresses),
@@ -162,10 +235,21 @@ public final class NotificationService {
                                 Placeholders.country(country)))));
     }
 
-    public void attemptedGeoIp(final String name, final @Nullable String country) {
-        if (!this.joinNoticeDue(name)) {
+    /** {@code country} null: not known. */
+    public void attemptedGeoIp(final LoginAttempt attempt, final @Nullable String country) {
+        if (!this.joinNoticeDue(attempt.uuid(), attempt.address())) {
             return;
         }
+        this.showGeoIp(attempt.name(), country);
+        this.sync.publish(new SyncPacket.GeoIpAttemptPacket(attempt.uuid(), attempt.name(),
+                country));
+    }
+
+    public void geoIpAttemptReceived(final SyncPacket.GeoIpAttemptPacket packet) {
+        this.showGeoIp(packet.name(), packet.country().orElse(null));
+    }
+
+    private void showGeoIp(final String name, final @Nullable String country) {
         this.async(() -> this.send(Permissions.NOTIFY_ATTEMPT_JOIN, (locale, showAddresses) ->
                 this.messages.render(MessageKey.NOTIFY_ATTEMPT_GEOIP, locale,
                         Placeholder.unparsed("name", name), Placeholders.country(country != null
@@ -174,21 +258,77 @@ public final class NotificationService {
                                         locale)))));
     }
 
-    private boolean joinNoticeDue(final String name) {
-        return this.throttle.tryAcquire("join:" + name.toLowerCase(Locale.ROOT),
-                this.config.settings().notifications().attemptThrottle());
+    private boolean joinNoticeDue(final UUID uuid, final InetAddress address) {
+        return !this.throttle.held(addressKey(address))
+                && this.throttle.tryAcquire(joinKey(uuid),
+                        this.config.settings().notifications().attemptThrottle());
     }
 
+    private static String joinKey(final UUID uuid) {
+        return "join:" + uuid;
+    }
+
+    private static String addressKey(final InetAddress address) {
+        return "join-address:" + address.getHostAddress();
+    }
+
+    /**
+     * A ban was enforced here (issued here, or received from another instance), so its
+     * players may be sent to another server by a proxy, which then refuses them: those
+     * refusals are no attempts of the player's, and aren't announced for a while. A real
+     * attempt in that window isn't either. {@code players}: the online players it reached.
+     */
+    public void banEnforced(final Punishment ban, final Collection<UUID> players) {
+        final Duration throttle = this.config.settings().notifications().attemptThrottle();
+        final Duration window = throttle.compareTo(FALLBACK_WINDOW) > 0
+                ? throttle : FALLBACK_WINDOW;
+        switch (ban.victim()) {
+            case PlayerVictim player -> this.throttle.hold(joinKey(player.uuid()), window);
+            case AddressVictim address ->
+                    this.throttle.hold(addressKey(address.address()), window);
+            case CompositeVictim composite -> {
+                this.throttle.hold(joinKey(composite.uuid()), window);
+                this.throttle.hold(addressKey(composite.address()), window);
+            }
+            // A range or an erased address names nobody: only the players it reached here.
+            case AddressRangeVictim range -> {}
+            case ErasedAddressVictim erased -> {}
+        }
+        players.forEach(uuid -> this.throttle.hold(joinKey(uuid), window));
+    }
+
+    /**
+     * {@code visible}: the alts staff without {@code alts.viewhidden} hear of, null when they
+     * hear nothing; both lists are cut to {@code limit} here and sent so to other instances.
+     */
     public void joinedWithAlts(final UUID uuid, final String name, final List<AltEntry> alts,
             final @Nullable List<AltEntry> visible, final int limit,
             final @Nullable String country) {
         if (!this.throttle.tryAcquire("alts:" + uuid, ALT_NOTICE_REPEAT)) {
             return;
         }
+        final SyncPacket.AltsJoinPacket packet = new SyncPacket.AltsJoinPacket(uuid, name,
+                shown(alts, limit), visible == null ? null : shown(visible, limit), country);
+        this.altsJoinReceived(packet);
+        this.sync.publish(packet);
+    }
+
+    private static SyncPacket.AltsJoinPacket.Alts shown(final List<AltEntry> alts,
+            final int limit) {
+        return new SyncPacket.AltsJoinPacket.Alts(alts.size(), alts.stream()
+                .limit(Math.max(0, limit))
+                .map(alt -> new SyncPacket.AltsJoinPacket.Alt(alt.account().name(),
+                        !alt.activePunishments().isEmpty()))
+                .toList());
+    }
+
+    public void altsJoinReceived(final SyncPacket.AltsJoinPacket packet) {
         this.async(() -> {
-            final Renderer all = this.altsNotice(name, alts, limit, country);
-            final Renderer shown = visible == null ? null
-                    : this.altsNotice(name, visible, limit, country);
+            final String country = packet.country().orElse(null);
+            final Renderer all = this.altsNotice(packet.name(), packet.all(), country);
+            final Renderer shown = packet.visible()
+                    .map(visible -> this.altsNotice(packet.name(), visible, country))
+                    .orElse(null);
             final boolean censor = this.config.settings().display().censorIpAddresses();
             for (final OnlinePlayer player : this.platform.onlinePlayers()) {
                 if (!player.hasPermission(Permissions.ALTS_NOTIFY)) {
@@ -206,37 +346,55 @@ public final class NotificationService {
         });
     }
 
-    private Renderer altsNotice(final String name, final List<AltEntry> alts, final int limit,
+    private Renderer altsNotice(final String name, final SyncPacket.AltsJoinPacket.Alts alts,
             final @Nullable String country) {
         return (locale, showAddresses) -> {
             final List<Component> names = new ArrayList<>();
-            for (final AltEntry alt : alts.subList(0, Math.min(limit, alts.size()))) {
-                names.add(this.messages.render(alt.activePunishments().isEmpty()
-                                ? MessageKey.NOTIFY_ALTS_NAME
-                                : MessageKey.NOTIFY_ALTS_PUNISHED_NAME, locale,
-                        Placeholder.unparsed("name", alt.account().name())));
+            for (final SyncPacket.AltsJoinPacket.Alt alt : alts.shown()) {
+                names.add(this.messages.render(alt.punished()
+                                ? MessageKey.NOTIFY_ALTS_PUNISHED_NAME
+                                : MessageKey.NOTIFY_ALTS_NAME, locale,
+                        Placeholder.unparsed("name", alt.name())));
             }
             return this.messages.render(MessageKey.NOTIFY_ALTS_JOIN, locale,
                     Placeholder.unparsed("name", name),
-                    Placeholder.unparsed("count", Integer.toString(alts.size())),
+                    Placeholder.unparsed("count", Integer.toString(alts.count())),
                     Placeholder.component("alts", Component.join(JoinConfiguration.commas(true),
                             names)),
                     Placeholders.country(country));
         };
     }
 
+    /** Not for a quiet mute, nor while throttled. */
     public void attemptedChat(final OnlinePlayer player, final Punishment mute,
             final String message) {
-        if (!this.throttle.tryAcquire("chat:" + player.uuid(),
-                this.config.settings().notifications().attemptThrottle())) {
+        if (mute.visibility() == Visibility.QUIET
+                || !this.throttle.tryAcquire("chat:" + player.uuid(),
+                        this.config.settings().notifications().attemptThrottle())) {
             return;
         }
-        this.async(() -> this.send(Permissions.NOTIFY_ATTEMPT_CHAT, (locale, showAddresses) ->
+        final SyncPacket.ChatAttemptPacket packet = new SyncPacket.ChatAttemptPacket(mute.id(),
+                player.uuid(), player.name(), message);
+        this.async(() -> this.showChat(mute, player.name(), message,
+                this.counts.cached(player.uuid()).orElse(null)));
+        this.sync.publish(packet);
+    }
+
+    public void chatAttemptReceived(final SyncPacket.ChatAttemptPacket packet,
+            final Punishment mute) {
+        if (mute.visibility() != Visibility.QUIET) {
+            this.prepared(mute, MessageKey.NOTIFY_ATTEMPT_CHAT, counts -> this.async(() ->
+                    this.showChat(mute, packet.name(), packet.message(), counts)));
+        }
+    }
+
+    private void showChat(final Punishment mute, final String name, final String message,
+            final @Nullable PlayerCounts counts) {
+        this.send(Permissions.NOTIFY_ATTEMPT_CHAT, (locale, showAddresses) ->
                 this.messages.render(MessageKey.NOTIFY_ATTEMPT_CHAT, locale,
-                        this.punishmentTags(mute, this.counts.cached(player.uuid())
-                                .orElse(null), locale, showAddresses),
-                        Placeholder.unparsed("name", player.name()),
-                        Placeholder.unparsed("message", message))));
+                        this.punishmentTags(mute, counts, locale, showAddresses),
+                        Placeholder.unparsed("name", name),
+                        Placeholder.unparsed("message", message)));
     }
 
     @FunctionalInterface
@@ -244,20 +402,46 @@ public final class NotificationService {
         Component render(Locale locale, boolean showAddresses);
     }
 
+    /** {@code broadcastKey}: the public line, or null when players are never told. */
     private void announce(final Punishment punishment, final MessageKey key,
-            final Visibility visibility, final @Nullable List<String> permissions) {
-        this.withCounts(punishment, key, counts -> {
+            final @Nullable MessageKey broadcastKey, final Visibility visibility,
+            final Replied replied, final Function<Locale, TagResolver> extra) {
+        this.prepared(punishment, key, counts -> {
             final Renderer renderer = (locale, showAddresses) -> this.messages.render(key,
                     locale, this.punishmentTags(punishment, counts, locale, showAddresses),
-                    Placeholder.component("silent", visibility == Visibility.NORMAL
-                            ? Component.empty()
-                            : this.messages.render(MessageKey.NOTIFY_SILENT_TAG, locale)));
-            if (permissions == null) {
-                this.toConsole(renderer);
-            } else {
-                this.send(permissions, renderer);
-            }
+                    this.visibilityTag(visibility, locale), extra.apply(locale));
+            // Never an address, whoever reads it.
+            final Renderer broadcast = broadcastKey == null ? null
+                    : (locale, showAddresses) -> this.messages.render(broadcastKey, locale,
+                            this.punishmentTags(punishment, counts, locale, false),
+                            extra.apply(locale));
+            this.send(visibility, punishment.type(), replied, renderer, broadcast,
+                    punishment.scope());
         });
+    }
+
+    private TagResolver visibilityTag(final Visibility visibility, final Locale locale) {
+        return Placeholder.component("silent", switch (visibility) {
+            case NORMAL -> Component.empty();
+            case SILENT -> this.messages.render(MessageKey.NOTIFY_SILENT_TAG, locale);
+            case HIDDEN, QUIET -> this.messages.render(MessageKey.NOTIFY_HIDDEN_TAG, locale);
+        });
+    }
+
+    /**
+     * Then: the victim's name in the cache (read from the database on a miss, so another
+     * server shows a name, not a UUID), and its counts when the text uses them. Without a miss
+     * {@code then} runs at once, on this thread.
+     */
+    private void prepared(final Punishment punishment, final MessageKey key,
+            final Consumer<@Nullable PlayerCounts> then) {
+        final List<UUID> named = Placeholders.countedPlayer(punishment).stream().toList();
+        final CompletableFuture<Void> ready = this.names.warm(named).exceptionally(failure -> {
+            this.logger.warn("Could not read the name of {}; its UUID is shown", named, failure);
+            return null;
+        });
+        Futures.logged(ready.thenRun(() -> this.withCounts(punishment, key, then)), this.logger,
+                "notify of punishment " + punishment.id());
     }
 
     private void withCounts(final Punishment punishment, final MessageKey key,
@@ -274,14 +458,45 @@ public final class NotificationService {
                 "notify of punishment " + punishment.id());
     }
 
-    private void send(final String permission, final Renderer renderer) {
-        this.send(List.of(permission), renderer);
+    /**
+     * Normal: the notify holders, and everybody else with {@code broadcast} when the type is
+     * listed in {@code notifications.public} and the scope applies where they are; silent: the
+     * silent ones; hidden: the console only.
+     */
+    private void send(final Visibility visibility, final PunishmentType type,
+            final Replied replied, final Renderer renderer, final @Nullable Renderer broadcast,
+            final Scope scope) {
+        final String permission = switch (visibility) {
+            case NORMAL -> Permissions.notify(type);
+            case SILENT -> Permissions.notifySilent(type);
+            case HIDDEN, QUIET -> null;
+        };
+        if (permission != null) {
+            final boolean censor = this.config.settings().display().censorIpAddresses();
+            final boolean tellPlayers = broadcast != null && visibility == Visibility.NORMAL
+                    && this.config.settings().notifications().publicTypes().contains(type);
+            for (final OnlinePlayer player : this.platform.onlinePlayers()) {
+                if (replied.got(player)) {
+                    continue;
+                }
+                final Locale locale = player.locale().orElseGet(this.messages::defaultLocale);
+                if (player.hasPermission(permission)) {
+                    player.sendMessage(renderer.render(locale,
+                            !censor || player.hasPermission(Permissions.VIEW_IPS)));
+                } else if (tellPlayers && this.scopes.appliesTo(scope, player)) {
+                    player.sendMessage(broadcast.render(locale, false));
+                }
+            }
+        }
+        if (!replied.console()) {
+            this.toConsole(renderer);
+        }
     }
 
-    private void send(final List<String> permissions, final Renderer renderer) {
+    private void send(final String permission, final Renderer renderer) {
         final boolean censor = this.config.settings().display().censorIpAddresses();
         for (final OnlinePlayer player : this.platform.onlinePlayers()) {
-            if (permissions.stream().allMatch(player::hasPermission)) {
+            if (player.hasPermission(permission)) {
                 player.sendMessage(renderer.render(
                         player.locale().orElseGet(this.messages::defaultLocale),
                         !censor || player.hasPermission(Permissions.VIEW_IPS)));
@@ -300,7 +515,7 @@ public final class NotificationService {
             final boolean showAddresses) {
         final Instant now = this.clock.instant();
         return TagResolver.resolver(this.placeholders.punishment(punishment, locale, now,
-                this.names::name, showAddresses),
+                this.names::cached, showAddresses),
                 this.placeholders.playerCounts(counts, true, now));
     }
 

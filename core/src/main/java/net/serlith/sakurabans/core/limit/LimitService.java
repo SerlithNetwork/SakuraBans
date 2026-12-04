@@ -66,15 +66,20 @@ public final class LimitService implements PunishLimits {
             return new Prepared.Refused(Reason.TEMPLATE_REQUIRED);
         }
         final Optional<Duration> cooldown = group.cooldown(punishment.type());
-        if (!bypass && cooldown.isPresent() && this.cooldowns.remaining(actor.uuid(),
-                punishment.type(), cooldown.get(), this.clock.instant()).isPositive()) {
-            return new Prepared.Refused(Reason.COOLDOWN);
+        if (!bypass && cooldown.isPresent()) {
+            final Duration left = this.cooldowns.remaining(actor.uuid(), punishment.type(),
+                    cooldown.get(), this.clock.instant());
+            if (left.isPositive()) {
+                return new Prepared.Refused(Reason.COOLDOWN, left);
+            }
         }
         // After lifting their own punishment of this victim, staff wait before punishing it again.
-        if (!bypass && group.cooldownRedo().isPositive() && this.cooldowns.remainingRedo(
-                actor.uuid(), victimKey(punishment.victim()), group.cooldownRedo(),
-                this.clock.instant()).isPositive()) {
-            return new Prepared.Refused(Reason.COOLDOWN);
+        if (!bypass && group.cooldownRedo().isPositive()) {
+            final Duration left = this.cooldowns.remainingRedo(actor.uuid(),
+                    victimKey(punishment.victim()), group.cooldownRedo(), this.clock.instant());
+            if (left.isPositive()) {
+                return new Prepared.Refused(Reason.COOLDOWN, left);
+            }
         }
         final Optional<Duration> max = group.maxDuration(punishment.type());
         // A ladder's step decides its duration; the caps don't clip it.
@@ -92,10 +97,13 @@ public final class LimitService implements PunishLimits {
     private Prepared consoleCooldown(final Prepared.Ready ready, final LimitSettings limits) {
         final NewPunishment punishment = ready.punishment();
         final Duration cooldown = limits.consoleCooldown();
-        if (cooldown.isPositive() && this.cooldowns.remainingConsole(
-                victimKey(punishment.victim()), punishment.type(), cooldown,
-                this.clock.instant()).isPositive()) {
-            return new Prepared.Refused(Reason.COOLDOWN);
+        if (cooldown.isPositive()) {
+            final Duration left = this.cooldowns.remainingConsole(
+                    victimKey(punishment.victim()), punishment.type(), cooldown,
+                    this.clock.instant());
+            if (left.isPositive()) {
+                return new Prepared.Refused(Reason.COOLDOWN, left);
+            }
         }
         return ready;
     }

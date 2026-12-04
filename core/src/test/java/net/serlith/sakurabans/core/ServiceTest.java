@@ -36,6 +36,7 @@ import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.notify.Throttle;
 import net.serlith.sakurabans.core.permission.*;
 import net.serlith.sakurabans.core.player.NameCache;
+import net.serlith.sakurabans.core.player.NameLookup;
 import net.serlith.sakurabans.core.player.SakuraIntegrationRegistry;
 import net.serlith.sakurabans.core.punish.*;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
@@ -50,6 +51,7 @@ import org.junit.jupiter.api.BeforeEach;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -166,8 +168,9 @@ public abstract class ServiceTest extends DatabaseTest {
         this.displayIds = new DisplayIdCodec(new MetaRepository(this.storage), this.config);
         this.displayIds.load().join();
         this.syncService = new SyncService(this.published::add, this.log.logger());
-        this.allowList = new SakuraAllowListService(new AllowListRepository(this.storage),
-                this.syncService, this.config, this.clock);
+        this.allowList = new SakuraAllowListService(
+                new AllowListRepository(this.storage, this.hasher), this.hasher, this.syncService,
+                this.config, this.clock);
         this.allowList.reload().join();
         this.punishments = new PunishmentRepository(this.storage, this.hasher,
                 new PunishmentMapper(this.displayIds::display), this.allowList);
@@ -185,7 +188,8 @@ public abstract class ServiceTest extends DatabaseTest {
                         ref -> this.templates.definition(ref).map(StoredTemplate::template),
                         this.clock, this.counts, new DelegatingCountries());
         this.notifications = new NotificationService(this.platform, this.messages,
-                this.placeholders, this.names, this.config, this.bus, new Throttle(this.clock),
+                this.placeholders, new NameLookup(this.names, this.players), this.config,
+                this.scopes, this.bus, new Throttle(this.clock), this.syncService,
                 Runnable::run, this.clock, this.counts, this.log.logger());
         this.notifications.start();
         this.permissions = new PermissionService(this.platform, new DelegatingPermissions(),
@@ -206,7 +210,7 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.log.logger());
         this.enforcer = new LocalEnforcer(this.platform, this.scopes, this.punishments, this.mutes,
                 this.enforcementMessages, this.config, this.clock, this.ranges, this.counts,
-                this.log.logger());
+                this.notifications, this.log.logger());
         this.limits = new LimitService(this.config, this.permissions, new CooldownTracker(),
                 this.clock);
         this.templateRepository = new TemplateRepository(this.storage, this.hasher,
@@ -230,7 +234,6 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.templates, this.templateRepository, this.templateActions,
                 this.log.logger());
         this.playerData = new SakuraPlayerDataService(new PlayerDataRepository(this.storage,
-                this.hasher,
                 new PunishmentMapper(this.displayIds::display)), this.players,
                 new AuditRepository(this.storage), this.allowList, this.mutes, this.counts,
                 this.names,
@@ -252,6 +255,8 @@ public abstract class ServiceTest extends DatabaseTest {
         this.sweeper = new ExpirySweeper(this.lease,
                 new AuditRetention(new AuditRepository(this.storage), this.config, this.clock,
                         this.log.logger()),
+                new AddressSweep(new AddressRepository(this.storage), this.clock,
+                        this.log.logger()),
                 this.punishments, this.mutes, this.enforcer,
                 this.syncService, this.bus, this.executors, this.platform, this.clock,
                 this.log.logger());
@@ -260,6 +265,14 @@ public abstract class ServiceTest extends DatabaseTest {
         this.lifecycle.advance(LifecycleState.NEW, LifecycleState.CREATED);
         this.lifecycle.advance(LifecycleState.CREATED, LifecycleState.STARTING);
         this.lifecycle.advance(LifecycleState.STARTING, LifecycleState.RUNNING);
+    }
+
+    /**
+     * Past the time join notices about a just-banned player are held (N11), so the next
+     * attempt is announced.
+     */
+    protected final void afterTheBanHold() {
+        this.now.set(this.now.get().plus(Duration.ofMinutes(1)));
     }
 
     /** What receives other instances' packets, wired like {@code CoreComponents} does. */

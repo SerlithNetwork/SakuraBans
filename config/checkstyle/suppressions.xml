@@ -14,8 +14,8 @@
     <!-- Platform modules may import platform APIs. -->
     <suppress id="neutralImports" files="[\\/]platforms[\\/]"/>
 
-    <!-- One core test drives a real Brigadier tree, as Paper builds it. -->
-    <suppress id="neutralImports" files="[\\/]core[\\/]src[\\/]test[\\/].*BrigadierSuggestionsTest\.java"/>
+    <!-- Two core tests drive a real Brigadier tree, as Paper builds it. -->
+    <suppress id="neutralImports" files="[\\/]core[\\/]src[\\/]test[\\/].*Brigadier(Suggestions|Tree)Test\.java"/>
 
     <!-- Javadoc is mandatory in the public api module only. -->
     <suppress checks="MissingJavadocType|MissingJavadocMethod"

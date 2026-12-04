@@ -59,7 +59,7 @@ class TemplatePolicyTest extends ServiceTest {
         Assertions.assertThat(((LadderResult.Punished) step).punishment().visibility())
                 .isEqualTo(Visibility.SILENT);
         Assertions.assertThat(this.templates.find("raid").orElseThrow().template().silent())
-                .as("stored and read back").isTrue();
+                .as("stored and read back").contains(true);
     }
 
     @Test

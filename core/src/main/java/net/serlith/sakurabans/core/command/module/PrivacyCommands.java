@@ -5,7 +5,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.serlith.sakurabans.api.data.EraseResult;
 import net.serlith.sakurabans.api.data.PlayerDataExport;
 import net.serlith.sakurabans.api.data.PlayerDataResult;
-import net.serlith.sakurabans.api.model.Punishment;
+import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.data.SakuraPlayerDataService;
@@ -14,7 +14,6 @@ import net.serlith.sakurabans.core.model.ResolvedTarget;
 import net.serlith.sakurabans.core.model.TargetInput;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.TargetResolver;
-import net.serlith.sakurabans.core.storage.repository.AuditValues;
 import net.serlith.sakurabans.core.util.Scopes;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
@@ -23,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -143,11 +143,7 @@ public final class PrivacyCommands implements CommandModule {
                         Placeholder.unparsed("name", name(player)),
                         Placeholder.unparsed("names", Long.toString(erased.namesRemoved())),
                         Placeholder.unparsed("addresses",
-                                Long.toString(erased.addressesRemoved())),
-                        Placeholder.unparsed("allowed",
-                                Long.toString(erased.allowedAddressesRemoved())),
-                        Placeholder.unparsed("cleared",
-                                Long.toString(erased.victimAddressesCleared())),
+                                Long.toString(erased.addressesRedacted())),
                         Placeholder.unparsed("evidence", Long.toString(erased.evidenceRemoved())),
                         Placeholder.unparsed("redacted", Long.toString(erased.namesRedacted())),
                         Placeholder.unparsed("kept", Long.toString(erased.punishmentsKept())));
@@ -179,7 +175,9 @@ public final class PrivacyCommands implements CommandModule {
         }));
         json.add("addresses", array(export.addresses(), address -> {
             final JsonObject object = new JsonObject();
-            object.addProperty("address", address.address().getHostAddress());
+            object.addProperty("address",
+                    address.address().map(InetAddress::getHostAddress).orElse(null));
+            object.addProperty("hash", address.hash());
             object.addProperty("firstSeen", address.firstSeen().toString());
             object.addProperty("lastSeen", address.lastSeen().toString());
             object.addProperty("lastServer", address.lastServer().orElse(null));
@@ -220,18 +218,39 @@ public final class PrivacyCommands implements CommandModule {
         return array;
     }
 
+    /** A victim with its address in plain text, or its hash when the address was erased. */
+    private static String victim(final Victim victim) {
+        return switch (victim) {
+            case PlayerVictim player -> player.uuid().toString();
+            case AddressVictim address -> address.address().getHostAddress();
+            case CompositeVictim composite -> composite.uuid() + "@"
+                    + composite.address().getHostAddress();
+            case AddressRangeVictim range -> range.network().getHostAddress() + "/"
+                    + range.prefixLength();
+            case ErasedAddressVictim erased -> erased.uuid().map(uuid -> uuid + "@").orElse("")
+                    + "erased:" + erased.hash();
+        };
+    }
+
     private static JsonObject punishment(final Punishment punishment) {
         final JsonObject object = new JsonObject();
         object.addProperty("id", punishment.id());
         object.addProperty("type", punishment.type().name());
         object.addProperty("shadow", punishment.shadow());
-        object.addProperty("victim", AuditValues.victim(punishment.victim()));
+        object.addProperty("victim", victim(punishment.victim()));
         object.addProperty("scope", Scopes.format(punishment.scope()));
         object.addProperty("reason", punishment.reason());
         object.addProperty("createdAt", punishment.createdAt().toString());
         object.addProperty("expiresAt", punishment.expiresAt().map(Instant::toString).orElse(null));
         object.addProperty("ended", punishment.end().map(end -> end.kind().name()).orElse(null));
         object.addProperty("voided", punishment.voiding().isPresent());
+        punishment.issuedAddress().ifPresent(address -> {
+            final JsonObject issued = new JsonObject();
+            issued.addProperty("address",
+                    address.address().map(InetAddress::getHostAddress).orElse(null));
+            issued.addProperty("hash", address.hash());
+            object.add("issuedAddress", issued);
+        });
         return object;
     }
 

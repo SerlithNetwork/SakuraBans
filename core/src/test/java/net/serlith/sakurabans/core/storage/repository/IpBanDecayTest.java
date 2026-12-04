@@ -53,8 +53,13 @@ class IpBanDecayTest extends DatabaseTest {
             }
 
             @Override
-            public Set<InetAddress> allowedAddresses() {
+            public Set<String> allowedAddressHashes() {
                 return Set.of();
+            }
+
+            @Override
+            public boolean addressAllowed(final InetAddress address) {
+                return false;
             }
 
             @Override

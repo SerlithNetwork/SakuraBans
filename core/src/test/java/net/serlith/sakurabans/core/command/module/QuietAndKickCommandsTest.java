@@ -35,8 +35,7 @@ class QuietAndKickCommandsTest extends CommandTest {
                 InetAddresses.parseLiteral("198.51.100.1").orElseThrow())
                 .grant(Permissions.notify(PunishmentType.BAN),
                         Permissions.notifySilent(PunishmentType.BAN),
-                        Permissions.notify(PunishmentType.KICK),
-                        Permissions.notifyRevoke(PunishmentType.BAN));
+                        Permissions.notify(PunishmentType.KICK));
     }
 
     private List<Punishment> all() {
@@ -76,13 +75,21 @@ class QuietAndKickCommandsTest extends CommandTest {
 
     @Test
     void hideIsToldToTheConsoleOnlyAndNormalIsToldToStaff() {
-        this.run(this.console, "ban Steve --hide -r a");
+        final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod",
+                Permissions.punish(PunishmentType.BAN), Permissions.revoke(PunishmentType.BAN),
+                Permissions.flag(PunishmentType.BAN, "hide"));
+
+        this.run(mod, "ban Steve --hide -r a");
         Assertions.assertThat(this.only().visibility()).isEqualTo(Visibility.HIDDEN);
         Assertions.assertThat(this.staff.messages()).isEmpty();
-        Assertions.assertThat(this.platform.consoleMessages()).hasSize(1);
-        this.run(this.console, "unban Steve --hide");
-        this.platform.consoleMessages();
-        this.run(this.console, "ban Steve -r b");
+        Assertions.assertThat(this.platform.consoleMessages()).singleElement()
+                .satisfies(line -> Assertions.assertThat(plain(line))
+                        .startsWith("SakuraBans ...🖉 [Hidden] Mod banned Steve"));
+        this.run(mod, "unban Steve --hide");
+        Assertions.assertThat(this.platform.consoleMessages()).hasSize(2).last()
+                .satisfies(line -> Assertions.assertThat(plain(line))
+                        .contains("[Hidden] Mod unbanned Steve"));
+        this.run(mod, "ban Steve -r b");
         Assertions.assertThat(this.staff.messages()).hasSize(1);
     }
 

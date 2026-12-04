@@ -189,7 +189,7 @@ public final class TemplateFiles {
                 .groups(groups)
                 .message(message)
                 .display(display)
-                .silent(Boolean.TRUE.equals(silent))
+                .silent(silent)
                 .variant(variant);
         final List<FieldError> problems = builder.validate();
         if (!problems.isEmpty()) {
@@ -342,7 +342,7 @@ public final class TemplateFiles {
     private static @Nullable Boolean flag(final ConfigurationNode node, final String path,
             final List<ConfigIssue> errors) {
         if (node.virtual()) {
-            return false;
+            return null;
         }
         if (node.raw() instanceof Boolean value) {
             return value;
@@ -442,9 +442,7 @@ public final class TemplateFiles {
         if (template.display() != TemplateDisplay.CHAT) {
             tree.put("display", TemplateDisplays.key(template.display()));
         }
-        if (template.silent()) {
-            tree.put("silent", true);
-        }
+        template.silent().ifPresent(silent -> tree.put("silent", silent));
         return tree;
     }
 

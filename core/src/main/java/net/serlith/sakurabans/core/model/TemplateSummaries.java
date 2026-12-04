@@ -27,7 +27,7 @@ public final class TemplateSummaries {
                 + template.message().map(text -> " message=" + text).orElse("")
                 + (template.display() == TemplateDisplay.CHAT ? ""
                         : " display=" + TemplateDisplays.key(template.display()))
-                + (template.silent() ? " silent=true" : "");
+                + template.silent().map(silent -> " silent=" + silent).orElse("");
     }
 
     /** The kind's own fields, starting with a space. */

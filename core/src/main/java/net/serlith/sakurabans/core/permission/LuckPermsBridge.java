@@ -1,83 +1,96 @@
 package net.serlith.sakurabans.core.permission;
 
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import net.luckperms.api.LuckPerms;
-import net.luckperms.api.LuckPermsProvider;
-import net.luckperms.api.model.group.Group;
-import net.luckperms.api.model.user.User;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+// Created with the core, which on Paper is before any plugin is loaded: LuckPerms is looked up
+// on use, and only a missing API after start(), when every plugin is loaded, is final.
 public final class LuckPermsBridge implements OfflinePermissions {
 
     private static final String PROVIDER = "net.luckperms.api.LuckPermsProvider";
 
-    private final ComponentLogger logger;
-    private volatile @Nullable LuckPerms api;
+    /** Finds LuckPerms. */
+    @FunctionalInterface
+    public interface Lookup {
 
-    private LuckPermsBridge(final ComponentLogger logger) {
+        /**
+         * Throws {@link ClassNotFoundException} when the API isn't on the class path and
+         * {@link IllegalStateException} when LuckPerms is there but not enabled yet.
+         */
+        OfflinePermissions find() throws ClassNotFoundException;
+    }
+
+    private final Lookup lookup;
+    private final ComponentLogger logger;
+    private final AtomicBoolean warned = new AtomicBoolean();
+    private volatile @Nullable OfflinePermissions found;
+    private volatile boolean started;
+    private volatile boolean absent;
+
+    public LuckPermsBridge(final Lookup lookup, final ComponentLogger logger) {
+        this.lookup = lookup;
         this.logger = logger;
     }
 
-    public static OfflinePermissions detect(final ComponentLogger logger) {
-        try {
+    public static LuckPermsBridge standard(final ComponentLogger logger) {
+        return new LuckPermsBridge(() -> {
             Class.forName(PROVIDER, false, LuckPermsBridge.class.getClassLoader());
-        } catch (final ClassNotFoundException | LinkageError e) {
-            return OfflinePermissions.NONE;
-        }
-        return new LuckPermsBridge(logger);
+            return LuckPermsUsers.obtain();
+        }, logger);
     }
 
-    private @Nullable LuckPerms api() {
-        LuckPerms current = this.api;
-        if (current == null) {
-            try {
-                current = LuckPermsProvider.get();
-                this.api = current;
-            } catch (final IllegalStateException e) {
-                this.logger.warn("LuckPerms is installed but not loaded; offline permissions"
-                        + " are unknown for now");
-                return null;
+    @Override
+    public void started() {
+        this.started = true;
+        if (this.available()) {
+            this.logger.info("LuckPerms found: permissions of offline players are available");
+        } else if (this.absent) {
+            this.logger.info("LuckPerms not found: permissions of offline players are unknown");
+        }
+    }
+
+    private OfflinePermissions current() {
+        final OfflinePermissions known = this.found;
+        if (known != null) {
+            return known;
+        }
+        if (this.absent) {
+            return OfflinePermissions.NONE;
+        }
+        try {
+            final OfflinePermissions looked = this.lookup.find();
+            this.found = looked;
+            return looked;
+        } catch (final ClassNotFoundException | LinkageError e) {
+            this.absent = this.started;
+        } catch (final IllegalStateException e) {
+            if (this.warned.compareAndSet(false, true)) {
+                this.logger.warn("LuckPerms is installed but not enabled yet; offline permissions"
+                        + " are unknown until it is");
             }
         }
-        return current;
+        return OfflinePermissions.NONE;
     }
 
     @Override
     public boolean available() {
-        return this.api() != null;
+        return this.current().available();
     }
 
     @Override
     public CompletableFuture<Optional<Boolean>> has(final UUID uuid, final String node) {
-        final LuckPerms luckPerms = this.api();
-        if (luckPerms == null) {
-            return CompletableFuture.completedFuture(Optional.empty());
-        }
-        return luckPerms.getUserManager().loadUser(uuid).thenApply(user -> Optional.of(
-                user.getCachedData().getPermissionData().checkPermission(node).asBoolean()));
+        return this.current().has(uuid, node);
     }
 
     @Override
     public CompletableFuture<OptionalInt> weight(final UUID uuid) {
-        final LuckPerms luckPerms = this.api();
-        if (luckPerms == null) {
-            return CompletableFuture.completedFuture(OptionalInt.empty());
-        }
-        return luckPerms.getUserManager().loadUser(uuid)
-                .thenApply(user -> weightOf(luckPerms, user));
-    }
-
-    private static OptionalInt weightOf(final LuckPerms luckPerms, final User user) {
-        return user.getInheritedGroups(user.getQueryOptions()).stream()
-                .map(Group::getWeight)
-                .filter(OptionalInt::isPresent)
-                .mapToInt(OptionalInt::getAsInt)
-                .max();
+        return this.current().weight(uuid);
     }
 
 }

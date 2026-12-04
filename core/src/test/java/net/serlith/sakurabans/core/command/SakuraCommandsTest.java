@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
+import org.incendo.cloud.context.CommandContext;
 import org.junit.jupiter.api.Test;
 
 /** Errors, help and the lifecycle through Cloud on Adventure 5.2 (open question 14.1). */
@@ -69,5 +70,36 @@ class SakuraCommandsTest extends CommandTest {
 
         this.run(this.console, "sb help");
         Assertions.assertThat(this.console.texts()).anyMatch(text -> text.contains("Help (1/"));
+    }
+
+    @Test
+    void choiceListInParseErrorIsRendered() {
+        this.run(this.console, "alts Steve nonsense");
+
+        Assertions.assertThat(this.console.last())
+                .contains("'nonsense' is not one of ")
+                .contains("lenient, normal, stern, strict")
+                .doesNotContain("<");
+    }
+
+    @Test
+    void whatEscapesHandlerIsRenderedThroughTheMessages() {
+        final CommandContext<CommandActor> context = new CommandContext<>(this.console,
+                this.manager);
+
+        Assertions.assertThatCode(() -> this.manager.exceptionController()
+                .handleException(context, new IllegalStateException("boom")))
+                .doesNotThrowAnyException();
+
+        Assertions.assertThat(this.console.last())
+                .contains("Something went wrong. Please tell an administrator (incident ")
+                .doesNotContain("<danger>");
+    }
+
+    @Test
+    void theUsageLineListsTheFlagsWhenTheInputFailsAtThem() {
+        this.run(this.console, "ban Steve 1h -r Griefing");
+
+        Assertions.assertThat(this.console.last()).contains("Usage: /ban <target> [--silent");
     }
 }

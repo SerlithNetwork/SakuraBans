@@ -11,8 +11,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
-/** With display.censor-ip-addresses off (the default), nobody's audit view is masked. */
+/** With display.censor-ip-addresses off, nobody's audit view is masked. */
 class AuditUncensoredTest extends CommandTest {
+
+    @Override
+    protected String configYaml() {
+        return "display:\n  censor-ip-addresses: false\n";
+    }
 
     @Test
     void addressesShowToAuditorsWithoutViewips() {

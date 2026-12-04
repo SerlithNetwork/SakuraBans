@@ -58,6 +58,9 @@ public final class SakuraBansVelocity {
 
     @Subscribe
     public void onProxyInitialization(final ProxyInitializeEvent event) {
+        // No token mapping for TokenParsers.CLASSES: Velocity has no custom argument types, so
+        // their values keep word()'s characters here (docs: getting-started/installation,
+        // "Command arguments on Velocity").
         final VelocityCommandManager<CommandActor> commands = new VelocityCommandManager<>(
                 this.container, this.proxy, ExecutionCoordinator.simpleCoordinator(),
                 new VelocitySenderMapper());

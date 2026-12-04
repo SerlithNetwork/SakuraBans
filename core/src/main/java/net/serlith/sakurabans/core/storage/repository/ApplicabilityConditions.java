@@ -20,6 +20,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -99,8 +100,7 @@ final class ApplicabilityConditions {
                 return branches;
             }
         }
-        final boolean addressCounts = address != null
-                && !policy.allowedAddresses().contains(address);
+        final boolean addressCounts = address != null && !policy.addressAllowed(address);
         if (addressCounts) {
             branches.add(DSL.select(victims.ID).from(victims)
                     .where(victims.ADDRESS_HASH.eq(hasher.hash(address)))
@@ -114,7 +114,8 @@ final class ApplicabilityConditions {
                     .and(rules.counts(known)), byAddress, notOwn));
         }
         if (strictness == AddressStrictness.STERN || strictness == AddressStrictness.STRICT) {
-            final Select<Record1<UUID>> linked = rules.linked(uuid, addressCounts ? address : null);
+            final byte[] counted = addressCounts ? hasher.hash(address) : null;
+            final Select<Record1<UUID>> linked = rules.linked(uuid, counted);
             final SbPlayerAddresses theirs = SakuraTables.PLAYER_ADDRESSES.as("sb_theirs");
             branches.add(onAddresses(DSL.select(theirs.ADDRESS_HASH).from(theirs)
                     .where(theirs.UUID.in(linked))
@@ -122,7 +123,7 @@ final class ApplicabilityConditions {
             if (strictness == AddressStrictness.STRICT && !decayable) {
                 // A player ban covers the player's alts.
                 branches.add(DSL.select(victims.ID).from(victims)
-                        .where(victims.UUID.in(rules.linked(uuid, addressCounts ? address : null)))
+                        .where(victims.UUID.in(rules.linked(uuid, counted)))
                         .and(victims.KIND.in(VictimKind.PLAYER, VictimKind.COMPOSITE)));
             }
         }
@@ -143,9 +144,10 @@ final class ApplicabilityConditions {
         final List<Condition> conditions = new ArrayList<>();
         policy.recordExpiration().ifPresent(expiration ->
                 conditions.add(table.LAST_SEEN.ge(now.minus(expiration))));
-        final Set<InetAddress> allowed = policy.allowedAddresses();
+        final Set<String> allowed = policy.allowedAddressHashes();
         if (!allowed.isEmpty()) {
-            conditions.add(table.ADDRESS.notIn(allowed));
+            conditions.add(table.ADDRESS_HASH.notIn(allowed.stream()
+                    .map(HexFormat.of()::parseHex).toList()));
         }
         return DSL.and(conditions);
     }
@@ -156,16 +158,17 @@ final class ApplicabilityConditions {
             return ApplicabilityConditions.counts(table, this.policy, this.now);
         }
 
+        /** {@code addressHash}: the connection's address, by its hash. */
         Select<Record1<UUID>> linked(final @Nullable UUID uuid,
-                final @Nullable InetAddress address) {
+                final byte @Nullable [] addressHash) {
             final SbPlayerAddresses mine = SakuraTables.PLAYER_ADDRESSES.as("sb_mine");
             final SbPlayerAddresses others = SakuraTables.PLAYER_ADDRESSES.as("sb_others");
             final List<Condition> sources = new ArrayList<>();
             if (uuid != null) {
                 sources.add(mine.UUID.eq(uuid));
             }
-            if (address != null) {
-                sources.add(mine.ADDRESS.eq(address));
+            if (addressHash != null) {
+                sources.add(mine.ADDRESS_HASH.eq(addressHash));
             }
             final List<Condition> conditions = new ArrayList<>();
             conditions.add(DSL.or(sources));
@@ -177,7 +180,7 @@ final class ApplicabilityConditions {
                 conditions.add(others.UUID.notIn(allowed));
             }
             return DSL.selectDistinct(others.UUID).from(mine)
-                    .join(others).on(others.ADDRESS.eq(mine.ADDRESS))
+                    .join(others).on(others.ADDRESS_HASH.eq(mine.ADDRESS_HASH))
                     .where(DSL.and(conditions));
         }
     }

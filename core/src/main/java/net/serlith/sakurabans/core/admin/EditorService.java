@@ -1042,7 +1042,9 @@ public final class EditorService {
                     && (Durations.parse(text).isPresent() || Durations.isZero(text))
                     ? text : null;
             case STRING_LIST -> value instanceof List<?> list
-                    && list.stream().allMatch(String.class::isInstance) ? list : null;
+                    && list.stream().allMatch(String.class::isInstance)
+                    && (entry.options().isEmpty() || entry.options().containsAll(list))
+                    ? list : null;
             case MAP -> value instanceof Map<?, ?> ? value : null;
         };
         if (converted == null) {
@@ -1053,7 +1055,8 @@ public final class EditorService {
                 case STRING -> "must be a text";
                 case ENUM -> "must be one of " + String.join(", ", entry.options());
                 case DURATION -> "must be a duration like 30s, 1h30m or 7d";
-                case STRING_LIST -> "must be a list of texts";
+                case STRING_LIST -> entry.options().isEmpty() ? "must be a list of texts"
+                        : "must be a list of " + String.join(", ", entry.options());
                 case MAP -> "must be an object";
             }));
             return null;

@@ -82,6 +82,15 @@ public final class EnforcementMessages {
         return this.victim(MessageKey.VICTIM_WARNED, warn, locale);
     }
 
+    /** To the victim of a mute or warning staff lifted. */
+    public Component lifted(final Punishment punishment, final Locale locale) {
+        return this.messages.render(punishment.type() == PunishmentType.MUTE
+                        ? MessageKey.VICTIM_UNMUTED : MessageKey.VICTIM_UNWARNED, locale,
+                this.tags(punishment, locale, false),
+                this.placeholders.revokeReasonSuffix(punishment,
+                        MessageKey.VICTIM_REVOKE_REASON_SUFFIX, locale));
+    }
+
     public Component noticeBody(final Punishment punishment, final Locale locale) {
         final MessageKey key = punishment.type() != PunishmentType.MUTE ? MessageKey.DIALOG_WARNED
                 : punishment.permanent() ? MessageKey.DIALOG_MUTED

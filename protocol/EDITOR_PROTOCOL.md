@@ -207,8 +207,10 @@ variant (from the global definition once the variant is deleted).
   (`chat`, the default, or `dialog`: the mute notice and the warning shown to an online
   player as a dialog, with chat as the fallback where the platform can't show one; only on
   a mute or warn preset that isn't a shadow mute, or a ladder with a mute or warn step) and
-  `silent` (`true`: its punishments are silent, as with `-s`, unless the command asks for
-  `--hide` or `--quiet`; `false`, the default, is left out). `permission-required` also
+  `silent` (three states: `true`, its punishments are silent, as with `-s`; `false`, they are
+  public even when the network's `notifications.silent-by-default` is on; left out, that
+  setting decides. A flag on the command, `-p`, `-s`, `--hide` or `--quiet`, wins over it. Both
+  sides keep `false` as written and never add the key to a definition that doesn't have it). `permission-required` also
   guards revoking, editing, voiding, deleting and overriding the template's punishments.
 - presets only: `duration`, a duration (`7d`) or `permanent`; left out, the command decides.
   A kick has none. Every duration in a definition (`duration`, a step's, `expiry`) is whole

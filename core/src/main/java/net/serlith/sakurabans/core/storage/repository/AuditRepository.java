@@ -15,9 +15,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public final class AuditRepository {
@@ -115,6 +117,19 @@ public final class AuditRepository {
                     .reversed());
             return List.copyOf(all.subList(0, Math.min(limit, all.size())));
         });
+    }
+
+    /**
+     * The addresses the entries refer to by token or subject, with one query: what a reader needs
+     * to show them ({@link AuditAddresses#resolve}).
+     */
+    public CompletableFuture<AuditAddresses> addresses(final Collection<AuditEntry> entries) {
+        final Set<String> hashes = AuditAddresses.hashes(entries);
+        if (hashes.isEmpty()) {
+            return CompletableFuture.completedFuture(AuditAddresses.NONE);
+        }
+        return this.storage.read(dsl ->
+                new AuditAddresses(AddressRepository.plaintext(dsl, hashes)));
     }
 
     public CompletableFuture<Integer> prune(final Instant before, final int limit) {

@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** {@code templates.yml}: the shipped seed, both shapes, errors with paths, exports. */
 class TemplateFilesTest {
@@ -276,7 +277,7 @@ class TemplateFilesTest {
     }
 
     @Test
-    void silentIsReadOnEveryKindAndLeftOutWhenFalse() throws Exception {
+    void silentIsThreeValuedAndKeptAsWritten() throws Exception {
         final TemplateFiles.Read read = this.read(
                 """
                 templates:
@@ -293,6 +294,9 @@ class TemplateFilesTest {
                     reason: Ladder
                     steps: [warn, ban 1d]
                     silent: true
+                  unset:
+                    type: ban
+                    reason: Unset
                   broken:
                     type: mute
                     reason: Broken
@@ -301,13 +305,21 @@ class TemplateFilesTest {
 
         Assertions.assertThat(read.templates()).extracting(TemplateInfo::name,
                         TemplateInfo::silent)
-                .containsExactly(Assertions.tuple("raid", true), Assertions.tuple("loud", false),
-                        Assertions.tuple("ladder", true));
+                .containsExactly(Assertions.tuple("raid", Optional.of(true)),
+                        Assertions.tuple("loud", Optional.of(false)),
+                        Assertions.tuple("ladder", Optional.of(true)),
+                        Assertions.tuple("unset", Optional.empty()));
         Assertions.assertThat(read.errors()).extracting(ConfigIssue::path, ConfigIssue::message)
                 .containsExactly(Assertions.tuple("templates.broken.silent",
                         "must be true or false"));
         Assertions.assertThat(TemplateFiles.tree(read.templates().get(1)))
+                .containsEntry("silent", false);
+        Assertions.assertThat(TemplateFiles.tree(read.templates().get(3)))
                 .doesNotContainKey("silent");
+        Assertions.assertThat(TemplateSummaries.summary(read.templates().get(3)))
+                .doesNotContain("silent");
+        Assertions.assertThat(TemplateSummaries.summary(read.templates().get(1)))
+                .endsWith(" silent=false");
         Assertions.assertThat(TemplateFiles.tree(read.templates().getFirst())).containsEntry(
                 "silent", true);
         Assertions.assertThat(TemplateSummaries.summary(read.templates().getFirst()))

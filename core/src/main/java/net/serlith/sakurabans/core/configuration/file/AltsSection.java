@@ -18,6 +18,7 @@ public final class AltsSection {
     private List<String> hiddenPlayers = new ArrayList<>();
     private AltAutoBan autoBan = AltAutoBan.DISABLED;
     private int autoBanConfirmAbove = 5;
+    private boolean iphistoryConsoleOnly = true;
 
     @Getter
     @ConfigSerializable

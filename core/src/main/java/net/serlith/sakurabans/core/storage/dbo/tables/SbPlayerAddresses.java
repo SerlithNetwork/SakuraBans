@@ -11,7 +11,6 @@ import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -23,9 +22,6 @@ public final class SbPlayerAddresses extends SbTable<SbPlayerAddressesRecord> {
 
     public final TableField<SbPlayerAddressesRecord, UUID> UUID = createField(
             DSL.name("uuid"), SbTypes.UUID.nullable(false), this, "");
-
-    public final TableField<SbPlayerAddressesRecord, InetAddress> ADDRESS = createField(
-            DSL.name("address"), SbTypes.INET.nullable(false), this, "");
 
     public final TableField<SbPlayerAddressesRecord, Instant> FIRST_SEEN = createField(
             DSL.name("first_seen"), SbTypes.INSTANT.nullable(false), this, "");
@@ -67,14 +63,13 @@ public final class SbPlayerAddresses extends SbTable<SbPlayerAddressesRecord> {
     @Override
     public List<Index> getIndexes() {
         return List.of(
-                Indexes.PLAYER_ADDRESSES_ADDRESS_IX);
+                Indexes.PLAYER_ADDRESSES_HASH_IX);
     }
 
     @Override
     public List<Constraint> checks() {
         return List.of(
-                this.check("address_ck",
-                        octets(this.ADDRESS).in(4, 16).and(octets(this.ADDRESS_HASH).eq(32))));
+                this.check("address_ck", octets(this.ADDRESS_HASH).eq(32)));
     }
 
     @Override

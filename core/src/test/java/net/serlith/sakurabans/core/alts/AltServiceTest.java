@@ -59,7 +59,8 @@ class AltServiceTest extends ServiceTest {
 
         final AltEntry alex = this.altService.alts(STEVE, AddressStrictness.NORMAL).join()
                 .getFirst();
-        Assertions.assertThat(alex.sharedAddresses()).containsExactly(this.a2);
+        Assertions.assertThat(alex.sharedAddresses())
+                .extracting(shared -> shared.address().orElseThrow()).containsExactly(this.a2);
         Assertions.assertThat(alex.activePunishments()).containsExactly(PunishmentType.MUTE);
         Assertions.assertThat(AltService.anyPunished(List.of(alex))).isTrue();
     }

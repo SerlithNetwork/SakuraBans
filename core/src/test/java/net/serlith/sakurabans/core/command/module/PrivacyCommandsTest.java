@@ -37,7 +37,24 @@ class PrivacyCommandsTest extends CommandTest {
         Assertions.assertThat(this.console.last()).contains("--confirm");
         Assertions.assertThat(this.players.profile(STEVE).join()).isPresent();
         this.run(this.console, "sb privacy erase Steve --confirm");
-        Assertions.assertThat(this.console.last()).contains("Erased", "1 names");
-        Assertions.assertThat(this.players.profile(STEVE).join()).isEmpty();
+        Assertions.assertThat(this.console.last()).contains("Erased", "1 names removed",
+                "addresses kept only as hashes");
+        // The profile stays for its address links, without the name.
+        Assertions.assertThat(this.players.profile(STEVE).join()).hasValueSatisfying(profile ->
+                Assertions.assertThat(profile.name()).isEqualTo("erased"));
+
+        // Exported again: the address as its hash, without plain text.
+        Files.delete(files.getFirst());
+        this.run(this.console, "sb privacy export " + STEVE);
+        try (Stream<Path> listing = Files.list(this.dir.resolve("exports"))) {
+            Assertions.assertThat(listing.toList()).singleElement().satisfies(file -> {
+                final JsonObject address = JsonParser.parseString(Files.readString(file))
+                        .getAsJsonObject().getAsJsonArray("addresses").get(0)
+                        .getAsJsonObject();
+                Assertions.assertThat(address.get("address").isJsonNull()).isTrue();
+                Assertions.assertThat(address.get("hash").getAsString())
+                        .isEqualTo(this.hasher.hex(this.home));
+            });
+        }
     }
 }

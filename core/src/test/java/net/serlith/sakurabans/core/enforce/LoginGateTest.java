@@ -66,6 +66,7 @@ class LoginGateTest extends ServiceTest {
                 .grant(staffPermissions());
         final Punishment ban = this.ban(PlayerVictim.of(STEVE));
         final int before = staff.messages().size();
+        this.afterTheBanHold();
 
         final LoginDecision decision = this.login(STEVE, "Steve", null);
 

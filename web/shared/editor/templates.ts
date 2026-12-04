@@ -62,8 +62,11 @@ interface CommonForm {
   message: string
   /** How the mute notice and the warning reach an online player; chat by default. */
   display: TemplateDisplay
-  /** Its punishments are silent unless the command hides them further. */
-  silent: boolean
+  /**
+   * `true`: its punishments are silent; `false`: public; `null` (left out of the file): the
+   * network's notifications.silent-by-default decides. A flag on the command wins.
+   */
+  silent: boolean | null
   /** Keys this site doesn't know (or that don't belong to this kind), kept as they came. */
   extra: Record<string, JsonValue>
 }
@@ -287,7 +290,7 @@ function common(name: string): CommonForm {
     groups: [],
     message: '',
     display: 'chat',
-    silent: false,
+    silent: null,
     extra: {}
   }
 }
@@ -464,7 +467,7 @@ export function readTemplate(name: string, tree: unknown): ReadTemplate {
     groups: [],
     message: text('message') ?? '',
     display: readDisplay(text('display'), add),
-    silent: flag('silent'),
+    silent: tree.silent === undefined ? null : flag('silent'),
     extra
   }
   if (tree.groups !== undefined) {
@@ -694,8 +697,8 @@ export function formToDefinition(form: TemplateForm): TemplateDefinition {
   if (form.display !== 'chat') {
     definition.display = form.display
   }
-  if (form.silent) {
-    definition.silent = true
+  if (form.silent !== null) {
+    definition.silent = form.silent
   }
   for (const [key, value] of Object.entries(form.extra)) {
     definition[key] = value

@@ -1,7 +1,7 @@
 // Limits the plugin enforces, mirrored for client-side validation (the plugin checks again).
 
 export const MAX_IDENTIFIER = 64
-export const MAX_REASON = 1024
+export const MAX_REASON = 2048
 export const MAX_MESSAGE = 4096
 export const MAX_STEPS = 64
 export const MAX_GROUPS = 16

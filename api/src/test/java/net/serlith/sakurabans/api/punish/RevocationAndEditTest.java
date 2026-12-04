@@ -42,7 +42,7 @@ class RevocationAndEditTest {
         final RevocationRequest request = RevocationRequest.builder(
                 RevocationTarget.ById.of(3), CONSOLE).reason("appeal").build();
 
-        assertThat(request.visibility()).isEqualTo(Visibility.NORMAL);
+        assertThat(request.visibility()).as("nothing asked: the default decides").isEmpty();
         assertThat(request.ownOnly()).isFalse();
         assertThat(request.toBuilder().build()).isEqualTo(request);
         assertThatThrownBy(() -> request.toBuilder().reason("x".repeat(Lengths.MAX_REASON + 1))
@@ -77,7 +77,7 @@ class RevocationAndEditTest {
         final RollbackRequest request = RollbackRequest.builder(
                 PlayerOperator.of(UUID.randomUUID(), "Mod"), Instant.EPOCH, CONSOLE).build();
 
-        assertThat(request.visibility()).isEqualTo(Visibility.NORMAL);
+        assertThat(request.visibility()).as("nothing asked: the default decides").isEmpty();
         assertThat(request.reason()).isEmpty();
         assertThat(request.toBuilder().build()).isEqualTo(request);
     }

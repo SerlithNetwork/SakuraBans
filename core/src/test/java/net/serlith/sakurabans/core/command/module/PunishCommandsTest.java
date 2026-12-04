@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.command.PunishFlags;
+import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.InetAddresses;
@@ -12,6 +13,8 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
 
@@ -179,6 +182,67 @@ class PunishCommandsTest extends CommandTest {
         Assertions.assertThat(this.console.last()).contains("already has an active ban");
         this.run(this.console, "ban Steve --server survival -o -r hacking");
         Assertions.assertThat(this.all()).hasSize(2);
+    }
+
+    @Test
+    void overrideSaysWhichPunishmentItReplacedAndIfLongerHasItsOwnRefusal() {
+        this.run(this.console, "ban Steve -d 7d -r hacking");
+        final String first = this.only().displayId();
+        this.console.clear();
+
+        this.run(this.console, "ban Steve -d 1d --if-longer -r hacking");
+        Assertions.assertThat(this.console.last()).contains("isn't longer")
+                .doesNotContain("Use -o");
+
+        this.run(this.console, "ban Steve -d 30d --if-longer -r hacking");
+        Assertions.assertThat(this.console.last()).contains("Banned Steve",
+                "(replaced #" + first + ")");
+
+        this.run(this.console, "ban Steve -d 1d -r hacking");
+        Assertions.assertThat(this.console.last()).contains("Use -o to replace it");
+    }
+
+    @Test
+    void cooldownSaysHowLongToWait() throws IOException {
+        Files.writeString(this.dir.resolve("limits.yml"),
+                """
+                console-cooldown: 5m
+                groups: {}
+                """);
+        Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
+
+        this.run(this.console, "mute Steve -r spam");
+        this.now.set(this.now.get().plus(Duration.ofSeconds(30)));
+        this.run(this.console, "mute Steve -r spam");
+
+        Assertions.assertThat(this.console.last())
+                .contains("Wait 4 minutes and 30 seconds before punishing again");
+    }
+
+    @Test
+    void remoteConsoleIsTheConsoleWithItsOwnSource() {
+        final FakeCommandActor rcon = FakeCommandActor.theRemoteConsole();
+
+        this.run(rcon, "ban Steve --sender Bot -r griefing");
+        Assertions.assertThat(this.only().source()).isEqualTo("console");
+        this.run(rcon, "mute Steve -r spam");
+        final Punishment mute = this.all().stream()
+                .filter(punishment -> punishment.type() == PunishmentType.MUTE)
+                .findFirst().orElseThrow();
+
+        Assertions.assertThat(mute.operator()).isEqualTo(ConsoleOperator.INSTANCE);
+        Assertions.assertThat(mute.source()).isEqualTo("rcon");
+        this.run(rcon, "sakurabans audit");
+        Assertions.assertThat(String.join("\n", rcon.texts()))
+                .contains("by Console (remote console)");
+    }
+
+    @Test
+    void kickShowsItsIdLikeTheOtherReplies() {
+        this.run(this.console, "kick Steve -r being rude");
+
+        Assertions.assertThat(this.console.last()).contains("Kicked Steve: being rude #"
+                + this.only().displayId());
     }
 
     @Test

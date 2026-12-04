@@ -79,7 +79,7 @@ public final class MuteCache {
         return direct
                 .thenCompose(mutes -> address == null
                         ? CompletableFuture.completedFuture(mutes)
-                        : this.punishments.restoreErased(mutes, uuid, address)
+                        : this.punishments.restoreErased(mutes, uuid, address, now)
                                 .thenApply(restored -> restored.orElse(mutes)))
                 .thenCompose(mutes -> (everyScope
                                 ? this.ranges.matchingInEveryScope(PunishmentType.MUTE, uuid,

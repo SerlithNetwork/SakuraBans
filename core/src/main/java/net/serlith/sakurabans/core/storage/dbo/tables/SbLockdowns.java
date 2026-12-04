@@ -24,7 +24,7 @@ public final class SbLockdowns extends SbTable<SbLockdownsRecord> {
             DSL.name("scope_id"), SQLDataType.INTEGER.nullable(false), this, "");
 
     public final TableField<SbLockdownsRecord, String> REASON = createField(
-            DSL.name("reason"), SQLDataType.VARCHAR(1024).nullable(false), this, "");
+            DSL.name("reason"), SQLDataType.VARCHAR(2048).nullable(false), this, "");
 
     public final TableField<SbLockdownsRecord, OperatorKind> STARTED_BY_KIND = createField(
             DSL.name("started_by_kind"), SbTypes.OPERATOR_KIND.nullable(false), this, "");

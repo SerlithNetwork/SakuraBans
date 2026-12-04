@@ -11,7 +11,6 @@ import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
-import java.net.InetAddress;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -36,8 +35,8 @@ public final class SbPlayers extends SbTable<SbPlayersRecord> {
     public final TableField<SbPlayersRecord, Instant> LAST_SEEN = createField(
             DSL.name("last_seen"), SbTypes.INSTANT.nullable(false), this, "");
 
-    public final TableField<SbPlayersRecord, InetAddress> LAST_ADDRESS = createField(
-            DSL.name("last_address"), SbTypes.INET.nullable(true), this, "");
+    public final TableField<SbPlayersRecord, byte[]> LAST_ADDRESS_HASH = createField(
+            DSL.name("last_address_hash"), SbTypes.binary(32).nullable(true), this, "");
 
     public SbPlayers(final String prefix) {
         this(prefix, DSL.name(prefix + "players"), null);
@@ -61,14 +60,15 @@ public final class SbPlayers extends SbTable<SbPlayersRecord> {
     @Override
     public List<Index> getIndexes() {
         return List.of(
-                Indexes.PLAYERS_LAST_NAME_IX);
+                Indexes.PLAYERS_LAST_NAME_IX,
+                Indexes.PLAYERS_LAST_ADDRESS_IX);
     }
 
     @Override
     public List<Constraint> checks() {
         return List.of(
-                this.check("last_address_ck",
-                        this.LAST_ADDRESS.isNull().or(octets(this.LAST_ADDRESS).in(4, 16))));
+                this.check("last_address_ck", this.LAST_ADDRESS_HASH.isNull()
+                        .or(octets(this.LAST_ADDRESS_HASH).eq(32))));
     }
 
     @Override

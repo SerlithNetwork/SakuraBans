@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 class MuteCacheTest extends DatabaseTest {
 
@@ -144,5 +145,30 @@ class MuteCacheTest extends DatabaseTest {
         this.cache.retainOnly(Set.of(), this.now.get().plusSeconds(1));
         Assertions.assertThat(this.cache.loaded(STEVE)).isFalse();
         Assertions.assertThat(this.cache.loaded(other)).isFalse();
+    }
+
+    @Test
+    void loadsThatEndAfterInvalidateAreDropped() {
+        this.mute(PlayerVictim.of(STEVE), GlobalScope.INSTANCE, null);
+        this.cache.load(STEVE, this.home).join();
+
+        // A denied login or a quit while a load or a reload is still reading.
+        final CompletableFuture<Void> login = this.cache.load(STEVE, this.home);
+        final CompletableFuture<Void> reload = this.cache.reloadAll();
+        this.cache.invalidate(STEVE);
+        CompletableFuture.allOf(login, reload).join();
+
+        Assertions.assertThat(this.cache.loaded(STEVE)).isFalse();
+        Assertions.assertThat(this.cache.lookup(STEVE))
+                .isInstanceOf(MuteCache.Lookup.Unknown.class);
+    }
+
+    @Test
+    void pendingLoadsAreKeptUntilTheGraceRunsOut() {
+        final CompletableFuture<Void> login = this.cache.load(STEVE, this.home);
+        this.cache.retainOnly(Set.of(), this.now.get());
+        login.join();
+
+        Assertions.assertThat(this.cache.loaded(STEVE)).isTrue();
     }
 }

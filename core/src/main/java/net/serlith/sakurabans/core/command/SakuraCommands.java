@@ -98,7 +98,7 @@ public final class SakuraCommands {
             final Locale locale = this.messages.defaultLocale();
             final MinecraftHelp<CommandActor> help = MinecraftHelp.<CommandActor>builder()
                     .commandManager(manager)
-                    .audienceProvider(CommandActor::audience)
+                    .audienceProvider(actor -> new HelpAudience(actor.audience()))
                     .commandPrefix("/" + root + " help")
                     .colors(MinecraftHelp.helpColors(
                             this.messages.color(MessageKey.PALETTE_MAIN, locale),

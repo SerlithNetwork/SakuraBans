@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "sakurabans",
+  "version": "${version}",
+  "name": "SakuraBans",
+  "authors": [
+    "Biquaternions"
+  ],
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "server": [
+      "net.serlith.sakurabans.fabric.SakuraBansFabric"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "adventure-platform-fabric": ">=7.2.0",
+    "cloud": ">=2.1.0"
+  }
+}

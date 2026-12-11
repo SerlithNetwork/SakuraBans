@@ -1,5 +1,15 @@
 pluginManagement {
     includeBuild("build-logic")
+    repositories {
+        maven("https://maven.fabricmc.net/") {
+            name = "fabric"
+        }
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id("net.fabricmc.fabric-loom-repositories") version "1.19.7"
 }
 
 dependencyResolutionManagement {
@@ -51,5 +61,6 @@ include(
     "core",
     "platforms:paper",
     "platforms:velocity",
+    "platforms:fabric",
     "platforms:fidorial",
 )

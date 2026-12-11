@@ -27,6 +27,12 @@ maxmind-db = "4.2.0"
 paper = "26.3.build.+"
 velocity = "4.3.1"
 fidorial = "26.4-pre-3-build.+"
+# For fabric, and likely neoforge if it ever happens.
+minecraft = "26.3"
+fabric-loader = "0.20.1"
+fabric-api = "0.169.0+26.3"
+adventure-platform-fabric = "7.2.0"
+cloud-modded = "2.1.0"
 # Velocity only, compile-only: dialogs where the proxy has the packetevents plugin.
 packetevents = "2.14.0"
 # Soft dependencies, compile-only, never shaded: placeholders where the plugin is installed.
@@ -70,6 +76,10 @@ maxmind-db = { module = "com.maxmind.db:maxmind-db", version.ref = "maxmind-db" 
 
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+adventure-platform-fabric = { module = "net.kyori:adventure-platform-fabric", version.ref = "adventure-platform-fabric" }
+cloud-fabric = { module = "org.incendo:cloud-fabric", version.ref = "cloud-modded" }
 fidorial-api = { module = "fr.fidorial:fidorial-api", version.ref = "fidorial" }
 miniplaceholders-api = { module = "io.github.miniplaceholders:miniplaceholders-api", version.ref = "miniplaceholders" }
 placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }

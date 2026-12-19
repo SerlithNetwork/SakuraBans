@@ -42,8 +42,6 @@ public final class SakuraBansCore {
 
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration PRESENCE_TIMEOUT = Duration.ofSeconds(5);
-    public static final String NOT_RUNNING =
-            "SakuraBans is not running on this server; fix the problem and restart.";
 
     private final ComponentLogger logger;
     private final Lifecycle lifecycle;
@@ -87,26 +85,6 @@ public final class SakuraBansCore {
         this.services = services;
     }
 
-    /**
-     * {@link #start}, but a failure is logged instead of thrown, and false: the platform's
-     * plugin stays loaded without its listeners, and every command answers that the start
-     * failed. A plugin that throws while it is enabled is unloaded with its commands still
-     * registered, which crashes Paper at the first use of one.
-     */
-    public boolean startOrReport(final Platform platform) {
-        try {
-            this.start(platform);
-            return true;
-        } catch (final RuntimeException | LinkageError e) {
-            this.logger.error("SakuraBans could not start", e);
-            final String message = e.getMessage();
-            this.logger.error("SakuraBans failed to start: {}",
-                    message == null ? e.getClass().getSimpleName() : message);
-            this.logger.error(NOT_RUNNING);
-            return false;
-        }
-    }
-
     public void start(final Platform platform) {
         this.lifecycle.advance(LifecycleState.CREATED, LifecycleState.STARTING);
         try {
@@ -140,7 +118,6 @@ public final class SakuraBansCore {
             SakuraBans.register(this.services.api());
             this.services.scopes().checkServerName();
         } catch (final RuntimeException | Error e) {
-            this.lifecycle.failStart();
             this.stop();
             throw e;
         }

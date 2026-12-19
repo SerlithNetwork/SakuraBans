@@ -15,7 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.InstantSource;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -128,28 +127,20 @@ class CoreBootstrapTest {
     }
 
     @Test
-    void anInvalidOtherFileRefusesPhaseOneAndIsReportedNotThrown() throws Exception {
+    void anInvalidOtherFileRefusesPhaseOne() throws Exception {
         Files.writeString(this.dir.resolve("limits.yml"),
                 "reduce-to-limit: true\nconsole-cooldown: soon\ngroups: {}\n");
 
         assertThatThrownBy(() -> CoreBootstrap.create(this.components()))
                 .isInstanceOf(IllegalStateException.class);
 
-        final RecordingLogger reported = new RecordingLogger();
-        assertThat(CoreBootstrap.createOrReport(
-                new CoreEnvironment(this.dir, reported.logger(), false))).isEmpty();
-        final List<RecordingLogger.Entry> errors = reported.entries("error");
-        assertThat(errors).extracting(RecordingLogger.Entry::format)
-                .anyMatch(line -> line.contains("limits.yml: console-cooldown"))
-                .last().asString().isEqualTo(SakuraBansCore.NOT_RUNNING);
-        assertThat(errors).as("the key path is the message; no stack trace")
-                .noneMatch(entry -> Arrays.stream(entry.arguments())
-                        .anyMatch(argument -> argument instanceof Throwable));
+        assertThat(this.errors())
+                .anyMatch(line -> line.contains("limits.yml: console-cooldown"));
         assertThat(this.dir.resolve("limits.yml")).content().contains("console-cooldown: soon");
     }
 
     @Test
-    void failedStartsAreReportedOnceAndLeaveTheCoreStopped() throws Exception {
+    void failedStartsAreThrownAndLeaveTheCoreStopped() throws Exception {
         // Another address-hash-key than the one the database was set up with.
         final SakuraBansCore first = CoreBootstrap.create(this.components());
         first.start(new FakePlatform());
@@ -158,38 +149,16 @@ class CoreBootstrapTest {
         Files.writeString(storage, Files.readString(storage).replaceAll(
                 "(?m)^address-hash-key:.*$",
                 "address-hash-key: 'another-address-hash-key-0123456789-abcdef'"));
-        final RecordingLogger reported = new RecordingLogger();
-        final CoreComponents components = new CoreComponents(
-                new CoreEnvironment(this.dir, reported.logger(), false), InstantSource.system());
-        final SakuraBansCore core = CoreBootstrap.create(components);
-
-        assertThat(core.startOrReport(new FakePlatform())).isFalse();
-
-        assertThat(core.state()).isEqualTo(LifecycleState.STOPPED);
-        assertThat(components.lifecycle().startFailed()).isTrue();
-        assertThat(components.executors().terminated()).isTrue();
-        final List<RecordingLogger.Entry> errors = reported.entries("error");
-        assertThat(errors).extracting(RecordingLogger.Entry::format)
-                .anyMatch(line -> line.startsWith("SakuraBans failed to start: storage.yml:"
-                        + " address-hash-key is not the key this database was set up with"))
-                .last().asString().isEqualTo(SakuraBansCore.NOT_RUNNING);
-        assertThat(errors.stream().filter(entry -> Arrays.stream(entry.arguments())
-                .anyMatch(argument -> argument instanceof Throwable)))
-                .as("the stack trace, once").hasSize(1);
-        assertThatThrownBy(core::reload).isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void startsThatWorkAreNotReported() {
         final CoreComponents components = this.components();
         final SakuraBansCore core = CoreBootstrap.create(components);
 
-        assertThat(core.startOrReport(new FakePlatform())).isTrue();
+        assertThatThrownBy(() -> core.start(new FakePlatform()))
+                .hasMessageContaining("storage.yml: address-hash-key is not the key this"
+                        + " database was set up with");
 
-        assertThat(core.state()).isEqualTo(LifecycleState.RUNNING);
-        assertThat(components.lifecycle().startFailed()).isFalse();
-        assertThat(this.log.entries("error")).isEmpty();
-        core.stop();
+        assertThat(core.state()).isEqualTo(LifecycleState.STOPPED);
+        assertThat(components.executors().terminated()).isTrue();
+        assertThatThrownBy(core::reload).isInstanceOf(IllegalStateException.class);
     }
 
     private List<String> errors() {

@@ -34,8 +34,7 @@ public final class CommandRunner {
     public CompletableFuture<Void> run(final CommandActor actor,
             final Supplier<? extends CompletableFuture<?>> work) {
         if (!this.lifecycle.running()) {
-            this.send(actor, this.lifecycle.startFailed() ? MessageKey.ERROR_START_FAILED
-                    : MessageKey.ERROR_NOT_READY);
+            this.send(actor, MessageKey.ERROR_NOT_READY);
             return CompletableFuture.completedFuture(null);
         }
         CompletableFuture<?> future;
@@ -50,20 +49,6 @@ public final class CommandRunner {
             }
             return null;
         });
-    }
-
-    /**
-     * After a failed start no command runs: true, and the sender is told (not while they only
-     * ask for suggestions).
-     */
-    public boolean refuseAfterFailedStart(final CommandActor actor, final boolean tell) {
-        if (!this.lifecycle.startFailed()) {
-            return false;
-        }
-        if (tell) {
-            this.send(actor, MessageKey.ERROR_START_FAILED);
-        }
-        return true;
     }
 
     public void internalError(final CommandActor actor, final Throwable failure) {

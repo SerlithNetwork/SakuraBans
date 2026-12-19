@@ -18,7 +18,6 @@ public record MessageKey(String key) {
     public static final MessageKey ERROR_DATABASE_TIMEOUT =
             new MessageKey("error.database_timeout");
     public static final MessageKey ERROR_NOT_READY = new MessageKey("error.not_ready");
-    public static final MessageKey ERROR_START_FAILED = new MessageKey("error.start_failed");
     public static final MessageKey ERROR_NO_PERMISSION = new MessageKey("error.no_permission");
 
     public static final MessageKey OPERATOR_CONSOLE = new MessageKey("operator.console");

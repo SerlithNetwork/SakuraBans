@@ -61,7 +61,6 @@ error:
   internal: '<prefix><danger>Something went wrong. Please tell an administrator (incident <id>).</danger>'
   database_timeout: '<prefix><danger>The database didn''t answer in time, so nothing was changed. Try again in a moment (incident <id>).</danger>'
   not_ready: '<prefix><danger><plugin> is still starting. Try again in a moment.</danger>'
-  start_failed: '<prefix><danger><plugin> failed to start and is not running on this server. See the console.</danger>'
   no_permission: '<prefix><danger>You don''t have permission to do that.</danger>'
 
 operator:

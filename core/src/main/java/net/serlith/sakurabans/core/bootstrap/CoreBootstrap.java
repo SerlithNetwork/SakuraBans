@@ -7,31 +7,10 @@ import net.serlith.sakurabans.core.configuration.ConfigException;
 import net.serlith.sakurabans.core.player.SakuraPlayerService;
 
 import java.time.InstantSource;
-import java.util.Optional;
 
 public final class CoreBootstrap {
 
     private CoreBootstrap() {
-    }
-
-    /**
-     * {@link #create}, but a failure is logged instead of thrown, and empty: the platform's
-     * plugin stays loaded and does nothing, and the server keeps running.
-     */
-    public static Optional<SakuraBansCore> createOrReport(final CoreEnvironment environment) {
-        try {
-            return Optional.of(create(environment));
-        } catch (final RuntimeException | LinkageError e) {
-            // The configuration's errors are logged already, each with its key path.
-            if (!(e.getCause() instanceof ConfigException)) {
-                environment.logger().error("SakuraBans could not start", e);
-            }
-            final String message = e.getMessage();
-            environment.logger().error("SakuraBans failed to start: {}",
-                    message == null ? e.getClass().getSimpleName() : message);
-            environment.logger().error(SakuraBansCore.NOT_RUNNING);
-            return Optional.empty();
-        }
     }
 
     /**

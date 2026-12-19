@@ -97,27 +97,6 @@ class SakuraCommandsTest extends CommandTest {
     }
 
     @Test
-    void afterFailedStartsEveryCommandSaysSoAndNothingRuns() {
-        this.lifecycle.failStart();
-        this.lifecycle.advanceTo(LifecycleState.STOPPED);
-
-        // A handler behind the runner, one that isn't (help), and input that wouldn't parse.
-        for (final String line : List.of("banlist", "sakurabans help", "ban not-a-name",
-                "sb reload")) {
-            this.console.clear();
-            this.run(this.console, line);
-            Assertions.assertThat(this.console.texts()).as(line).singleElement().asString()
-                    .contains("failed to start", "See the console");
-        }
-
-        this.console.clear();
-        Assertions.assertThat(this.manager.suggestionFactory()
-                .suggestImmediately(this.console, "ban ").list()).isEmpty();
-        Assertions.assertThat(this.console.texts()).as("asking for suggestions says nothing")
-                .isEmpty();
-    }
-
-    @Test
     void databasesThatDoNotAnswerHaveTheirOwnText() throws Throwable {
         final CommandContext<CommandActor> context = new CommandContext<>(this.console,
                 this.manager);

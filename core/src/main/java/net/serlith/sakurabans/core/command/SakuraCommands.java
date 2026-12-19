@@ -15,7 +15,6 @@ import org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler;
 import org.incendo.cloud.minecraft.extras.MinecraftHelp;
 import org.incendo.cloud.minecraft.extras.caption.RichVariable;
 import org.incendo.cloud.parser.standard.StringParser;
-import org.incendo.cloud.services.type.ConsumerService;
 
 import java.util.List;
 import java.util.Locale;
@@ -39,14 +38,6 @@ public final class SakuraCommands {
 
     public void install(final CommandManager<CommandActor> manager) {
         manager.captionRegistry().registerProvider(SakuraCaptions.provider(this.messages));
-        // Before anything is parsed: parsers, suggestions and the handlers that don't go
-        // through the runner (help) would use services that never started.
-        manager.registerCommandPreProcessor(context -> {
-            if (this.runner.refuseAfterFailedStart(context.commandContext().sender(),
-                    !context.commandContext().isSuggestions())) {
-                ConsumerService.interrupt();
-            }
-        });
         MinecraftExceptionHandler.<CommandActor>create(CommandActor::audience)
                 .defaultInvalidSenderHandler()
                 .defaultNoPermissionHandler()

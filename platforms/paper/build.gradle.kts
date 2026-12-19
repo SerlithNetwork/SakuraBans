@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":core"))
-    implementation(libs.cloud.paper)
+    implementation(libs.cloud.brigadier)
     compileOnly(libs.paper.api)
     compileOnly(libs.placeholderapi)
     testImplementation(libs.paper.api)
@@ -46,7 +46,7 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("26.3")
+        minecraftVersion("26.4.1")
         jvmArgs("-Xms2G", "-Xmx2G", "-Dcom.mojang.eula.agree=true")
     }
 

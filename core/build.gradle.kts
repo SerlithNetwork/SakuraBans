@@ -11,7 +11,7 @@ dependencies {
     implementation(libs.configurate.yaml)
     implementation(libs.cloud.core)
     implementation(libs.cloud.minecraft.extras) {
-        // Declares Adventure 4.15; Paper 26.3 and Velocity 4.3 provide Adventure 5.2.
+        // Declares Adventure 4.15; Paper 26.4 and Velocity 4.4 provide Adventure 5.2.
         exclude(group = "net.kyori")
     }
     implementation(libs.h2)

@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":core"))
-    implementation(libs.cloud.velocity)
+    implementation(libs.cloud.brigadier)
     compileOnly(libs.velocity.api)
     compileOnly(libs.packetevents.api) {
         isTransitive = false
@@ -22,7 +22,7 @@ tasks {
         }
         mergeServiceFiles()
 
-        // Provided by Velocity 4.3: never shade them.
+        // Provided by Velocity 4.4: never shade them.
         dependencies {
             exclude(dependency("net.kyori:.*"))
             exclude(dependency("org.slf4j:.*"))

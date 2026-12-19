@@ -13,12 +13,10 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.bootstrap.CoreBootstrap;
 import net.serlith.sakurabans.core.bootstrap.CoreEnvironment;
-import net.serlith.sakurabans.core.command.CommandActor;
 import net.serlith.sakurabans.core.enforce.SignedChatPolicy;
 import net.serlith.sakurabans.core.placeholder.MiniPlaceholdersBridge;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import org.incendo.cloud.execution.ExecutionCoordinator;
-import org.incendo.cloud.velocity.VelocityCommandManager;
 
 import java.nio.file.Path;
 
@@ -58,9 +56,8 @@ public final class SakuraBansVelocity {
 
     @Subscribe
     public void onProxyInitialization(final ProxyInitializeEvent event) {
-        final VelocityCommandManager<CommandActor> commands = new VelocityCommandManager<>(
-                this.container, this.proxy, ExecutionCoordinator.simpleCoordinator(),
-                new VelocitySenderMapper());
+        final VelocityCommandManager commands = new VelocityCommandManager(this.container, this.proxy.getCommandManager(),
+                ExecutionCoordinator.simpleCoordinator(), new VelocitySenderMapper(), this.logger);
         VelocityTokenArgument.register(commands.brigadierManager());
         this.core.commands().install(commands);
         final VelocityPlatform platform = new VelocityPlatform(this.proxy, this.logger,

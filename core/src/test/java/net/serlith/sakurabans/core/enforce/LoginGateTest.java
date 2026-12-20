@@ -53,6 +53,8 @@ class LoginGateTest extends ServiceTest {
     @Test
     void serversWithoutIpRegistrationRecordNoAddress() {
         this.login(STEVE, "Steve", "limbo");
+        // The gate records the connection without waiting for it.
+        eventually(() -> this.players.profile(STEVE).join().isPresent());
 
         Assertions.assertThat(this.players.profile(STEVE).join()).hasValueSatisfying(profile ->
                 Assertions.assertThat(profile.lastAddress()).isEmpty());

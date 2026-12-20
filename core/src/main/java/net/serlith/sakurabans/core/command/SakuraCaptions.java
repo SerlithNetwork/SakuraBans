@@ -17,8 +17,12 @@ public final class SakuraCaptions {
     private SakuraCaptions() {
     }
 
+    public static String messageKey(final Caption caption) {
+        return PREFIX + caption.key().replace('_', '-');
+    }
+
     public static CaptionProvider<CommandActor> provider(final MessageService messages) {
-        return (caption, actor) -> messages.find(PREFIX + caption.key(),
+        return (caption, actor) -> messages.find(messageKey(caption),
                 actor.locale().orElseGet(messages::defaultLocale)).orElse(null);
     }
 }

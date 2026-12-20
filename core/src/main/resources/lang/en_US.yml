@@ -390,10 +390,10 @@ command:
           regex: '<danger>''<input>'' doesn''t match <pattern>.</danger>'
           flag:
             unknown: '<danger>Unknown flag <flag>.</danger>'
-            duplicate_flag: '<danger>The flag <flag> is given twice.</danger>'
-            no_flag_started: '<danger>''<input>'' isn''t a flag. Flags start with - or --.</danger>'
-            missing_argument: '<danger>The flag <flag> needs a value.</danger>'
-            no_permission: '<danger>You can''t use the flag <flag>.</danger>'
+            duplicate-flag: '<danger>The flag <flag> is given twice.</danger>'
+            no-flag-started: '<danger>''<input>'' isn''t a flag. Flags start with - or --.</danger>'
+            missing-argument: '<danger>The flag <flag> needs a value.</danger>'
+            no-permission: '<danger>You can''t use the flag <flag>.</danger>'
           color: '<danger>''<input>'' is not a color.</danger>'
           duration: '<danger>''<input>'' is not a duration (like 30m, 7d or 1mo).</danger>'
           aggregate:
@@ -401,12 +401,12 @@ command:
           either: '<danger>''<input>'' is neither <primary> nor <fallback>.</danger>'
     exception:
       unexpected: '<danger>Something went wrong while running this command.</danger>'
-      invalid_argument: '<cause>'
-      no_such_command: '<danger>Unknown command.</danger>'
-      no_permission: '<danger>You don''t have permission to do that.</danger>'
-      invalid_sender: '<danger>Only <expected> can use this command.</danger>'
-      invalid_sender_list: '<danger>Only <expected> can use this command.</danger>'
-      invalid_syntax: '<danger>Usage: <syntax></danger>'
+      invalid-argument: '<cause>'
+      no-such-command: '<danger>Unknown command.</danger>'
+      no-permission: '<danger>You don''t have permission to do that.</danger>'
+      invalid-sender: '<danger>Only <expected> can use this command.</danger>'
+      invalid-sender-list: '<danger>Only <expected> can use this command.</danger>'
+      invalid-syntax: '<danger>Usage: <syntax></danger>'
     sakurabans:
       target: '<danger>''<input>'' is not a player, UUID, address or #id.</danger>'
       target-dash: '<danger>''<input>'' starts with -, like a flag. A player whose name starts with - is named in double quotes: "<input>".</danger>'

@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.command.SakuraCaptionFormatter;
+import net.serlith.sakurabans.core.command.SakuraCaptions;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.caption.Caption;
 import org.incendo.cloud.caption.CaptionVariable;
@@ -67,13 +68,25 @@ class CommandCaptionTest {
                 .filter(key -> key.startsWith(PREFIX))
                 .map(key -> key.substring(PREFIX.length())).toList();
 
-        Assertions.assertThat(captions).containsExactlyInAnyOrderElementsOf(VARIABLES.keySet());
+        Assertions.assertThat(captions).containsExactlyInAnyOrderElementsOf(
+                VARIABLES.keySet().stream().map(CommandCaptionTest::langKey)
+                        .map(key -> key.substring(PREFIX.length())).toList());
+    }
+
+    @Test
+    void captionsDoNotCollapseIntoTheSameMessageKey() {
+        Assertions.assertThat(VARIABLES.keySet().stream().map(CommandCaptionTest::langKey))
+                .doesNotHaveDuplicates();
+    }
+
+    private static String langKey(final String captionKey) {
+        return SakuraCaptions.messageKey(Caption.of(captionKey));
     }
 
     @Test
     void everyCaptionRendersWithCloudsVariableNames() {
         VARIABLES.forEach((key, names) -> {
-            final String text = LangLoader.builtIn().get(PREFIX + key);
+            final String text = LangLoader.builtIn().get(langKey(key));
             final List<CaptionVariable> variables = names.stream()
                     .map(name -> CaptionVariable.of(name, "value of " + name)).toList();
 

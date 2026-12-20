@@ -125,13 +125,13 @@ public record MessageKey(String key) {
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_UNKNOWN =
             new MessageKey("command.caption.argument.parse.failure.flag.unknown");
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_DUPLICATE_FLAG =
-            new MessageKey("command.caption.argument.parse.failure.flag.duplicate_flag");
+            new MessageKey("command.caption.argument.parse.failure.flag.duplicate-flag");
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_FLAG_STARTED =
-            new MessageKey("command.caption.argument.parse.failure.flag.no_flag_started");
+            new MessageKey("command.caption.argument.parse.failure.flag.no-flag-started");
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_MISSING_ARGUMENT =
-            new MessageKey("command.caption.argument.parse.failure.flag.missing_argument");
+            new MessageKey("command.caption.argument.parse.failure.flag.missing-argument");
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION =
-            new MessageKey("command.caption.argument.parse.failure.flag.no_permission");
+            new MessageKey("command.caption.argument.parse.failure.flag.no-permission");
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_COLOR =
             new MessageKey("command.caption.argument.parse.failure.color");
     public static final MessageKey COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_DURATION =
@@ -143,17 +143,17 @@ public record MessageKey(String key) {
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_UNEXPECTED =
             new MessageKey("command.caption.exception.unexpected");
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_INVALID_ARGUMENT =
-            new MessageKey("command.caption.exception.invalid_argument");
+            new MessageKey("command.caption.exception.invalid-argument");
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_NO_SUCH_COMMAND =
-            new MessageKey("command.caption.exception.no_such_command");
+            new MessageKey("command.caption.exception.no-such-command");
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_NO_PERMISSION =
-            new MessageKey("command.caption.exception.no_permission");
+            new MessageKey("command.caption.exception.no-permission");
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_INVALID_SENDER =
-            new MessageKey("command.caption.exception.invalid_sender");
+            new MessageKey("command.caption.exception.invalid-sender");
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_INVALID_SENDER_LIST =
-            new MessageKey("command.caption.exception.invalid_sender_list");
+            new MessageKey("command.caption.exception.invalid-sender-list");
     public static final MessageKey COMMAND_CAPTION_EXCEPTION_INVALID_SYNTAX =
-            new MessageKey("command.caption.exception.invalid_syntax");
+            new MessageKey("command.caption.exception.invalid-syntax");
     public static final MessageKey COMMAND_CAPTION_SAKURABANS_TARGET =
             new MessageKey("command.caption.sakurabans.target");
     public static final MessageKey COMMAND_CAPTION_SAKURABANS_TARGET_DASH =

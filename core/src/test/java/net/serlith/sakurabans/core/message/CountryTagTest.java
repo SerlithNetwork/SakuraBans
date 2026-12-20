@@ -47,8 +47,8 @@ class CountryTagTest extends CommandTest {
         Files.writeString(lang.resolve("en_US.yml"),
                 """
                 notify:
-                  attempt_join: 'join <name> <country>'
-                  attempt_geoip: 'geoip <name> <country>'
+                  attempt-join: 'join <name> <country>'
+                  attempt-geoip: 'geoip <name> <country>'
                   alts:
                     join: 'alts <name> <country>'
                 alts:
@@ -167,9 +167,9 @@ class CountryTagTest extends CommandTest {
         final Map<String, String> english = MessageService.builtInTexts();
         english.forEach((key, text) -> Assertions.assertThat(text.contains("<country>"))
                 .as(key)
-                .isEqualTo(key.equals("screen.geoip") || key.equals("notify.attempt_geoip")
+                .isEqualTo(key.equals("screen.geoip") || key.equals("notify.attempt-geoip")
                         || key.equals("geoip.result")));
         Assertions.assertThat(Placeholders.COUNTRY_KEYS).contains("screen.geoip",
-                "notify.attempt_geoip", "geoip.result");
+                "notify.attempt-geoip", "geoip.result");
     }
 }

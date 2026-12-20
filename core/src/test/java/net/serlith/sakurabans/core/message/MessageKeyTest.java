@@ -11,6 +11,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MessageKeyTest {
 
+    // These mirror the caption keys of the Cloud library, which keeps its underscores.
+    private static final Set<String> CLOUD_CAPTION_KEYS = Set.of(
+            "command.caption.exception.invalid_syntax",
+            "command.caption.exception.invalid_argument",
+            "command.caption.exception.no_such_command",
+            "command.caption.exception.no_permission",
+            "command.caption.exception.invalid_sender",
+            "command.caption.exception.invalid_sender_list",
+            "command.caption.argument.parse.failure.flag.duplicate_flag",
+            "command.caption.argument.parse.failure.flag.no_flag_started",
+            "command.caption.argument.parse.failure.flag.missing_argument",
+            "command.caption.argument.parse.failure.flag.no_permission");
+
     private final Map<String, String> english = LangLoader.builtIn();
 
     @Test
@@ -42,8 +55,9 @@ class MessageKeyTest {
     }
 
     @Test
-    void keysAreDotSeparatedSnakeCase() {
+    void keysAreDotSeparatedKebabCase() {
         assertThat(MessageKey.all()).extracting(MessageKey::key)
-                .allMatch(key -> key.matches("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*"));
+                .filteredOn(key -> !CLOUD_CAPTION_KEYS.contains(key))
+                .allMatch(key -> key.matches("[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*"));
     }
 }

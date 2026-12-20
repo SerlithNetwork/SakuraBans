@@ -278,7 +278,7 @@ class StaffNoticesTest extends ServiceTest {
     @Test
     void receivedNoticesAreCensoredByTheReceiversRule() {
         Assertions.assertThat(this.messageTemplates.update(Locale.US,
-                Map.of("notify.attempt_join", "<name> <victim> <country>"),
+                Map.of("notify.attempt-join", "<name> <victim> <country>"),
                 this.messageTemplates.version(Locale.US), CONSOLE).join())
                 .isInstanceOf(AdminResult.Ok.class);
         final FakeOnlinePlayer viewer = this.join("Viewer", Permissions.NOTIFY_ATTEMPT_JOIN,

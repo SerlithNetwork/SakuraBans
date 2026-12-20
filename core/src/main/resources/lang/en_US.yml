@@ -41,8 +41,8 @@
 # --- Country ----------------------------------------------------------------------------------
 #   <country>  the English name of the country of an address, from the GeoIP database (geoip in
 #              config.yml); empty while GeoIP is off on this server or the country isn't known,
-#              except in screen.geoip and notify.attempt_geoip, which show geoip.unknown_country.
-#   Usable, besides the GeoIP texts, in: notify.attempt_join and notify.alts.join (the joining
+#              except in screen.geoip and notify.attempt-geoip, which show geoip.unknown-country.
+#   Usable, besides the GeoIP texts, in: notify.attempt-join and notify.alts.join (the joining
 #   player's address), alts.entry (the shared addresses), iphistory.entry (that address) and
 #   check.detail (an address punishment's address; empty for a player's). The texts below use it
 #   only in the GeoIP texts.
@@ -59,9 +59,9 @@ palette:
 
 error:
   internal: '<prefix><danger>Something went wrong. Please tell an administrator (incident <id>).</danger>'
-  database_timeout: '<prefix><danger>The database didn''t answer in time, so nothing was changed. Try again in a moment (incident <id>).</danger>'
-  not_ready: '<prefix><danger><plugin> is still starting. Try again in a moment.</danger>'
-  no_permission: '<prefix><danger>You don''t have permission to do that.</danger>'
+  database-timeout: '<prefix><danger>The database didn''t answer in time, so nothing was changed. Try again in a moment (incident <id>).</danger>'
+  not-ready: '<prefix><danger><plugin> is still starting. Try again in a moment.</danger>'
+  no-permission: '<prefix><danger>You don''t have permission to do that.</danger>'
 
 operator:
   console: Console
@@ -89,7 +89,7 @@ time:
   permanent: permanent
   never: never
   separator: ', '
-  last_separator: ' and '
+  last-separator: ' and '
   second: '<count> second'
   seconds: '<count> seconds'
   minute: '<count> minute'
@@ -120,7 +120,7 @@ screen:
     <light_purple><st>          </st></light_purple>
 
     <blue>ID:</blue> <white><display_id></white>
-  ban_temporary: |-
+  ban-temporary: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
 
@@ -154,7 +154,7 @@ screen:
     <light_purple><st>          </st></light_purple>
 
     <blue>ID:</blue> <white><display_id></white>
-  ipban_temporary: |-
+  ipban-temporary: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
 
@@ -182,7 +182,7 @@ screen:
     <blue>ID:</blue> <white><display_id></white>
   # A kick that leaves no record (--no-record, enforcement.kick-ignored-reasons): only the
   # player's name and the reason are known. Placeholders: <victim> <reason>.
-  kick_unrecorded: |-
+  kick-unrecorded: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
 
@@ -190,7 +190,7 @@ screen:
     <light_purple>Reason:</light_purple> <red><reason></red>
 
     <light_purple><st>          </st></light_purple>
-  check_failed: |-
+  check-failed: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
 
@@ -208,7 +208,7 @@ screen:
 
     <light_purple><st>          </st></light_purple>
   # A login turned away by geoip.blacklist, geoip.whitelist or geoip.allow-unknown (config.yml).
-  # Placeholders: <country> (geoip.unknown_country when the country isn't known).
+  # Placeholders: <country> (geoip.unknown-country when the country isn't known).
   geoip: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
@@ -223,12 +223,12 @@ screen:
 # in Minecraft's font, so the mark can't be left blank), and the text to its right.
 victim:
   # How a punishment names an address removed by /sb privacy erase.
-  erased_address: erased address
+  erased-address: erased address
   # A banned player on a server that lets banned players in (enforcement.servers-without-login-check
   # on a proxy, enforcement.login-check: false on a backend): when they join, and when a ban is
   # enforced while they are there or sends them there.
-  banned_admitted: '<prefix><red>You are banned from this network by <white><operator></white>: <white><reason></white>. You can only play on the servers that let banned players in.</red>'
-  banned_admitted_temporary: '<prefix><red>You are banned from this network by <white><operator></white> for <white><remaining></white>: <white><reason></white>. You can only play on the servers that let banned players in.</red>'
+  banned-admitted: '<prefix><red>You are banned from this network by <white><operator></white>: <white><reason></white>. You can only play on the servers that let banned players in.</red>'
+  banned-admitted-temporary: '<prefix><red>You are banned from this network by <white><operator></white> for <white><remaining></white>: <white><reason></white>. You can only play on the servers that let banned players in.</red>'
   muted: |-
     <red>■■■■■■■</red>
     <red>■■■<white>■</white>■■■</red>  <red><bold>Muted</bold></red>
@@ -237,7 +237,7 @@ victim:
     <red>■■■■■■■</red>  <light_purple>Expiration:</light_purple> <white><remaining></white>
     <red>■■■<white>■</white>■■■</red>  <light_purple>Reason:</light_purple> <white><reason></white>
     <red>■■■■■■■</red>
-  muted_temporary: |-
+  muted-temporary: |-
     <red>■■■■■■■</red>
     <red>■■■<white>■</white>■■■</red>  <red><bold>Muted</bold></red> <light_purple>for</light_purple> <white><duration></white>
     <red>■■■<white>■</white>■■■</red>
@@ -253,7 +253,7 @@ victim:
     <light_purple>■■■■■■■</light_purple>  <light_purple>Expiration:</light_purple> <white><remaining></white>
     <light_purple>■■■<white>■</white>■■■</light_purple>  <light_purple>Reason:</light_purple> <white><reason></white>
     <light_purple>■■■■■■■</light_purple>
-  warned_away: |-
+  warned-away: |-
     <light_purple>■■■■■■■</light_purple>
     <light_purple>■■■<white>■</white>■■■</light_purple>  <light_purple><bold>Warned while you were away</bold></light_purple>
     <light_purple>■■■<white>■</white>■■■</light_purple>  <light_purple>Issued on:</light_purple> <white><created></white>
@@ -268,14 +268,14 @@ victim:
   # <revoke_reason_suffix> is revoke_reason_suffix below when a reason was given, else empty.
   unmuted: '<prefix><light_purple>Your mute was lifted by <white><revoker></white><revoke_reason_suffix>.</light_purple>'
   unwarned: '<prefix><light_purple>A warning of yours was removed by <white><revoker></white><revoke_reason_suffix>.</light_purple>'
-  revoke_reason_suffix: ': <white><revoke_reason></white>'
+  revoke-reason-suffix: ': <white><revoke_reason></white>'
 
 # A template with "display: dialog" shows the mute notice or the warning in a dialog with this
 # title, the text below (or the template's own message) and this button. Where a dialog can't be
 # shown, the chat text above is sent.
 dialog:
-  muted_title: '<red>You were muted</red>'
-  warned_title: '<light_purple>You were warned</light_purple>'
+  muted-title: '<red>You were muted</red>'
+  warned-title: '<light_purple>You were warned</light_purple>'
   close: 'Close'
   # The dialog's text when the template has no message of its own (with one, the dialog shows
   # that message, as chat would). Placeholders: those of victim.muted and victim.warned.
@@ -292,7 +292,7 @@ dialog:
     <light_purple>Staff:</light_purple> <white><operator></white>
     <light_purple>Expiration:</light_purple> <white><remaining></white>
     <light_purple>Reason:</light_purple> <white><reason></white>
-  muted_temporary: |-
+  muted-temporary: |-
     <red>■■■■■■■</red>
     <red>■■■<white>■</white>■■■</red>
     <red>■■■<white>■</white>■■■</red>
@@ -322,25 +322,25 @@ dialog:
 # When a muted player chats or runs a blocked command.
 chat:
   muted: '<prefix><red>You are muted: <white><reason></white></red>'
-  muted_temporary: '<prefix><red>You are muted for <white><remaining></white>: <white><reason></white></red>'
-  command_muted: '<prefix><red>You can''t use this command while you are muted.</red>'
+  muted-temporary: '<prefix><red>You are muted for <white><remaining></white>: <white><reason></white></red>'
+  command-muted: '<prefix><red>You can''t use this command while you are muted.</red>'
   loading: '<prefix><light_purple>Your chat is still being checked. Try again in a moment.</light_purple>'
   # Velocity only: a shadow-muted player's chat is dropped on the proxy and this line is shown to
   # them alone, so they think it was sent. The proxy can't know the backends' chat format: make
   # this look like your servers' chat. Default: vanilla's "<Name> message".
-  shadow_echo: '\<<player>> <message>'
+  shadow-echo: '\<<player>> <message>'
 
 # Staff notices. <silent> is the silent tag below when the command was silent (-s) and the
 # hidden tag when it was hidden (--hide; only the console hears about those), else empty. The
 # flags belong to that one command: the attempt notices further down are sent for every ban and
 # mute, however it was given.
 notify:
-  silent_tag: '<gray>[Silent]</gray> '
-  hidden_tag: '<dark_gray>[Hidden]</dark_gray> '
+  silent-tag: '<gray>[Silent]</gray> '
+  hidden-tag: '<dark_gray>[Hidden]</dark_gray> '
   ban: '<prefix><silent><white><operator></white> <red>banned</red> <white><victim></white> <gray>(<duration>, <scope>):</gray> <light_purple><reason></light_purple>'
   # alts.auto-ban: the linked accounts banned along with a ban, in one notice. Sent like the
   # notice of a normal ban, whatever flag the first ban was given with; it has no <silent>.
-  alts_auto_banned: '<prefix><gray>Along with</gray> <blue>#<display_id></blue><gray>, <white><operator></white> also banned <white><count></white> linked accounts of</gray> <white><victim></white><gray>:</gray> <names>'
+  alts-auto-banned: '<prefix><gray>Along with</gray> <blue>#<display_id></blue><gray>, <white><operator></white> also banned <white><count></white> linked accounts of</gray> <white><victim></white><gray>:</gray> <names>'
   mute: '<prefix><silent><white><operator></white> <red>muted</red> <white><victim></white> <gray>(<duration>, <scope>):</gray> <light_purple><reason></light_purple>'
   warn: '<prefix><silent><white><operator></white> <light_purple>warned</light_purple> <white><victim></white><gray>:</gray> <light_purple><reason></light_purple>'
   kick: '<prefix><silent><white><operator></white> <light_purple>kicked</light_purple> <white><victim></white><gray>:</gray> <light_purple><reason></light_purple>'
@@ -349,18 +349,18 @@ notify:
   unban: '<prefix><silent><white><revoker></white> <blue>unbanned</blue> <white><victim></white><revoke_reason_suffix>'
   unmute: '<prefix><silent><white><revoker></white> <blue>unmuted</blue> <white><victim></white><revoke_reason_suffix>'
   unwarn: '<prefix><silent><white><revoker></white> <blue>removed a warning of</blue> <white><victim></white><revoke_reason_suffix>'
-  revoke_reason_suffix: '<gray>:</gray> <light_purple><revoke_reason></light_purple>'
-  attempt_join: '<prefix><gray><white><name></white> tried to join but is banned (<duration>, by <white><operator></white>):</gray> <light_purple><reason></light_purple>'
+  revoke-reason-suffix: '<gray>:</gray> <light_purple><revoke_reason></light_purple>'
+  attempt-join: '<prefix><gray><white><name></white> tried to join but is banned (<duration>, by <white><operator></white>):</gray> <light_purple><reason></light_purple>'
   # <message> is what they wrote, or for a blocked command its name only (/msg), never its
   # arguments.
-  attempt_chat: '<prefix><gray><white><name></white> tried to chat but is muted:</gray> <light_purple><message></light_purple>'
-  # A login turned away by the GeoIP country lists; <country> is geoip.unknown_country when it
+  attempt-chat: '<prefix><gray><white><name></white> tried to chat but is muted:</gray> <light_purple><message></light_purple>'
+  # A login turned away by the GeoIP country lists; <country> is geoip.unknown-country when it
   # isn't known.
-  attempt_geoip: '<prefix><gray><white><name></white> tried to join from a country that isn''t allowed:</gray> <light_purple><country></light_purple>'
+  attempt-geoip: '<prefix><gray><white><name></white> tried to join from a country that isn''t allowed:</gray> <light_purple><country></light_purple>'
   alts:
     join: '<prefix><white><name></white> <gray>joined with <white><count></white> known alts:</gray> <alts>'
     name: '<white><name></white>'
-    punished_name: '<red><name></red>'
+    punished-name: '<red><name></red>'
 
 # The line players without the staff notify permission see when a punishment or revocation with
 # normal visibility is announced (notifications.public), on every server whatever the scope. It
@@ -409,7 +409,7 @@ command:
       invalid_syntax: '<danger>Usage: <syntax></danger>'
     sakurabans:
       target: '<danger>''<input>'' is not a player, UUID, address or #id.</danger>'
-      target_dash: '<danger>''<input>'' starts with -, like a flag. A player whose name starts with - is named in double quotes: "<input>".</danger>'
+      target-dash: '<danger>''<input>'' starts with -, like a flag. A player whose name starts with - is named in double quotes: "<input>".</danger>'
       duration: '<danger>''<input>'' is not a duration (like 30m, 7d or 1mo).</danger>'
       scope: '<danger>''<input>'' is not a scope (global, local, server:<name> or category:<name>; all only when lifting punishments).</danger>'
       quote: '<danger><input> is not a complete quoted value. A value in double quotes can''t contain spaces and ends at its closing quote.</danger>'
@@ -460,29 +460,29 @@ command:
     status: 'SakuraBans status'
     reload: 'Reload the configuration and messages'
     reset: 'Delete, end or prune punishments in bulk (console only)'
-    accept_alts: 'Accept automatic alt bans (alts.auto-ban; console only)'
+    accept-alts: 'Accept automatic alt bans (alts.auto-ban; console only)'
     addlogin: 'Record a login as if the player had joined'
     privacy: 'Export or erase a player''s data'
     audit: 'Show or export the audit log'
     import: 'Import punishments from another plugin or database'
   invalid: '<prefix><danger>That doesn''t work: <details></danger>'
-  unknown_target: '<prefix><danger>Nobody is known as <input>.</danger>'
-  visibility_conflict: '<prefix><danger>Give only one of --public, --silent, --hide and --quiet.</danger>'
-  override_conflict: '<prefix><danger>Give only one of -o (replace what is there) and -N (replace it only if this one lasts longer).</danger>'
-  id_not_allowed: '<prefix><danger>Name a player or an address here, not a punishment id.</danger>'
-  range_no_permission: '<prefix><danger>You can''t punish address ranges.</danger>'
-  range_single_address: '<prefix><danger><input> is a single address, not a range: punish <address> instead.</danger>'
-  no_address: '<prefix><danger>No address is known for <name>.</danger>'
-  address_no_permission: '<prefix><danger>You can''t punish addresses.</danger>'
-  scope_no_permission: '<prefix><danger>You can''t punish in <scope>.</danger>'
-  scope_default_no_permission: '<prefix><danger>Name a scope: --global, --server, --category or --scope.</danger>'
-  scope_invalid_name: '<prefix><danger>''<input>'' is not a server or category name (1-64 characters of a-z, 0-9, _ and -). Nothing was punished.</danger>'
-  scope_unknown_server: '<prefix><danger>No server is called <input>. Nothing was punished.</danger>'
-  scope_unknown_category: '<prefix><danger>No category is called <input>. Nothing was punished.</danger>'
-  sender_needs_name: '<prefix><danger>--sender-uuid needs --sender with a name.</danger>'
-  players_only: '<prefix><danger>Only players can use this without naming someone.</danger>'
-  player_required: '<prefix><danger><input> is not a player.</danger>'
-  not_an_id: '<prefix><danger>''<input>'' is not a punishment id (like 12 or K7Q2M9XA).</danger>'
+  unknown-target: '<prefix><danger>Nobody is known as <input>.</danger>'
+  visibility-conflict: '<prefix><danger>Give only one of --public, --silent, --hide and --quiet.</danger>'
+  override-conflict: '<prefix><danger>Give only one of -o (replace what is there) and -N (replace it only if this one lasts longer).</danger>'
+  id-not-allowed: '<prefix><danger>Name a player or an address here, not a punishment id.</danger>'
+  range-no-permission: '<prefix><danger>You can''t punish address ranges.</danger>'
+  range-single-address: '<prefix><danger><input> is a single address, not a range: punish <address> instead.</danger>'
+  no-address: '<prefix><danger>No address is known for <name>.</danger>'
+  address-no-permission: '<prefix><danger>You can''t punish addresses.</danger>'
+  scope-no-permission: '<prefix><danger>You can''t punish in <scope>.</danger>'
+  scope-default-no-permission: '<prefix><danger>Name a scope: --global, --server, --category or --scope.</danger>'
+  scope-invalid-name: '<prefix><danger>''<input>'' is not a server or category name (1-64 characters of a-z, 0-9, _ and -). Nothing was punished.</danger>'
+  scope-unknown-server: '<prefix><danger>No server is called <input>. Nothing was punished.</danger>'
+  scope-unknown-category: '<prefix><danger>No category is called <input>. Nothing was punished.</danger>'
+  sender-needs-name: '<prefix><danger>--sender-uuid needs --sender with a name.</danger>'
+  players-only: '<prefix><danger>Only players can use this without naming someone.</danger>'
+  player-required: '<prefix><danger><input> is not a player.</danger>'
+  not-an-id: '<prefix><danger>''<input>'' is not a punishment id (like 12 or K7Q2M9XA).</danger>'
 punish:
   ban: '<prefix><main>Banned <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced><shortened></main>'
   mute: '<prefix><main>Muted <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced><shortened></main>'
@@ -491,58 +491,58 @@ punish:
   # After a ban or a mute that limits.yml shortened (reduce-to-limit): <asked> is what was typed.
   shortened: ' <highlight>(you asked for <asked>; your limit shortened it to <duration>)</highlight>'
   kick: '<prefix><main>Kicked <accent><victim></accent>: <accent><reason></accent> #<display_id></main>'
-  kick_unrecorded: '<prefix><main>Kicked <accent><target></accent> without recording it.</main>'
-  actions_only: '<prefix><main>Applied step <step> of <accent><name></accent> to <accent><victim></accent>: no punishment, only its actions.</main>'
+  kick-unrecorded: '<prefix><main>Kicked <accent><target></accent> without recording it.</main>'
+  actions-only: '<prefix><main>Applied step <step> of <accent><name></accent> to <accent><victim></accent>: no punishment, only its actions.</main>'
   failure:
-    already_punished: '<prefix><danger><victim> already has an active <type> in <scope> (#<display_id>, <duration>). Use -o to replace it.</danger>'
-    not_longer: '<prefix><danger><victim> already has an active <type> in <scope> (#<display_id>, <duration>) that lasts as long or longer; the new one isn''t longer, so nothing changed.</danger>'
-    already_punished_generic: '<prefix><danger>The victim already has an active punishment of that type there. Use -o to replace it.</danger>'
+    already-punished: '<prefix><danger><victim> already has an active <type> in <scope> (#<display_id>, <duration>). Use -o to replace it.</danger>'
+    not-longer: '<prefix><danger><victim> already has an active <type> in <scope> (#<display_id>, <duration>) that lasts as long or longer; the new one isn''t longer, so nothing changed.</danger>'
+    already-punished-generic: '<prefix><danger>The victim already has an active punishment of that type there. Use -o to replace it.</danger>'
     exempt: '<prefix><danger>That player can''t be punished by you.</danger>'
     # A kick (also --no-record, and a kick from a template or a ladder step) of somebody who is
     # on no server of the network. <target> is what was typed, or the player's name.
-    not_online: '<prefix><danger><target> isn''t online.</danger>'
+    not-online: '<prefix><danger><target> isn''t online.</danger>'
     cancelled: '<prefix><danger>Another plugin cancelled this punishment.</danger>'
-    limit_exceeded: '<prefix><danger>That is longer than your limit allows.</danger>'
+    limit-exceeded: '<prefix><danger>That is longer than your limit allows.</danger>'
     cooldown: '<prefix><danger>Wait <remaining> before punishing again.</danger>'
-    reason_required: '<prefix><danger>Give a reason.</danger>'
-    template_required: '<prefix><danger>Use a template (--template).</danger>'
-    unknown_template: '<prefix><danger>There is no such template.</danger>'
-    template_type_mismatch: '<prefix><danger>That template doesn''t fit this command.</danger>'
+    reason-required: '<prefix><danger>Give a reason.</danger>'
+    template-required: '<prefix><danger>Use a template (--template).</danger>'
+    unknown-template: '<prefix><danger>There is no such template.</danger>'
+    template-type-mismatch: '<prefix><danger>That template doesn''t fit this command.</danger>'
     # A ban and an IP ban (a mute and an IP mute) are different template types. <type> is the
     # template's type (type.* above); <command> the command of that type.
-    template_victim_mismatch: '<prefix><danger>That template''s type doesn''t fit the target: a ban or mute template punishes an account, an IP ban or IP mute template an address.</danger>'
-    template_address: '<prefix><danger><name> is a template of type <type>: it punishes an address. Use it with /<command> or with --ip.</danger>'
-    template_account: '<prefix><danger><name> is a template of type <type>: it punishes an account, not an address. Use it with /<command> on a player, without --ip.</danger>'
-    ladder_step_account: '<prefix><danger>Step <step> of <name> is of type <type>: it punishes an account, not an address. Apply the ladder to a player, without --ip.</danger>'
-    no_template: '<prefix><danger>There is no template or reason shortcut called <name>.</danger>'
-    template_no_permission: '<prefix><danger>You can''t use the template <name>.</danger>'
-    template_type: '<prefix><danger><name> is a template of type <type>; use it with /<command>.</danger>'
-    template_ladder: '<prefix><danger><name> is a ladder; apply it with /<command> <player> <name>.</danger>'
-    template_duration: '<prefix><danger>The template <name> has its own duration; use it without one: /<command> <player> -t <name>.</danger>'
-    no_ladder: '<prefix><danger>There is no ladder called <name>.</danger>'
-    not_a_ladder: '<prefix><danger><name> is a template of type <type>, not a ladder; use /<command> <player> -t <name>.</danger>'
+    template-victim-mismatch: '<prefix><danger>That template''s type doesn''t fit the target: a ban or mute template punishes an account, an IP ban or IP mute template an address.</danger>'
+    template-address: '<prefix><danger><name> is a template of type <type>: it punishes an address. Use it with /<command> or with --ip.</danger>'
+    template-account: '<prefix><danger><name> is a template of type <type>: it punishes an account, not an address. Use it with /<command> on a player, without --ip.</danger>'
+    ladder-step-account: '<prefix><danger>Step <step> of <name> is of type <type>: it punishes an account, not an address. Apply the ladder to a player, without --ip.</danger>'
+    no-template: '<prefix><danger>There is no template or reason shortcut called <name>.</danger>'
+    template-no-permission: '<prefix><danger>You can''t use the template <name>.</danger>'
+    template-type: '<prefix><danger><name> is a template of type <type>; use it with /<command>.</danger>'
+    template-ladder: '<prefix><danger><name> is a ladder; apply it with /<command> <player> <name>.</danger>'
+    template-duration: '<prefix><danger>The template <name> has its own duration; use it without one: /<command> <player> -t <name>.</danger>'
+    no-ladder: '<prefix><danger>There is no ladder called <name>.</danger>'
+    not-a-ladder: '<prefix><danger><name> is a template of type <type>, not a ladder; use /<command> <player> -t <name>.</danger>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
-    template_protected: '<prefix><danger>The active punishment there was made from a template that needs its permission: you may not replace it.</danger>'
-    unrecorded_options: '<prefix><danger>A kick that leaves no record (--no-record, or a reason from enforcement.kick-ignored-reasons) can''t take a scope, evidence or a template.</danger>'
-    unrecorded_player: '<prefix><danger>A kick that leaves no record needs a player name or UUID.</danger>'
+    template-protected: '<prefix><danger>The active punishment there was made from a template that needs its permission: you may not replace it.</danger>'
+    unrecorded-options: '<prefix><danger>A kick that leaves no record (--no-record, or a reason from enforcement.kick-ignored-reasons) can''t take a scope, evidence or a template.</danger>'
+    unrecorded-player: '<prefix><danger>A kick that leaves no record needs a player name or UUID.</danger>'
 revoke:
   # <count>: how many punishments were lifted. <revoke_reason_suffix> is reason_suffix below when
   # a reason was given, else empty.
   ban: '<prefix><main>Unbanned <accent><target></accent> (<count>)<revoke_reason_suffix>.</main>'
   mute: '<prefix><main>Unmuted <accent><target></accent> (<count>)<revoke_reason_suffix>.</main>'
   warn: '<prefix><main>Removed a warning of <accent><target></accent><revoke_reason_suffix>.</main>'
-  reason_suffix: ': <accent><revoke_reason></accent>'
+  reason-suffix: ': <accent><revoke_reason></accent>'
   failure:
-    not_found: '<prefix><danger>No active punishment was found.</danger>'
-    not_own: '<prefix><danger>You can only lift punishments you issued.</danger>'
+    not-found: '<prefix><danger>No active punishment was found.</danger>'
+    not-own: '<prefix><danger>You can only lift punishments you issued.</danger>'
     exempt: '<prefix><danger>You can''t lift that punishment.</danger>'
     cancelled: '<prefix><danger>Another plugin cancelled this.</danger>'
-    reason_required: '<prefix><danger>Give a reason.</danger>'
+    reason-required: '<prefix><danger>Give a reason.</danger>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
-    template_protected: '<prefix><danger>That punishment was made from a template that needs its permission: you may not lift it.</danger>'
-    wrong_type: '<prefix><danger>#<display_id> is a <type>.</danger>'
-    scope_no_permission: '<prefix><danger>You can''t lift punishments in <scopes>.</danger>'
-  skipped_scopes: '<prefix><highlight>Not lifted in <scopes>, which you can''t use.</highlight>'
+    template-protected: '<prefix><danger>That punishment was made from a template that needs its permission: you may not lift it.</danger>'
+    wrong-type: '<prefix><danger>#<display_id> is a <type>.</danger>'
+    scope-no-permission: '<prefix><danger>You can''t lift punishments in <scopes>.</danger>'
+  skipped-scopes: '<prefix><highlight>Not lifted in <scopes>, which you can''t use.</highlight>'
 check:
   none: '<prefix><main><name> has nothing active.</main>'
   header: '<prefix><accent><name></accent><main>: <total> active (page <page>/<pages>)</main>'
@@ -563,13 +563,13 @@ list:
     warnlist: '<prefix><main>Active warnings (<total>, page <page>/<pages>)</main>'
   entry: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<duration>, <created>):</main> <accent><reason></accent><decayed>'
   # A kick: over the moment it was issued, so it has no length.
-  entry_instant: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<created>):</main> <accent><reason></accent>'
+  entry-instant: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<created>):</main> <accent><reason></accent>'
   empty: '<prefix><main>Nothing to show.</main>'
-  no_such_page: '<prefix><danger>There are only <pages> pages.</danger>'
+  no-such-page: '<prefix><danger>There are only <pages> pages.</danger>'
   footer: '<main><previous> Page <page> of <pages> <next></main>'
   previous: '<accent>[«]</accent>'
   next: '<accent>[»]</accent>'
-  arrow_disabled: '<dark_gray>[ ]</dark_gray>'
+  arrow-disabled: '<dark_gray>[ ]</dark_gray>'
   status:
     active: '<danger>●</danger>'
     expired: '<dark_gray>○</dark_gray>'
@@ -578,7 +578,7 @@ list:
 alts:
   none: '<prefix><main>No alts are known for <name>.</main>'
   # alts.auto-ban: /sb accept alts, the reminder while it is pending, and /ban's check.
-  auto_ban:
+  auto-ban:
     accepted: '<prefix><main>Automatic alt bans are accepted: alts.auto-ban (<mode>) now bans linked accounts. Revoking a ban does not lift the bans it made; undo them with /staffrollback or by their source "auto".</main>'
     already: '<prefix><main>Automatic alt bans were already accepted.</main>'
     pending: '<prefix><highlight>alts.auto-ban is <mode> but does nothing until the console runs /sb accept alts: it bans players nobody looked at, and a shared address can link innocent accounts.</highlight>'
@@ -605,14 +605,14 @@ geoip:
   disabled: '<prefix><highlight>GeoIP is off on this server (geoip.enabled in config.yml).</highlight>'
   # A range: /geoip takes one address.
   target: '<prefix><danger>Name a player or an address.</danger>'
-  # Plain text: <country> in screen.geoip and notify.attempt_geoip when the country isn't known.
-  unknown_country: unknown
-  no_database: '<prefix><highlight>GeoIP has no database yet: give it your MaxMind account in config.yml (geoip), or place GeoLite2-Country.mmdb in the geoip folder.</highlight>'
+  # Plain text: <country> in screen.geoip and notify.attempt-geoip when the country isn't known.
+  unknown-country: unknown
+  no-database: '<prefix><highlight>GeoIP has no database yet: give it your MaxMind account in config.yml (geoip), or place GeoLite2-Country.mmdb in the geoip folder.</highlight>'
 allow:
   added: '<prefix><main>Allow-listed <accent><target></accent>: address punishments no longer reach it.</main>'
   already: '<prefix><highlight><target> is already allow-listed.</highlight>'
   removed: '<prefix><main>Removed <accent><target></accent> from the allow list.</main>'
-  not_listed: '<prefix><highlight><target> isn''t allow-listed.</highlight>'
+  not-listed: '<prefix><highlight><target> isn''t allow-listed.</highlight>'
   target: '<prefix><danger>Name a player or an address.</danger>'
   check:
     listed: '<prefix><accent><target></accent> <main>is allow-listed (added by <operator>, <added>: <note>).</main>'
@@ -623,7 +623,7 @@ allow:
 unlink:
   done: '<prefix><main>Forgot <count> address(es) of <accent><name></accent>.</main>'
   none: '<prefix><highlight>No such address is recorded for <name>.</highlight>'
-  not_address: '<prefix><danger>''<input>'' is not an address.</danger>'
+  not-address: '<prefix><danger>''<input>'' is not an address.</danger>'
 ipreport:
   none: '<prefix><main>No two online players share an address.</main>'
   header: '<prefix><main>Online players sharing an address (<count>):</main>'
@@ -635,8 +635,8 @@ templates:
     entry: '<main> - </main><accent><name></accent> <main><type><modifiers>:</main> <highlight><ladder></highlight><main>; <reason></main>'
     ladder: 'ladder'
     variants: '<main>   variants: <accent><scopes></accent></main>'
-    header_scope: '<prefix><accent>Template variants in <scope></accent> <main>(<count>)</main>'
-    empty_scope: '<prefix><main>No template has a variant in <scope>.</main>'
+    header-scope: '<prefix><accent>Template variants in <scope></accent> <main>(<count>)</main>'
+    empty-scope: '<prefix><main>No template has a variant in <scope>.</main>'
   import:
     confirm: '<prefix><highlight>This creates or updates the templates in templates.yml (<count>) for every server. Run it again with --confirm within 30 seconds.</highlight>'
     done: '<prefix><main>Templates imported: <created> new, <updated> updated, <unchanged> unchanged.</main>'
@@ -652,24 +652,24 @@ edit:
   done: '<prefix><main>Changed #<display_id>: <accent><what></accent>.</main>'
   permanent: '<prefix><danger>#<display_id> is permanent; set a duration instead.</danger>'
   failure:
-    not_found: '<prefix><danger>There is no such punishment.</danger>'
-    not_active: '<prefix><danger>That punishment isn''t active any more.</danger>'
-    invalid_expiry: '<prefix><danger>That would end it before now.</danger>'
-    too_long: '<prefix><danger>That would make #<display_id> longer than 1000 years, the longest a punishment can last. Make it permanent instead.</danger>'
-    already_punished: '<prefix><danger>The victim already has an active <type> there.</danger>'
+    not-found: '<prefix><danger>There is no such punishment.</danger>'
+    not-active: '<prefix><danger>That punishment isn''t active any more.</danger>'
+    invalid-expiry: '<prefix><danger>That would end it before now.</danger>'
+    too-long: '<prefix><danger>That would make #<display_id> longer than 1000 years, the longest a punishment can last. Make it permanent instead.</danger>'
+    already-punished: '<prefix><danger>The victim already has an active <type> there.</danger>'
     exempt: '<prefix><danger>You can''t change that punishment.</danger>'
     cancelled: '<prefix><danger>Another plugin cancelled this.</danger>'
-    evidence_already_attached: '<prefix><highlight>That evidence is already attached.</highlight>'
-    evidence_not_attached: '<prefix><highlight>That evidence isn''t attached.</highlight>'
+    evidence-already-attached: '<prefix><highlight>That evidence is already attached.</highlight>'
+    evidence-not-attached: '<prefix><highlight>That evidence isn''t attached.</highlight>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
-    template_protected: '<prefix><danger>#<display_id> was made from a template that needs its permission: you may not change, void or delete it.</danger>'
-    already_voided: '<prefix><highlight>That punishment is already voided.</highlight>'
+    template-protected: '<prefix><danger>#<display_id> was made from a template that needs its permission: you may not change, void or delete it.</danger>'
+    already-voided: '<prefix><highlight>That punishment is already voided.</highlight>'
   what:
     reason: 'reason'
     expiry: 'now <expires>'
     scope: 'now <scope>'
-    evidence_added: 'evidence added'
-    evidence_removed: 'evidence removed'
+    evidence-added: 'evidence added'
+    evidence-removed: 'evidence removed'
 void:
   done: '<prefix><main>Voided #<display_id> (<type> of <accent><victim></accent>).</main>'
 delete:
@@ -677,14 +677,14 @@ delete:
   done: '<prefix><main>Deleted #<display_id> (<type> of <accent><victim></accent>).</main>'
 info:
   # The address the punished account had when punished (censored like any address).
-  issued_address: '<main>Address when punished:</main> <accent><address></accent>'
+  issued-address: '<main>Address when punished:</main> <accent><address></accent>'
   # After enforcement.ip-ban-decay, in /checkban, /sb info and the lists: the address part of a
   # ban of a player and an address no longer counts.
-  address_decayed: ' <dark_gray>(address part decayed: bans the player only)</dark_gray>'
+  address-decayed: ' <dark_gray>(address part decayed: bans the player only)</dark_gray>'
   evidence: '<main>Evidence:</main> <accent><uri></accent> <dark_gray>(<added_by>, <added>)</dark_gray>'
   ended: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>, <revoker>)</dark_gray> <accent><revoke_reason></accent>'
   # Ended by nobody: it expired or was replaced.
-  ended_unattributed: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>)</dark_gray>'
+  ended-unattributed: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>)</dark_gray>'
   voided: '<danger>Voided</danger> <dark_gray>(<at>, <actor>)</dark_gray> <accent><reason></accent>'
   audit:
     header: '<main>Changes:</main>'
@@ -698,17 +698,17 @@ audit:
     settings: '<accent><id></accent>'
     message: '<main>message</main> <accent><id></accent>'
     player: '<main>player</main> <accent><id></accent>'
-    allow_list: '<main>allow list</main> <accent><id></accent>'
+    allow-list: '<main>allow list</main> <accent><id></accent>'
     import: '<main>import</main> <accent><id></accent>'
-    address_hash: '<main>address</main> <accent><id></accent>'
+    address-hash: '<main>address</main> <accent><id></accent>'
     victim: '<main>victim</main> <accent><id></accent>'
   exported: '<prefix><main>Exported <accent><count></accent> audit entries to <file>.</main>'
-  unknown_action: '<prefix><danger>There is no audit action <input>. Use one of: <actions>.</danger>'
-  invalid_page: '<prefix><danger>''<input>'' is not a page of the audit log: give a number from 1, or a filter like --actor.</danger>'
+  unknown-action: '<prefix><danger>There is no audit action <input>. Use one of: <actions>.</danger>'
+  invalid-page: '<prefix><danger>''<input>'' is not a page of the audit log: give a number from 1, or a filter like --actor.</danger>'
 lockdown:
   started: '<prefix><main>Locked down <accent><scope></accent> (ends: <ends>): only players with sakurabans.lockdown.bypass may join (players who are online stay).</main>'
   ended: '<prefix><main>Ended the lockdown of <accent><scope></accent>.</main>'
-  not_found: '<prefix><highlight><scope> isn''t locked down.</highlight>'
+  not-found: '<prefix><highlight><scope> isn''t locked down.</highlight>'
   status:
     none: '<prefix><main>Nothing is locked down.</main>'
     header: '<prefix><accent>Lockdowns</accent> <main>(<count>)</main>'
@@ -718,14 +718,14 @@ rollback:
   done: '<prefix><main>Lifted <count> punishments issued by <accent><name></accent>.</main>'
   none: '<prefix><main><name> issued nothing that is still active since <since>.</main>'
   failure:
-    reason_required: '<prefix><danger>Give a reason.</danger>'
+    reason-required: '<prefix><danger>Give a reason.</danger>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
 reset:
   confirm: '<prefix><highlight>This will <action> <count> punishments (<active> active, <ended> ended) in <scope>, types: <types>. Run it again with --confirm within 30 seconds.</highlight>'
   none: '<prefix><main>Nothing matches: no punishments would be touched.</main>'
-  no_mode: '<prefix><danger>Choose a mode with --mode delete, deactivate or prune.</danger>'
+  no-mode: '<prefix><danger>Choose a mode with --mode delete, deactivate or prune.</danger>'
   # Also /iphistory, with alts.iphistory-console-only.
-  console_only: '<prefix><danger>Only the console may run this.</danger>'
+  console-only: '<prefix><danger>Only the console may run this.</danger>'
   action:
     delete: 'delete (with their history)'
     deactivate: 'end (keeping their history)'
@@ -736,8 +736,8 @@ reset:
     prune: '<prefix><main>Deleted <count> ended punishments.</main>'
 addlogin:
   done: '<prefix><main>Recorded a login of <accent><name></accent> (<uuid>).</main>'
-  invalid_name: '<prefix><danger>''<input>'' is not a player name (1-16 characters, none of them a space or outside ASCII).</danger>'
-  invalid_address: '<prefix><danger>''<input>'' is not an IP address.</danger>'
+  invalid-name: '<prefix><danger>''<input>'' is not a player name (1-16 characters, none of them a space or outside ASCII).</danger>'
+  invalid-address: '<prefix><danger>''<input>'' is not an IP address.</danger>'
 prune:
   confirm: '<prefix><highlight>This deletes <count> ended punishments of <name> for good. Run it again with --confirm within 30 seconds.</highlight>'
   done: '<prefix><main>Deleted <count> of <total> ended punishments of <accent><name></accent>.</main>'
@@ -753,7 +753,7 @@ status:
   instance: '<prefix><main>- <accent><name></accent> (<platform>, <version>), last seen <seen></main>'
 reload:
   done: '<prefix><main>Reloaded the configuration and messages.</main>'
-  messages_problem: '<prefix><highlight>Messages: <problem></highlight>'
+  messages-problem: '<prefix><highlight>Messages: <problem></highlight>'
   restart: '<prefix><highlight>Changes in <files> need a restart.</highlight>'
   error: '<prefix><danger><error></danger>'
   failed: '<prefix><danger>The configuration has errors; the old settings stay active.</danger>'
@@ -771,7 +771,7 @@ settings:
       entry: '<main> - </main><accent><source></accent><main> sets</main> <accent><key></accent><main>:</main> <accent><value></accent>'
   reset:
     done: '<prefix><main>Removed the override of <accent><key></accent> in <scope>; the next layer applies again.</main>'
-    all_done: '<prefix><main>Removed every setting override of <scope> (<count>).</main>'
+    all-done: '<prefix><main>Removed every setting override of <scope> (<count>).</main>'
     confirm: '<prefix><highlight>This removes every setting override of <scope> (<count>), for every server it reaches. Run it again with --confirm within 30 seconds.</highlight>'
   publish:
     unnamed: '<prefix><danger>This server has no name (server.name in config.yml), so its files can''t be published.</danger>'
@@ -783,7 +783,7 @@ settings:
   secret:
     set: '<italic>(set, hidden)</italic>'
     empty: '<italic>(empty)</italic>'
-  not_overridden: '<prefix><highlight><key> isn''t overridden in <scope>.</highlight>'
+  not-overridden: '<prefix><highlight><key> isn''t overridden in <scope>.</highlight>'
 messages:
   list:
     empty: '<prefix><main>No message is overridden in <scope>.</main>'
@@ -791,57 +791,57 @@ messages:
     entry: '<main> - </main><accent><key></accent>'
   reset:
     done: '<prefix><main>Removed the override of <accent><key></accent> (<locale>) in <scope>; the next layer applies again.</main>'
-    all_done: '<prefix><main>Removed every message override of <locale> in <scope> (<count>).</main>'
+    all-done: '<prefix><main>Removed every message override of <locale> in <scope> (<count>).</main>'
     confirm: '<prefix><highlight>This removes every message override of <locale> in <scope> (<count>), for every server it reaches. Run it again with --confirm within 30 seconds.</highlight>'
-  not_overridden: '<prefix><highlight>Nothing of <locale> matching <key> is overridden in <scope>.</highlight>'
+  not-overridden: '<prefix><highlight>Nothing of <locale> matching <key> is overridden in <scope>.</highlight>'
 overrides:
   invalid: '<prefix><danger>Couldn''t remove it: <details></danger>'
   forbidden: '<prefix><danger>You don''t have permission to do that.</danger>'
   conflict: '<prefix><danger>Someone else changed the overrides meanwhile; try again.</danger>'
 editor:
-  not_set_up: '<prefix><highlight>The web editor isn''t set up: set web.url in config.yml. Until then, edit config.yml, the lang files and templates.yml, and see the overrides with /sb settings list and /sb messages list.</highlight>'
-  no_sections: '<prefix><danger>You may not edit settings, messages or templates.</danger>'
-  unknown_section: '<prefix><danger>''<input>'' is not a section; choose <sections>.</danger>'
+  not-set-up: '<prefix><highlight>The web editor isn''t set up: set web.url in config.yml. Until then, edit config.yml, the lang files and templates.yml, and see the overrides with /sb settings list and /sb messages list.</highlight>'
+  no-sections: '<prefix><danger>You may not edit settings, messages or templates.</danger>'
+  unknown-section: '<prefix><danger>''<input>'' is not a section; choose <sections>.</danger>'
   opening: '<prefix><main>Uploading to the web editor...</main>'
   ready: '<prefix><main>Open the editor: <accent><link></accent> (valid for <lifetime>). When you save, the page shows the /sb applyedits command to run.</main>'
   live: '<prefix><main>While the editor stays open, what you save there applies here by itself.</main>'
-  applied_by: '<prefix><highlight><name> applied changes from the editor session you opened:</highlight>'
-  applied_live: '<prefix><highlight>Applied changes saved in the editor session you opened:</highlight>'
+  applied-by: '<prefix><highlight><name> applied changes from the editor session you opened:</highlight>'
+  applied-live: '<prefix><highlight>Applied changes saved in the editor session you opened:</highlight>'
   failed:
     unreachable: '<prefix><danger>The web editor can''t be reached right now; try again later.</danger>'
     unauthorized: '<prefix><danger>The web editor refused the upload: check web.token in config.yml.</danger>'
-    too_large: '<prefix><danger>That is too much for the web editor; open fewer sections, for example /sb editor templates.</danger>'
-    rate_limited: '<prefix><danger>The web editor gets too many uploads from this server; try again in a few minutes.</danger>'
+    too-large: '<prefix><danger>That is too much for the web editor; open fewer sections, for example /sb editor templates.</danger>'
+    rate-limited: '<prefix><danger>The web editor gets too many uploads from this server; try again in a few minutes.</danger>'
     unexpected: '<prefix><danger>The web editor answered something unexpected (see the console).</danger>'
   apply:
-    code_unknown: '<prefix><danger>There are no saved changes with that code; they last an hour. Save again in the editor.</danger>'
-    session_unknown: '<prefix><danger>Those changes belong to an editor session this network doesn''t know (or one older than a day). Open a new one with /sb editor.</danger>'
+    code-unknown: '<prefix><danger>There are no saved changes with that code; they last an hour. Save again in the editor.</danger>'
+    session-unknown: '<prefix><danger>Those changes belong to an editor session this network doesn''t know (or one older than a day). Open a new one with /sb editor.</danger>'
     unreadable: '<prefix><danger>Those changes can''t be read; nothing was changed.</danger>'
-    other_format: '<prefix><danger>Those changes are in format <format>, which this SakuraBans version doesn''t read; nothing was changed.</danger>'
+    other-format: '<prefix><danger>Those changes are in format <format>, which this SakuraBans version doesn''t read; nothing was changed.</danger>'
     invalid: '<prefix><danger>Nothing was changed; the changes have <count> errors:</danger>'
-    invalid_entry: '<prefix><main>- <accent><path></accent>: <message></main>'
+    invalid-entry: '<prefix><main>- <accent><path></accent>: <message></main>'
     forbidden: '<prefix><danger>Nothing was changed: you may not change <sections>.</danger>'
-    in_scope: ' in <accent><scope></accent>'
-    setting_set: '<prefix><main>Setting <accent><key></accent><where>: <before> → <accent><after></accent></main>'
-    setting_reset: '<prefix><main>Setting <accent><key></accent><where>: reset, now <accent><value></accent></main>'
-    setting_published: '<prefix><main>Setting <accent><key></accent>: published from <accent><server></accent> (<before> → <accent><after></accent>)</main>'
-    setting_set_secret: '<prefix><main>Setting <accent><key></accent><where>: set <italic>(hidden)</italic></main>'
-    setting_reset_secret: '<prefix><main>Setting <accent><key></accent><where>: reset <italic>(hidden)</italic></main>'
-    setting_published_secret: '<prefix><main>Setting <accent><key></accent>: published from <accent><server></accent> <italic>(hidden)</italic></main>'
-    message_set: '<prefix><main>Message <accent><key></accent> (<locale>)<where>: set to <accent><text></accent></main>'
-    message_reset: '<prefix><main>Message <accent><key></accent> (<locale>)<where>: reset</main>'
-    template_created: '<prefix><main>Template <accent><name></accent><where>: created</main>'
-    template_updated: '<prefix><main>Template <accent><name></accent><where>: changed <fields></main>'
-    template_field: '<accent><field></accent>'
-    template_field_values: '<accent><field></accent> (<before> → <after>)'
-    template_deleted: '<prefix><main>Template <accent><name></accent><where>: deleted</main>'
+    in-scope: ' in <accent><scope></accent>'
+    setting-set: '<prefix><main>Setting <accent><key></accent><where>: <before> → <accent><after></accent></main>'
+    setting-reset: '<prefix><main>Setting <accent><key></accent><where>: reset, now <accent><value></accent></main>'
+    setting-published: '<prefix><main>Setting <accent><key></accent>: published from <accent><server></accent> (<before> → <accent><after></accent>)</main>'
+    setting-set-secret: '<prefix><main>Setting <accent><key></accent><where>: set <italic>(hidden)</italic></main>'
+    setting-reset-secret: '<prefix><main>Setting <accent><key></accent><where>: reset <italic>(hidden)</italic></main>'
+    setting-published-secret: '<prefix><main>Setting <accent><key></accent>: published from <accent><server></accent> <italic>(hidden)</italic></main>'
+    message-set: '<prefix><main>Message <accent><key></accent> (<locale>)<where>: set to <accent><text></accent></main>'
+    message-reset: '<prefix><main>Message <accent><key></accent> (<locale>)<where>: reset</main>'
+    template-created: '<prefix><main>Template <accent><name></accent><where>: created</main>'
+    template-updated: '<prefix><main>Template <accent><name></accent><where>: changed <fields></main>'
+    template-field: '<accent><field></accent>'
+    template-field-values: '<accent><field></accent> (<before> → <after>)'
+    template-deleted: '<prefix><main>Template <accent><name></accent><where>: deleted</main>'
     unchanged: '<prefix><main>Unchanged: <section> <target><where></main>'
     conflict: '<prefix><highlight>Conflict: <section> <target><where> changed meanwhile; not applied.</highlight>'
     failed: '<prefix><danger>Not applied: <section> <target><where>: <details></danger>'
-    failed_forbidden: '<prefix><danger>Not applied: <section> <target><where>: you may no longer change it.</danger>'
+    failed-forbidden: '<prefix><danger>Not applied: <section> <target><where>: you may no longer change it.</danger>'
     replayed: '<prefix><highlight>These changes were already applied; save again in the editor to send new ones.</highlight>'
     summary: '<prefix><main>Applied <applied>, unchanged <unchanged>, conflicts <conflicts>.</main>'
-    conflict_hint: '<prefix><highlight>Open a new session with /sb editor to see what changed meanwhile.</highlight>'
+    conflict-hint: '<prefix><highlight>Open a new session with /sb editor to see what changed meanwhile.</highlight>'
 privacy:
   exported: '<prefix><main>Exported the data of <accent><name></accent> to <file>: <received> punishments received, <issued> issued.</main>'
   erase:
@@ -850,21 +850,21 @@ privacy:
   failure:
     forbidden: '<prefix><danger>You may not do that.</danger>'
 import:
-  unknown_source: '<prefix><danger>There is no import source <source>. Use one of: <sources>.</danger>'
+  unknown-source: '<prefix><danger>There is no import source <source>. Use one of: <sources>.</danger>'
   confirm: '<prefix><highlight>The import from <source> reads <rows>. Run it again with --confirm within 30 seconds to import, or with --dry-run to only check it.</highlight>'
   started: '<prefix><main>Importing from <source>; the report follows when it is done, progress is logged in the console.</main>'
-  started_dry_run: '<prefix><main>Checking what an import from <source> would do; nothing is stored. The report follows when it is done.</main>'
+  started-dry-run: '<prefix><main>Checking what an import from <source> would do; nothing is stored. The report follows when it is done.</main>'
   busy: '<prefix><danger>An import is already running on the network; try again when it is done.</danger>'
-  not_configured: '<prefix><danger>Set <details>.jdbc-url in import.yml first.</danger>'
-  config_invalid: '<prefix><danger>import.yml has errors: <details></danger>'
+  not-configured: '<prefix><danger>Set <details>.jdbc-url in import.yml first.</danger>'
+  config-invalid: '<prefix><danger>import.yml has errors: <details></danger>'
   unreachable: '<prefix><danger>Can''t open the <source> database: <details></danger>'
   unreadable: '<prefix><danger>Can''t read from <source>: <details></danger>'
-  not_sakurabans: '<prefix><danger>That database has no SakuraBans tables with the prefix "<details>".</danger>'
-  other_version: '<prefix><danger>That SakuraBans database has schema version <details>; update both servers to the same SakuraBans version first.</danger>'
-  target_not_empty: '<prefix><danger>This database already holds data (<details>); a self import only goes into an empty one.</danger>'
+  not-sakurabans: '<prefix><danger>That database has no SakuraBans tables with the prefix "<details>".</danger>'
+  other-version: '<prefix><danger>That SakuraBans database has schema version <details>; update both servers to the same SakuraBans version first.</danger>'
+  target-not-empty: '<prefix><danger>This database already holds data (<details>); a self import only goes into an empty one.</danger>'
   failed: '<prefix><danger>The import from <source> stopped: <details>. What it stored so far stays; running it again goes on where it stopped.</danger>'
   report:
     done: '<prefix><main>Import from <source> done: <imported> punishments imported, <skipped> already there, <failed> failed, <players> players merged, <superseded> superseded, <truncated> texts shortened.</main>'
-    dry_run: '<prefix><highlight>Dry run of <source>: <imported> punishments would be imported, <skipped> are already there, <failed> fail, <players> players read. Nothing was stored.</highlight>'
+    dry-run: '<prefix><highlight>Dry run of <source>: <imported> punishments would be imported, <skipped> are already there, <failed> fail, <players> players read. Nothing was stored.</highlight>'
     tables: '<prefix><main>Rows: <tables></main>'
     failure: '<prefix><main>Not imported: <id>: <errors></main>'

@@ -22,15 +22,15 @@ public final class Placeholders {
             "player_warns", "player_kicks", "player_active_warns");
 
     public static final Set<String> PLAYER_COUNT_KEYS = Set.of("screen.ban",
-            "screen.ban_temporary", "screen.ipban", "screen.ipban_temporary", "screen.kick",
-            "victim.banned_admitted",
-            "victim.banned_admitted_temporary", "victim.muted", "victim.muted_temporary",
-            "victim.warned", "victim.warned_away", "dialog.muted_title", "dialog.warned_title",
-            "chat.muted", "chat.muted_temporary", "chat.command_muted", "notify.ban",
+            "screen.ban-temporary", "screen.ipban", "screen.ipban-temporary", "screen.kick",
+            "victim.banned-admitted",
+            "victim.banned-admitted-temporary", "victim.muted", "victim.muted-temporary",
+            "victim.warned", "victim.warned-away", "dialog.muted-title", "dialog.warned-title",
+            "chat.muted", "chat.muted-temporary", "chat.command-muted", "notify.ban",
             "notify.mute", "notify.warn", "notify.kick", "notify.unban", "notify.unmute",
-            "notify.unwarn", "notify.attempt_join", "notify.attempt_chat",
-            "notify.alts_auto_banned", "punish.ban", "punish.mute", "punish.warn", "punish.kick",
-            "punish.failure.already_punished", "check.detail", "list.entry", "void.done",
+            "notify.unwarn", "notify.attempt-join", "notify.attempt-chat",
+            "notify.alts-auto-banned", "punish.ban", "punish.mute", "punish.warn", "punish.kick",
+            "punish.failure.already-punished", "check.detail", "list.entry", "void.done",
             "delete.confirm", "delete.done");
 
     public static final String COUNTRY_TAG = "country";
@@ -38,8 +38,8 @@ public final class Placeholders {
     /** A revocation's reason in its own words ({@code <revoke_reason>}), or empty. */
     public static final String REVOKE_REASON_SUFFIX_TAG = "revoke_reason_suffix";
 
-    public static final Set<String> COUNTRY_KEYS = Set.of("notify.attempt_join",
-            "notify.attempt_geoip", "notify.alts.join", "alts.entry", "iphistory.entry",
+    public static final Set<String> COUNTRY_KEYS = Set.of("notify.attempt-join",
+            "notify.attempt-geoip", "notify.alts.join", "alts.entry", "iphistory.entry",
             "check.detail", "screen.geoip", "geoip.result");
 
     private final MessageService messages;

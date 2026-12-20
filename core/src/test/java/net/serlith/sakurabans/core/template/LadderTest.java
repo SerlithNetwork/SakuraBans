@@ -248,7 +248,7 @@ class LadderTest extends ServiceTest {
     void templateMessagesReachEveryEnforcementPath() {
         // A scoped network message still gives way to the template's.
         this.messageTemplates.change(ServerScope.of("lobby"), Locale.US, Map.of(
-                "screen.ban_temporary",
+                "screen.ban-temporary",
                 "Lobby screen: <reason>"), Set.of(), 0, CONSOLE).join();
         this.punished(STEVE);
         Assertions.assertThat(this.steve.messages()).extracting(ServiceTest::plain)

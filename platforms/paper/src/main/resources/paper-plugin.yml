@@ -22,16 +22,12 @@ dependencies:
     LuckPerms:
       load: BEFORE
       required: false
-      join-classpath: true
     floodgate:
       load: BEFORE
       required: false
-      join-classpath: true
     PlaceholderAPI:
       load: OMIT
       required: false
-      join-classpath: true
     MiniPlaceholders:
       load: OMIT
       required: false
-      join-classpath: true

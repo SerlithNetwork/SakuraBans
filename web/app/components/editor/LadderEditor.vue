@@ -262,7 +262,7 @@ const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'>
           <UFormField
             :label="`Reason for step ${position + 1}`"
             :error="issue(`steps[${position}].reason`)"
-            :help="form.reason.trim() ? `Empty: the template's reason (${form.reason.trim()}). A reason given with -r wins over both.` : 'Empty: the template\'s reason. A reason given with -r wins over both.'"
+            :help="form.reason.trim() ? `Empty uses the template's reason (${form.reason.trim()}).` : 'Empty uses the template\'s reason.'"
           >
             <UInput
               v-model="step.reason"
@@ -276,7 +276,7 @@ const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'>
             v-model="step.message"
             :type="step.type"
             :label="`Message for step ${position + 1}`"
-            :fallback="form.message ? 'Empty: the template\'s message is used.' : undefined"
+            :fallback="form.message ? 'Empty uses the template\'s message.' : undefined"
             :error="issue(`steps[${position}].message`)"
           />
           <p
@@ -288,8 +288,8 @@ const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'>
           <div>
             <p class="mb-1 text-xs text-muted">
               {{ step.type === null
-                ? 'Console commands for this step. A step without a punishment needs at least one; {id} and {duration} are empty here.'
-                : 'Console commands for this step only, run after the template\'s.' }}
+                ? 'Console commands for this step. At least one is required.'
+                : 'Console commands for this step, run after the template\'s.' }}
             </p>
             <EditorStringListEditor v-model="step.actions" />
             <p
@@ -312,7 +312,6 @@ const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'>
         size="xs"
         @click="add"
       />
-      <span class="text-xs text-muted">The first use is step 1, the next step 2, and so on.</span>
     </div>
   </div>
 </template>

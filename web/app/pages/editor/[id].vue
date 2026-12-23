@@ -142,7 +142,7 @@ watch(id, load)
           variant="subtle"
           icon="i-lucide-key-round"
           title="The link has no key"
-          description="The key is the part after # in the link the plugin gave you. Copy the whole link, including everything after #, and open it again."
+          description="Copy the whole link, including the part after #, and open it again."
         />
 
         <UAlert
@@ -151,7 +151,7 @@ watch(id, load)
           variant="subtle"
           icon="i-lucide-link-2-off"
           title="This isn't an editor link"
-          description="Editor links look like /editor/<22 characters>#<key>. Run /sb editor to get one."
+          description="Run /sb editor to get a link."
         />
 
         <UAlert
@@ -159,8 +159,8 @@ watch(id, load)
           color="neutral"
           variant="subtle"
           icon="i-lucide-clock"
-          title="This session doesn't exist or has expired"
-          description="Editor sessions last a limited time (24 hours by default). Run /sb editor again for a new link."
+          title="Session not found or expired"
+          description="Run /sb editor for a new link."
         />
 
         <UAlert
@@ -169,7 +169,7 @@ watch(id, load)
           variant="subtle"
           icon="i-lucide-lock"
           title="The snapshot can't be decrypted"
-          description="The key in the link doesn't open this session. Make sure you copied the whole link, or run /sb editor again."
+          description="The key in the link doesn't match this session. Copy the whole link again, or run /sb editor for a new one."
         />
 
         <UAlert
@@ -178,7 +178,7 @@ watch(id, load)
           variant="subtle"
           icon="i-lucide-refresh-cw"
           title="This site needs an update"
-          :description="`The plugin sent format ${state.format}, which this editor site doesn't know yet. Update the site (or use one that is up to date).`"
+          :description="`This site doesn't support snapshot format ${state.format} yet. Update the site.`"
         />
 
         <UAlert
@@ -187,7 +187,7 @@ watch(id, load)
           variant="subtle"
           icon="i-lucide-refresh-cw"
           title="The plugin needs an update"
-          :description="`The plugin sent format ${state.format}, which this site no longer reads. Update SakuraBans on your servers.`"
+          :description="`This site no longer supports snapshot format ${state.format}. Update SakuraBans on your servers.`"
         />
 
         <UAlert
@@ -196,7 +196,7 @@ watch(id, load)
           variant="subtle"
           icon="i-lucide-file-warning"
           title="The snapshot is not valid"
-          description="It decrypted, but its content doesn't match what this site expects."
+          description="Its content doesn't match what this site expects."
         >
           <template #actions>
             <ul class="list-inside list-disc font-mono text-xs">

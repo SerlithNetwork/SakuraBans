@@ -182,7 +182,7 @@ async function importFile(event: Event) {
     return
   }
   if (file.size > 1024 * 1024) {
-    toast.add({ title: 'That file is too large for a templates.yml.', color: 'error' })
+    toast.add({ title: 'This file is too large.', color: 'error' })
     return
   }
   const result = importTemplatesYaml(await file.text())
@@ -200,7 +200,7 @@ async function importFile(event: Event) {
   }
   toast.add({
     title: `Imported ${created + updated} template${created + updated === 1 ? '' : 's'}`,
-    description: `${created} new, ${updated} replaced (variants included). Other templates are kept. Review before saving.`
+    description: `${created} new, ${updated} replaced. Other templates are kept.`
       + (result.errors.length > 0 ? ` Skipped: ${result.errors.join('; ')}` : ''),
     color: result.errors.length > 0 ? 'warning' : 'success',
     duration: result.errors.length > 0 ? 0 : 6000
@@ -228,11 +228,11 @@ function exportFile() {
       />
       <p class="text-xs text-muted">
         <template v-if="isGlobal">
-          Global definitions apply everywhere a server or category has no variant of its own.
+          Global definitions apply wherever a server or category has no variant.
         </template>
         <template v-else>
-          Variants for {{ scopeName(variant) }}: whole definitions of a global template, of the same kind, in force for uses issued
-          {{ variant.startsWith('server:') ? 'on that server' : 'on the servers of that category' }} (or with that scope named). A server's own variant wins over its categories'.
+          Variants for {{ scopeName(variant) }} replace the global definition
+          {{ variant.startsWith('server:') ? 'on that server' : 'on the servers of that category' }}. A server's variant wins over a category's.
         </template>
       </p>
     </div>
@@ -246,7 +246,7 @@ function exportFile() {
           >
             <UButton
               icon="i-lucide-copy-plus"
-              label="Create variant from global"
+              label="Create variant"
               trailing-icon="i-lucide-chevron-down"
               size="sm"
               :disabled="variantItems.length === 0"
@@ -259,7 +259,7 @@ function exportFile() {
           >
             <UButton
               icon="i-lucide-plus"
-              label="New"
+              label="New template"
               trailing-icon="i-lucide-chevron-down"
               size="sm"
             />
@@ -304,7 +304,7 @@ function exportFile() {
             v-if="list.length === 0"
             class="p-4 text-sm text-muted"
           >
-            {{ isGlobal ? 'No templates.' : 'No variants here: the global definitions apply.' }}
+            {{ isGlobal ? 'No templates.' : 'No variants. The global definitions apply.' }}
           </p>
           <button
             v-for="{ form, index } in list"
@@ -384,7 +384,7 @@ function exportFile() {
     <UModal
       v-model:open="confirmOpen"
       title="Delete the template and its variants?"
-      :description="confirmDelete ? `Deleting ${confirmDelete.form.name} also removes its variants (a variant can't exist without its global template):` : undefined"
+      :description="confirmDelete ? `Deleting ${confirmDelete.form.name} also removes its variants:` : undefined"
     >
       <template #body>
         <ul

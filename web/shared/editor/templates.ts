@@ -222,7 +222,7 @@ function secondsProblem(millis: number): string | null {
     return 'Must be at least one second.'
   }
   if (millis % 1000 !== 0) {
-    return 'Must be whole seconds (a template is written as 90s, not 1500ms).'
+    return 'Must be whole seconds.'
   }
   return null
 }
@@ -743,7 +743,7 @@ export function validateTemplate(form: TemplateForm, otherNames: ReadonlySet<str
   if (!isIdentifier(form.name)) {
     add('name', `must be ${IDENTIFIER_HINT}`)
   } else if (otherNames.has(form.name)) {
-    add('name', 'another template has this name (names are unique across presets and ladders)')
+    add('name', 'another template has this name')
   }
   if (form.reason.trim().length === 0) {
     add('reason', 'must not be empty')

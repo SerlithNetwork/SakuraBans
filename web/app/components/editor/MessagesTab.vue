@@ -64,10 +64,10 @@ const newLocaleError = computed(() => {
     return null
   }
   if (!LOCALE_PATTERN.test(text)) {
-    return 'Use the form xx_YY, for example de_DE or pt_BR.'
+    return 'Use the form xx_YY, like de_DE.'
   }
   if (locales.value.includes(text)) {
-    return 'This locale exists already.'
+    return 'This locale already exists.'
   }
   return null
 })
@@ -99,10 +99,10 @@ function removeLocale() {
     />
     <p class="text-sm text-muted">
       <template v-if="scope === 'global'">
-        Global texts apply on every server unless a category or server overrides them; without one, each server uses its own language file.
+        Global texts apply on every server unless a category or server overrides them. Without a global text, each server uses its own language file.
       </template>
       <template v-else>
-        Texts set here apply to {{ scope.startsWith('server:') ? `the server ${scope.slice(7)}` : `every server in the category ${scope.slice(9)}` }}; the others inherit.
+        Texts set here apply to {{ scope.startsWith('server:') ? `the server ${scope.slice(7)}` : `every server in the category ${scope.slice(9)}` }}. Other texts are inherited.
       </template>
     </p>
     <div class="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -133,7 +133,7 @@ function removeLocale() {
                 <UFormField
                   label="New locale"
                   :error="newLocaleError ?? undefined"
-                  help="Only the texts you change are stored; the rest falls back to another locale."
+                  help="Only the texts you change are stored."
                 >
                   <UInput
                     v-model="newLocale"
@@ -158,8 +158,8 @@ function removeLocale() {
           variant="subtle"
           icon="i-lucide-languages"
           :title="`${locale} is new`"
-          description="It is created with the first text you change. Keys you leave alone fall back as the plugin decides (another file of the same language, display.default-locale, then English)."
-          :actions="[{ label: 'Remove this locale', color: 'neutral', variant: 'outline', onClick: removeLocale }]"
+          description="It is created with the first text you change. Other texts fall back to another locale."
+          :actions="[{ label: 'Remove locale', color: 'neutral', variant: 'outline', onClick: removeLocale }]"
         />
         <UInput
           v-model="query"
@@ -176,7 +176,7 @@ function removeLocale() {
             v-if="groups.length === 0"
             class="p-4 text-sm text-muted"
           >
-            No message matches.
+            No messages match.
           </p>
           <div
             v-for="[group, items] in groups"
@@ -203,7 +203,7 @@ function removeLocale() {
               <span
                 v-else-if="state(field) === 'override'"
                 class="size-2 shrink-0 rounded-full bg-primary"
-                title="Overridden in the database"
+                title="Overridden"
               />
             </button>
           </div>
@@ -223,7 +223,7 @@ function removeLocale() {
           v-else
           class="text-muted"
         >
-          Pick a message on the left.
+          Select a message.
         </p>
       </div>
     </div>

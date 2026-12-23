@@ -5,9 +5,9 @@ navigation:
   icon: i-lucide-book-open
 ---
 
-SakuraBans is a punishment plugin for Minecraft servers running **Paper 26.3** or newer, or the
-**Velocity 4.3** proxy or newer. It handles bans, mutes, warnings and kicks for players,
-addresses and address ranges, with scopes, templates, alt detection and network sync.
+SakuraBans is a punishment plugin for Minecraft servers and networks. It runs on the proxy or on
+the backend servers, and handles bans, mutes, warnings and kicks for players, addresses and
+address ranges.
 
 It replaces plugins such as LiteBans and LibertyBans, and can import their data.
 
@@ -17,20 +17,20 @@ It replaces plugins such as LiteBans and LibertyBans, and can import their data.
 - [Configuration](/docs/configuration/config): every file SakuraBans creates, key by key.
 - [Commands](/docs/commands/punishing) and [permissions](/docs/reference/permissions).
 - [Networks](/docs/guides/networks): one database for several servers.
-- [Web editor](/docs/web-editor): editing network-wide settings, messages and templates in the browser.
+- [Web editor](/docs/web-editor): network-wide settings, messages and templates in the browser.
 
-## What it does
+## Features
 
 | Feature | Read more |
 |---|---|
-| Bans, mutes, warnings and kicks; player, address and range targets | [Punishing](/docs/commands/punishing) |
+| Bans, mutes, warnings and kicks for players, addresses and ranges | [Punishing](/docs/commands/punishing) |
 | Scopes: everywhere, one server, or a category of servers | [Scopes](/docs/guides/scopes) |
 | Templates with ladders and shared groups | [Templates and ladders](/docs/guides/templates) |
 | Alt detection with address strictness | [Alts](/docs/guides/alts) |
 | Staff limits: maximum durations, cooldowns, required templates | [limits.yml](/docs/configuration/limits) |
 | Exemption by permission or LuckPerms weight | [config.yml](/docs/configuration/config#exemption) |
 | Discord webhooks | [webhooks.yml](/docs/configuration/webhooks) |
-| Importers from LiteBans, LibertyBans, AdvancedBan, BanManager and vanilla | [Importing](/docs/guides/importing) |
+| Importers for LiteBans, LibertyBans, AdvancedBan, BanManager and Vanilla | [Importing](/docs/guides/importing) |
 | Lockdown, allow list, evidence | [Administration](/docs/commands/administration) |
-| Player data export and erasure (`/sb privacy`) | [Privacy](/docs/commands/administration#privacy) |
-| Who is told about a punishment | [Who is told what](/docs/commands/punishing#who-is-told-what) |
+| Player data export and erasure | [Privacy](/docs/commands/administration#privacy) |
+| Silent, hidden and quiet punishments | [Who is told what](/docs/commands/punishing#who-is-told-what) |

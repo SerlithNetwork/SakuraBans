@@ -29,7 +29,7 @@ function nextCount(): string {
 <template>
   <div class="space-y-3">
     <p class="text-xs text-muted">
-      Console commands run when a player reaches exactly this many active warnings, on the server that issued the warning.
+      Console commands run when a player reaches this many active warnings.
     </p>
     <EditorPlaceholderList :names="WARNING_ACTION_PLACEHOLDERS" />
     <div
@@ -64,7 +64,7 @@ function nextCount(): string {
         v-if="!validCount(row.key) || duplicates.has(row.key)"
         class="mb-2 text-xs text-error"
       >
-        {{ duplicates.has(row.key) ? 'This number is listed twice.' : 'Must be a number of warnings (1 or more).' }}
+        {{ duplicates.has(row.key) ? 'This number is listed twice.' : 'Must be 1 or more.' }}
       </p>
       <EditorStringListEditor
         :model-value="row.value"
@@ -74,7 +74,7 @@ function nextCount(): string {
     </div>
     <UButton
       icon="i-lucide-plus"
-      label="Add a warning count"
+      label="Add warning count"
       color="neutral"
       variant="outline"
       size="xs"

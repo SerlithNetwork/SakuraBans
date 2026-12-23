@@ -160,5 +160,5 @@ export function checkDuration(text: string, rules: DurationRules = {}): Duration
   if (isZeroDuration(trimmed)) {
     return { ok: false, message: 'Must be longer than zero.' }
   }
-  return { ok: false, message: `Not a duration (like 250ms, 30s, 1h30m, 7d, 2w, 1mo, 1y)${tail}.` }
+  return { ok: false, message: `Not a duration (like 30m, 7d or 1mo)${tail}.` }
 }

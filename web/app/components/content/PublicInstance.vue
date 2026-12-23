@@ -7,11 +7,11 @@ const url = computed(() => String(publicInstanceUrl || '').replace(/\/+$/, ''))
 
 <template>
   <p v-if="url">
-    For example <code>{{ url }}</code>, a public instance run by the author, with no uptime
-    guarantee, or <NuxtLink to="/docs/web-editor/self-hosting">one you host yourself</NuxtLink>.
+    You can use <code>{{ url }}</code>, a public instance run by the author with no uptime
+    guarantee, or <NuxtLink to="/docs/web-editor/self-hosting">an editor site you host yourself</NuxtLink>.
   </p>
   <p v-else>
-    Set <code>web.url</code> to the address of an editor site, for example
+    You can use any editor site, for example
     <NuxtLink to="/docs/web-editor/self-hosting">one you host yourself</NuxtLink>.
   </p>
 </template>

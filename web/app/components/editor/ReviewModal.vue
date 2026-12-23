@@ -185,7 +185,7 @@ const title = computed(() => {
             The server is applying your changes…
           </p>
           <p class="text-sm text-muted">
-            The plugin is connected and applies the change set as the person who opened the editor. This takes a few seconds.
+            Changes are applied as the person who opened the editor. This takes a few seconds.
           </p>
         </div>
       </div>
@@ -200,7 +200,7 @@ const title = computed(() => {
         />
         <UCollapsible v-if="result.kind === 'demo'">
           <UButton
-            label="Show the change set that was sent"
+            label="Show the change set"
             color="neutral"
             variant="ghost"
             size="sm"
@@ -213,7 +213,7 @@ const title = computed(() => {
               variant="subtle"
               icon="i-lucide-flask-conical"
               title="Demo: nothing was uploaded"
-              :description="`In a real session this change set is encrypted (${result.sealedBytes} bytes here) and uploaded; the result above was made up in your browser.`"
+              :description="`A real session encrypts this change set (${result.sealedBytes} bytes) and uploads it. The result above is simulated.`"
             />
             <pre class="mt-2 max-h-96 overflow-auto rounded-md bg-elevated p-3 font-mono text-xs">{{ demoJson }}</pre>
           </template>
@@ -244,14 +244,14 @@ const title = computed(() => {
             name="i-lucide-loader-circle"
             class="size-4 animate-spin"
           />
-          Keep this open to see the result here once the command has run.
+          Keep this open to see the result once the command has run.
         </p>
         <UAlert
           color="info"
           variant="subtle"
           icon="i-lucide-info"
           title="Nothing has changed yet"
-          description="The network only changes when someone runs the command (or, while the plugin is connected, when it applies the change set by itself). You can keep editing and save again: each code holds all your pending changes, so run only the newest one."
+          description="The network changes when someone runs the command, or when the connected plugin applies the change set. You can keep editing and save again. Each code holds all your pending changes, so run only the newest one."
         />
       </div>
 
@@ -328,7 +328,7 @@ const title = computed(() => {
                   v-if="change.stale"
                   class="mt-1 text-xs text-warning"
                 >
-                  This section's snapshot is out of date: saving this change will probably conflict. Run /sb editor for a new link.
+                  This section's snapshot is out of date, so this change will probably conflict. Run /sb editor for a new link.
                 </p>
                 <p
                   v-if="change.note && change.kind !== 'set'"

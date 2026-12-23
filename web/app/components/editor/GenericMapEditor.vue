@@ -69,7 +69,7 @@ function setWhole(text: string) {
   try {
     const parsed = JSON.parse(text) as unknown
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      wholeError.value = 'Must be a JSON object ({ ... }).'
+      wholeError.value = 'Must be a JSON object.'
       return
     }
     wholeError.value = null
@@ -185,7 +185,7 @@ function setWhole(text: string) {
       <div class="flex flex-wrap gap-2">
         <UButton
           icon="i-lucide-plus"
-          label="Text"
+          label="Add text"
           color="neutral"
           variant="outline"
           size="xs"
@@ -193,7 +193,7 @@ function setWhole(text: string) {
         />
         <UButton
           icon="i-lucide-plus"
-          label="List"
+          label="Add list"
           color="neutral"
           variant="outline"
           size="xs"
@@ -201,7 +201,7 @@ function setWhole(text: string) {
         />
         <UButton
           icon="i-lucide-plus"
-          label="JSON"
+          label="Add JSON"
           color="neutral"
           variant="outline"
           size="xs"

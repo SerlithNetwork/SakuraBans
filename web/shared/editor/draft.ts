@@ -373,7 +373,7 @@ export function listAllChanges(payload: Payload, draft: EditorDraft): ChangeItem
         const ref: ChangeRef = { section: 'settings', scope, key }
         items.push(edit.kind === 'set'
           ? { ref, section: 'settings', kind: 'set', scope, title: key, before, after: displayValue(edit.value, field.secret) }
-          : { ref, section: 'settings', kind: 'reset', scope, title: key, before, note: 'override removed: the next layer applies' })
+          : { ref, section: 'settings', kind: 'reset', scope, title: key, before, note: 'override removed' })
       }
     }
     if (draft.publish) {
@@ -403,7 +403,7 @@ export function listAllChanges(payload: Payload, draft: EditorDraft): ChangeItem
             ? { ref, section: 'messages', kind: 'set', scope, title: `${locale} · ${key}`, before, after: edit.text,
                 note: draft.addedLocales.includes(locale) ? 'new locale' : undefined }
             : { ref, section: 'messages', kind: 'reset', scope, title: `${locale} · ${key}`, before,
-                note: 'override removed: the next layer applies' })
+                note: 'override removed' })
         }
       }
     }
@@ -428,7 +428,7 @@ export function listAllChanges(payload: Payload, draft: EditorDraft): ChangeItem
           kind: renamed ? 'rename' : 'create',
           title: renamed ? `${form.origin} → ${form.name}` : form.name,
           note: renamed
-            ? 'sent as delete + create: the new name starts with fresh history'
+            ? 'renamed: its uses start over'
             : form.variant === GLOBAL ? 'created' : 'variant created' } })
       } else if (!sameDefinition(before.definition, formToDefinition(form))) {
         templates.push({ phase: templatePhase(form.variant, 'update') + 0.5, item: { ref, section: 'templates',
@@ -529,7 +529,7 @@ function validateAll(payload: Payload, draft: EditorDraft): Issue[] {
       const ref: ChangeRef = { section: 'settings', scope, key }
       const base = `settings[${scope}].${edit.kind === 'set' ? 'set' : 'reset'}.${key}`
       if (!SCOPE_PATTERN.test(scope)) {
-        issues.push({ ref, path: base, message: 'is not a scope (names are 1-64 characters of a-z, 0-9, _ and -)' })
+        issues.push({ ref, path: base, message: 'is not a scope' })
       }
       if (field.level === 'GLOBAL' && scope !== GLOBAL) {
         issues.push({ ref, path: base, message: 'only the global scope can override this key' })
@@ -562,7 +562,7 @@ function validateAll(payload: Payload, draft: EditorDraft): Issue[] {
         issues.push({ ref, path, message: `${draft.publish.server} reported no file value for this key` })
       }
       if (key in global) {
-        issues.push({ ref, path, message: 'is also set or reset in global: a key is only in one of set, reset and publish' })
+        issues.push({ ref, path, message: 'is also set or reset in global' })
       }
     }
   }
@@ -609,7 +609,7 @@ function validateAll(payload: Payload, draft: EditorDraft): Issue[] {
           message: `a variant has its global template's type: ${kindOf(global)}` })
       }
       if (form.groups.length > 0) {
-        issues.push({ ref, path: `${prefix}.groups`, message: 'a variant counts in its global template\'s groups; set them there' })
+        issues.push({ ref, path: `${prefix}.groups`, message: 'set groups on the global template' })
       }
     }
     const before = original.get(templateKey(form.variant, form.name))

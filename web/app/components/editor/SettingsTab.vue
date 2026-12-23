@@ -99,7 +99,7 @@ const sections = computed(() => {
           Global applies to every server unless a category or server overrides it. Without a global override, each server uses its own file.
         </template>
         <template v-else>
-          Overrides here apply to {{ scope.startsWith('server:') ? `the server ${scope.slice(7)}` : `every server in the category ${scope.slice(9)}` }}. Keys without an override inherit, as shown.
+          Overrides here apply to {{ scope.startsWith('server:') ? `the server ${scope.slice(7)}` : `every server in the category ${scope.slice(9)}` }}. Other keys are inherited.
         </template>
       </p>
 
@@ -109,7 +109,7 @@ const sections = computed(() => {
       >
         <UButton
           :icon="publishOpen ? 'i-lucide-chevron-up' : 'i-lucide-upload'"
-          :label="store.draft.publish ? `Publish ${store.draft.publish.server}'s file values (${store.draft.publish.keys.length} key${store.draft.publish.keys.length === 1 ? '' : 's'} ticked)` : 'Publish a server\'s file values'"
+          :label="store.draft.publish ? `Publish ${store.draft.publish.server}'s file values (${store.draft.publish.keys.length} key${store.draft.publish.keys.length === 1 ? '' : 's'})` : 'Publish a server\'s file values'"
           color="neutral"
           variant="outline"
           size="sm"
@@ -127,7 +127,7 @@ const sections = computed(() => {
           v-model="query"
           icon="i-lucide-search"
           placeholder="Filter keys"
-          aria-label="Filter settings by key or description"
+          aria-label="Filter settings"
           class="w-full sm:w-72"
         />
         <USwitch
@@ -148,7 +148,7 @@ const sections = computed(() => {
           v-if="sections.length === 0"
           class="py-8 text-center text-muted"
         >
-          No key matches.
+          No keys match.
         </p>
         <section
           v-for="[name, items] in sections"

@@ -66,7 +66,7 @@ function insert(name: string) {
       autoresize
       :maxrows="10"
       :maxlength="MAX_MESSAGE"
-      :placeholder="`Empty: the network's ${networkKey} message`"
+      :placeholder="`The network's ${networkKey} message`"
       class="w-full font-mono"
       spellcheck="false"
       :color="error ? 'error' : 'neutral'"
@@ -78,7 +78,7 @@ function insert(name: string) {
       {{ error }}
     </p>
     <p class="text-xs text-muted">
-      {{ fallback ?? `Empty: the network's message (${networkKey}) is used.` }} One text for every locale.
+      {{ fallback ?? `Empty uses the network's ${networkKey} message.` }} The same text is used for every locale.
     </p>
     <div class="flex flex-wrap items-center gap-1">
       <span class="text-xs text-muted">Insert:</span>

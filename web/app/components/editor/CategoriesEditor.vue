@@ -49,7 +49,7 @@ function createServer(row: { value: string[] }, name: string) {
       v-if="rows.length === 0"
       class="text-sm text-muted"
     >
-      No categories. A category groups servers, so a <code>category:&lt;name&gt;</code> punishment applies on all of them.
+      No categories. A category groups servers into one scope, <code>category:&lt;name&gt;</code>.
     </p>
     <div
       v-for="row in rows"

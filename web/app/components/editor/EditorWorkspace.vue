@@ -72,14 +72,14 @@ onBeforeUnmount(() => {
 
 const connection = computed(() => {
   if (store.socketState.value !== 'up') {
-    return { label: 'Reconnecting…', icon: 'i-lucide-loader-circle', color: 'neutral' as const, text: 'Reconnecting to the editor site. Saving still works; you may get a command to run in game.' }
+    return { label: 'Reconnecting…', icon: 'i-lucide-loader-circle', color: 'neutral' as const, text: 'Reconnecting to the editor site. You can still save, but you may get a command to run in game.' }
   }
   return store.live.value
-    ? { label: 'Connected', icon: 'i-lucide-radio', color: 'success' as const, text: demo ? 'Demo: saving simulates a live apply.' : 'Connected to the server: changes apply when you save.' }
-    : { label: 'Not connected', icon: 'i-lucide-terminal', color: 'neutral' as const, text: 'Not connected: you\'ll get a command to run in game.' }
+    ? { label: 'Connected', icon: 'i-lucide-radio', color: 'success' as const, text: demo ? 'Demo: saving simulates a connected server.' : 'Connected to the server. Changes apply when you save.' }
+    : { label: 'Not connected', icon: 'i-lucide-terminal', color: 'neutral' as const, text: 'Not connected. After saving, you get a command to run in game.' }
 })
 
-const STALE_TEXT = 'Changes in this section were applied, but the editor couldn\'t load the server\'s fresh snapshot. What you see here may be out of date, and saving this section again will probably conflict. Run /sb editor for a new link.'
+const STALE_TEXT = 'Your changes were applied, but the new snapshot could not be loaded. Saving this section again will probably conflict. Run /sb editor for a new link.'
 
 const report = computed(() => store.refreshReport.value)
 const reportOpen = ref(true)
@@ -92,10 +92,10 @@ const reportSummary = computed(() => {
   const parts = [
     count('applied') ? `${count('applied')} applied` : '',
     count('kept') ? `${count('kept')} still pending` : '',
-    count('conflict') ? `${count('conflict')} changed on the server meanwhile` : '',
+    count('conflict') ? `${count('conflict')} changed on the server` : '',
     count('template-gone') + count('template-exists') ? `${count('template-gone') + count('template-exists')} template${count('template-gone') + count('template-exists') === 1 ? '' : 's'} to resolve` : ''
   ].filter(Boolean)
-  return parts.length > 0 ? `${parts.join(', ')}.` : 'Nothing of yours was pending.'
+  return parts.length > 0 ? `${parts.join(', ')}.` : 'none pending.'
 })
 const flaggedNotes = computed(() => (report.value?.notes ?? []).filter(note => note.kind !== 'applied' && note.kind !== 'kept'))
 
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pagehide', stopSocket)
 })
 onBeforeRouteLeave(() => {
-  if (store.unsaved.value && !window.confirm('You have changes that were not saved. Leave the editor anyway?')) {
+  if (store.unsaved.value && !window.confirm('You have unsaved changes. Leave the editor?')) {
     return false
   }
 })
@@ -208,7 +208,7 @@ onBeforeRouteLeave(() => {
         variant="subtle"
         icon="i-lucide-flask-conical"
         title="Demo mode"
-        description="This is a sample network loaded in your browser. Saving shows the change set the plugin would receive; nothing is uploaded."
+        description="This sample network runs in your browser. Nothing is uploaded."
       />
       <UAlert
         v-if="store.restoredDraft.value"
@@ -216,8 +216,8 @@ onBeforeRouteLeave(() => {
         color="info"
         variant="subtle"
         icon="i-lucide-history"
-        title="Your earlier edits in this tab were restored."
-        :actions="[{ label: 'Discard them', color: 'neutral', variant: 'outline', onClick: () => { store.discardAll(); store.restoredDraft.value = false } }]"
+        title="Your earlier edits were restored"
+        :actions="[{ label: 'Discard', color: 'neutral', variant: 'outline', onClick: () => { store.discardAll(); store.restoredDraft.value = false } }]"
         :close="true"
         @update:open="store.restoredDraft.value = false"
       />
@@ -245,7 +245,7 @@ onBeforeRouteLeave(() => {
         variant="subtle"
         icon="i-lucide-refresh-cw"
         title="Updated from the server"
-        :description="`The editor now shows the server's current snapshot. Your edits: ${reportSummary}`"
+        :description="`The editor shows the server's current snapshot. Your edits: ${reportSummary}`"
         :close="true"
         @update:open="reportOpen = false"
       >
@@ -271,7 +271,7 @@ onBeforeRouteLeave(() => {
         variant="subtle"
         icon="i-lucide-cloud-off"
         title="The snapshot couldn't be refreshed"
-        description="Your changes were applied, but the editor couldn't load the server's fresh snapshot. Run /sb editor for a new link to keep editing on current data."
+        description="Your changes were applied, but the new snapshot could not be loaded. Run /sb editor for a new link."
       />
 
       <UAlert
@@ -280,8 +280,8 @@ onBeforeRouteLeave(() => {
         color="warning"
         variant="subtle"
         icon="i-lucide-shield-off"
-        title="Some of your edits can't be saved any more"
-        :description="`The latest snapshot no longer includes ${store.orphanSections.value.join(', ')} (a permission may have changed). Your edits there are kept in this tab but won't be sent.`"
+        title="Some edits can't be saved"
+        :description="`The snapshot no longer includes ${store.orphanSections.value.join(', ')} (a permission may have changed). Your edits there stay in this tab but are not sent.`"
       />
 
       <UAlert

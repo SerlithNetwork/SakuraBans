@@ -46,7 +46,7 @@ const secretText = computed({
           :id="id"
           v-model="secretText"
           :type="reveal ? 'text' : 'password'"
-          placeholder="Type a new value (empty clears it)"
+          placeholder="New value"
           autocomplete="off"
           spellcheck="false"
           class="w-full rounded-md bg-default px-2.5 py-1.5 font-mono text-sm text-highlighted ring ring-accented ring-inset placeholder:text-dimmed focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
@@ -56,12 +56,12 @@ const secretText = computed({
           color="neutral"
           variant="ghost"
           size="sm"
-          :aria-label="reveal ? 'Hide what you typed' : 'Show what you typed'"
+          :aria-label="reveal ? 'Hide value' : 'Show value'"
           @click="reveal = !reveal"
         />
       </div>
       <p class="mt-1 text-xs text-muted">
-        Secret: never shown or stored by this site. Leave it empty to clear the value in this scope. Kept only in this tab: re-enter it after a reload.
+        Secrets are never shown or stored by this site. Leave it empty to clear the value. Re-enter it after a reload.
       </p>
     </template>
     <USwitch
@@ -105,7 +105,7 @@ const secretText = computed({
         <UButton
           color="neutral"
           variant="outline"
-          :aria-label="`Pick a colour (${value})`"
+          :aria-label="`Pick a color (${value})`"
         >
           <span
             class="size-5 rounded border border-default"
@@ -148,7 +148,7 @@ const secretText = computed({
       v-else-if="field.type === 'STRING_LIST'"
       :id="id"
       :model-value="Array.isArray(value) ? (value as string[]) : []"
-      placeholder="Add and press Enter"
+      placeholder="Type and press Enter"
       add-on-blur
       class="w-full"
       @update:model-value="value = [...$event]"

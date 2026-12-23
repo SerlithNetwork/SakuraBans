@@ -82,7 +82,7 @@ function move(index: number, to: number) {
       @click="add(`Field ${rows.length + 1}`, '')"
     />
     <p class="text-xs text-muted">
-      Shown in this order; a field whose text comes out empty is left out. At most {{ MAX_EMBED_FIELDS }}.
+      Fields with empty text are left out. At most {{ MAX_EMBED_FIELDS }} fields.
     </p>
   </div>
 </template>

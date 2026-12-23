@@ -60,7 +60,7 @@ Array<{ path: string, message: string }> {
     case 'STRING': {
       const text = value as string
       if (field.key.endsWith('.color') && text !== '' && !/^#[0-9a-fA-F]{6}$/.test(text)) {
-        add('', 'must be a colour like #e74c3c')
+        add('', 'must be a color like #e74c3c')
       }
       if (isDurationOrNever(field)) {
         const check = checkDuration(text, { never: true })
@@ -124,7 +124,7 @@ function validateMap(key: string, map: Record<string, JsonValue>,
     case 'warnings.actions':
       for (const [count, commands] of Object.entries(map)) {
         if (!/^\d+$/.test(count.trim()) || Number(count) < 1) {
-          add(count, 'must be a number of warnings (1 or more)')
+          add(count, 'must be 1 or more')
         }
         if (!Array.isArray(commands) || !commands.every(command => typeof command === 'string')) {
           add(count, 'must be a list of commands')

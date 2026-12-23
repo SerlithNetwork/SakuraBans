@@ -66,8 +66,8 @@ function changeServer(name: string) {
   <div class="space-y-3 rounded-lg border border-default p-4">
     <div class="flex flex-wrap items-end gap-3">
       <UFormField
-        label="Publish the file values of"
-        help="They become the global overrides. Taken from the server's report, so secrets publish without this site seeing them."
+        label="Publish file values from"
+        help="The selected values become the global overrides. Secrets are published without this site seeing them."
       >
         <USelect
           :model-value="server"
@@ -81,7 +81,7 @@ function changeServer(name: string) {
       v-if="diff.length === 0"
       class="text-sm text-muted"
     >
-      Nothing to publish here: global already has every file value of {{ server || 'this server' }}.
+      Nothing to publish: global already has every file value of {{ server || 'this server' }}.
     </p>
     <div
       v-else

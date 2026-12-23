@@ -372,13 +372,13 @@ describe('template steps', () => {
 
   it('keeps template durations to whole seconds, as the plugin does', () => {
     const preset = definitionToForm('m', { type: 'mute', reason: 'x', duration: '1500ms' })
-    expect(issuesOf(preset)).toEqual(['duration: Must be whole seconds (a template is written as 90s, not 1500ms).'])
+    expect(issuesOf(preset)).toEqual(['duration: Must be whole seconds.'])
     expect(issuesOf(definitionToForm('m', { type: 'mute', reason: 'x', duration: '500ms' }))).toEqual(['duration: Must be at least one second.'])
     expect(issuesOf(definitionToForm('m', { type: 'mute', reason: 'x', duration: '90s' }))).toEqual([])
     expect(issuesOf(definitionToForm('l', { type: 'ladder', reason: 'x', steps: ['mute 90500ms'] })))
-      .toEqual(['steps[0].step: Must be whole seconds (a template is written as 90s, not 1500ms).'])
+      .toEqual(['steps[0].step: Must be whole seconds.'])
     expect(issuesOf(definitionToForm('l', { type: 'ladder', reason: 'x', steps: ['kick'], expiry: '1500ms' })))
-      .toEqual(['expiry: Must be whole seconds (a template is written as 90s, not 1500ms).'])
+      .toEqual(['expiry: Must be whole seconds.'])
   })
 
   it('changes the kind, keeping what the new kind has', () => {
@@ -485,7 +485,7 @@ describe('template changes', () => {
     ])
     const taken = { ...emptyTemplate(p.templates!.items[0]!.name, 'ladder'), reason: 'x', origin: null, variant: 'global' }
     draft.templates.push(taken)
-    expect(validateDraft(p, draft).some(issue => issue.path.endsWith('.name') && issue.message.includes('unique'))).toBe(true)
+    expect(validateDraft(p, draft).some(issue => issue.path.endsWith('.name') && issue.message.includes('another template has this name'))).toBe(true)
   })
 })
 

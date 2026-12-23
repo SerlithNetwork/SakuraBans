@@ -51,13 +51,13 @@ export interface RebaseHints {
 }
 
 export const NOTE_TEXT: Record<RebaseNoteKind, string> = {
-  'applied': 'applied: now part of the snapshot',
+  'applied': 'applied',
   'kept': 'still pending',
-  'conflict': 'still pending, but the server\'s value changed meanwhile: check it before saving again',
-  'template-gone': 'this template was deleted on the server: saving recreates it; undo to discard your edit',
-  'template-exists': 'a template with this name now exists: saving replaces it with yours; undo to keep the server\'s',
+  'conflict': 'changed on the server: check it before you save again',
+  'template-gone': 'deleted on the server: save to recreate it, or undo your edit',
+  'template-exists': 'a template with this name now exists: save to replace it, or undo to keep the server\'s',
   'locale-exists': 'this locale now exists on the server',
-  'section-gone': 'this section is no longer in the snapshot (a permission may have changed): its edits are kept but can\'t be saved'
+  'section-gone': 'no longer in the snapshot: its edits are kept but can\'t be saved'
 }
 
 function rebaseSettings(before: Payload, after: Payload, draft: EditorDraft, next: EditorDraft,

@@ -16,11 +16,11 @@ const COLOR: Record<ResultChange['action'], 'primary' | 'info' | 'success' | 'er
 }
 const applied = computed(() => props.result.outcome === 'applied')
 const how = computed(() => (props.result.by === 'live'
-  ? 'applied by the plugin while this tab was open'
-  : 'applied by /sb applyedits'))
+  ? 'by the plugin'
+  : 'with /sb applyedits'))
 const followUp = computed(() => (props.result.payloadRevision === null
-  ? `The change set was ${how.value}, but the editor couldn't get the server's fresh snapshot: what you see may be out of date, and saving the same sections again will probably conflict. Run /sb editor for a new link to keep editing on current data.`
-  : `The change set was ${how.value}. The editor has loaded the server's fresh snapshot: close this to keep editing.`))
+  ? `Applied ${how.value}, but the new snapshot could not be loaded. What you see may be out of date. Run /sb editor for a new link.`
+  : `Applied ${how.value}. The editor shows the new snapshot.`))
 </script>
 
 <template>
@@ -39,7 +39,7 @@ const followUp = computed(() => (props.result.payloadRevision === null
       variant="subtle"
       icon="i-lucide-circle-x"
       title="Refused: nothing was changed"
-      description="The plugin checked the whole change set and found problems. Your edits are still pending; the errors are shown next to the fields where they belong. Fix them and save again."
+      description="The plugin found problems in the change set. Your edits are still pending, and each error is shown next to its field. Fix them and save again."
     />
 
     <UAlert
@@ -48,7 +48,7 @@ const followUp = computed(() => (props.result.payloadRevision === null
       variant="outline"
       icon="i-lucide-git-merge"
       title="Conflicts"
-      description="These weren't applied: they were changed on the server after your snapshot, or the server refused them. Your edits stay pending; after closing this you see them next to the server's current value, and can save again or undo them."
+      description="These were not applied: the value changed on the server after your snapshot, or the server refused it. Your edits stay pending. Save again or undo them."
     />
 
     <div
@@ -69,7 +69,7 @@ const followUp = computed(() => (props.result.payloadRevision === null
         v-if="effect.unmapped.length > 0"
         class="mt-1 text-xs text-muted"
       >
-        {{ effect.unmapped.length }} of them don't point to a field this editor shows.
+        {{ effect.unmapped.length }} of them are not for a field in this editor.
       </p>
     </div>
 

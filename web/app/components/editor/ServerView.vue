@@ -42,7 +42,7 @@ const seen = (at: number) => new Date(at).toLocaleString(undefined, { dateStyle:
       v-if="list.length === 0"
       class="text-muted"
     >
-      The plugin sent no servers (the instance registry is empty).
+      The snapshot lists no servers.
     </p>
     <template v-else>
       <div class="flex flex-wrap items-end gap-3">
@@ -63,7 +63,7 @@ const seen = (at: number) => new Date(at).toLocaleString(undefined, { dateStyle:
         </p>
       </div>
       <p class="text-xs text-muted">
-        Each key comes from the first layer that sets it: this server's scope, its categories in the order above, global, its own file, the default. Pending edits are included.
+        Each key comes from the first layer that sets it: server, categories in the order above, global, the server's file, default. Pending edits are included.
       </p>
       <div class="divide-y divide-default overflow-hidden rounded-lg border border-default">
         <div
@@ -72,7 +72,7 @@ const seen = (at: number) => new Date(at).toLocaleString(undefined, { dateStyle:
           class="grid gap-2 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
         >
           <span class="font-mono text-sm break-all text-highlighted">{{ field.key }}</span>
-          <code class="text-sm break-all">{{ resolved.value === undefined ? '(from its file: not known here)' : displayValue(resolved.value, field.secret) }}</code>
+          <code class="text-sm break-all">{{ resolved.value === undefined ? '(from its file, value unknown)' : displayValue(resolved.value, field.secret) }}</code>
           <div class="text-end">
             <UButton
               v-if="scopeOfLayer(resolved.layer)"
@@ -95,7 +95,7 @@ const seen = (at: number) => new Date(at).toLocaleString(undefined, { dateStyle:
             v-if="resolved.shadowed.length > 0"
             class="text-xs text-warning md:col-span-3"
           >
-            Also set by {{ resolved.shadowed.map(name => `category ${name}`).join(', ') }}. {{ layerText(resolved.layer) }} wins because it comes first: categories apply in the order scopes.categories declares them, then the server's own.
+            Also set by {{ resolved.shadowed.map(name => `category ${name}`).join(', ') }}. {{ layerText(resolved.layer) }} wins because it applies first.
           </p>
         </div>
       </div>

@@ -58,7 +58,7 @@ function layerScope(layer: Layer): string | null {
 
 const inheritedText = computed(() => {
   const value = inherited.value.value
-  return value === undefined ? 'not known here (only that server\'s file has it)' : displayValue(value, field.value.secret)
+  return value === undefined ? 'not known here' : displayValue(value, field.value.secret)
 })
 </script>
 
@@ -104,7 +104,7 @@ const inheritedText = computed(() => {
         />
         <UBadge
           v-if="stale"
-          label="snapshot out of date"
+          label="out of date"
           color="error"
           variant="subtle"
           size="sm"
@@ -126,7 +126,7 @@ const inheritedText = computed(() => {
           {{ layerText(inherited.layer) }}
         </button>
         <span v-else>{{ scope === 'global' ? `each server's own file (shown: ${layerText(inherited.layer)})` : layerText(inherited.layer) }}</span><template v-if="inherited.shadowed.length > 0">
-          (also set by {{ inherited.shadowed.join(', ') }}, which come later in the category order)
+          (also set by {{ inherited.shadowed.join(', ') }}, later in the category order)
         </template>
       </p>
       <p
@@ -160,7 +160,7 @@ const inheritedText = computed(() => {
         v-if="readOnly"
         class="text-sm text-muted"
       >
-        Only the global scope can set this key: it must be the same on every server.
+        Only the global scope can set this key.
         <button
           type="button"
           class="underline"
@@ -172,7 +172,7 @@ const inheritedText = computed(() => {
       <template v-else>
         <USwitch
           :model-value="overriding"
-          :label="overriding ? 'Override here' : 'Override here (off: inherits)'"
+          label="Override here"
           size="sm"
           class="mb-2"
           @update:model-value="toggle"

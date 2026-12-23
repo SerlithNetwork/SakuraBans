@@ -67,7 +67,7 @@ const inheritedFrom = computed(() => {
     return layerText(layer)
   }
   if (scopeKind(props.scope) === 'server' && inherited.value.text === undefined) {
-    return 'that server\'s language file (its text isn\'t sent to the editor; the default is shown)'
+    return 'that server\'s language file (default shown)'
   }
   return props.scope === GLOBAL ? `each server's language file (shown: ${payload.value.meta.server || 'the uploading server'}'s)` : `${layer.server || 'the server'}'s language file`
 })
@@ -171,7 +171,7 @@ const textareaId = useId()
       </p>
       <USwitch
         :model-value="overriding"
-        :label="overriding ? 'Override here' : 'Override here (off: inherits)'"
+        label="Override here"
         size="sm"
         class="mt-2"
         @update:model-value="toggle"
@@ -222,7 +222,7 @@ const textareaId = useId()
         />
       </div>
       <div class="mt-1 flex flex-wrap items-center gap-1">
-        <span class="text-xs text-muted">Network counts (any message):</span>
+        <span class="text-xs text-muted">Network counts:</span>
         <UButton
           v-for="name in NETWORK_COUNT_TAGS"
           :key="name"
@@ -280,7 +280,7 @@ const textareaId = useId()
         v-if="unknown.length > 0"
         class="mt-1 text-xs text-muted"
       >
-        Shown literally here (not previewed, or unknown): {{ unknown.map(name => `<${name}>`).join(', ') }}. The plugin decides how they render.
+        Not previewed: {{ unknown.map(name => `<${name}>`).join(', ') }}.
       </p>
     </div>
 
@@ -319,7 +319,7 @@ const textareaId = useId()
       </div>
       <div>
         <p class="mb-1 text-xs font-medium text-muted">
-          Shipped default (en_US)
+          Default (en_US)
         </p>
         <pre class="max-h-48 overflow-auto rounded-md bg-elevated p-2 font-mono text-xs whitespace-pre-wrap">{{ field.default }}</pre>
       </div>

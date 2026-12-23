@@ -8,17 +8,17 @@ const steps = [
   {
     icon: 'i-lucide-terminal',
     title: '1. Run /sb editor',
-    description: 'In game or in the console, on any server with SakuraBans. The plugin encrypts a snapshot of the network-wide settings, messages and templates you may edit, uploads it here and replies with a link.'
+    description: 'Run it in game or in the console of any server. The plugin uploads an encrypted snapshot of the settings, messages and templates you may edit, and replies with a link.'
   },
   {
     icon: 'i-lucide-pencil',
     title: '2. Edit in the browser',
-    description: 'The link holds the key in its last part (after #), which your browser never sends to this site. The page decrypts the snapshot locally; you review every change before saving.'
+    description: 'The key is the part of the link after #, which your browser never sends to this site. The snapshot is decrypted in your browser, and you review every change before saving.'
   },
   {
     icon: 'i-lucide-check',
     title: '3. Save',
-    description: 'Saving uploads your changes, encrypted with the same key. While the server that opened the editor is connected, it applies them by itself and the page shows what changed. Otherwise you get /sb applyedits <code> to run in game; nothing changes on the network until then.'
+    description: 'Your changes are uploaded encrypted with the same key. If the server that opened the editor is still connected, it applies them right away. Otherwise, you run /sb applyedits <code> in game. Nothing changes on the network until then.'
   }
 ]
 </script>
@@ -30,8 +30,8 @@ const steps = [
         Configuration editor
       </h1>
       <p class="mt-3 text-lg text-muted">
-        Edit the settings, messages and templates your SakuraBans network shares through its
-        database. You open the editor from the game; this page alone has nothing to edit.
+        Edit the settings, messages and templates that your SakuraBans network shares. You open
+        the editor from the game.
       </p>
 
       <div class="mt-10 grid gap-4">
@@ -61,8 +61,7 @@ const steps = [
         />
       </div>
       <p class="mt-3 text-sm text-muted">
-        The demo opens a sample network in your browser. Nothing is uploaded: saving shows the
-        change set the plugin would receive.
+        The demo opens a sample network in your browser. Nothing is uploaded.
       </p>
     </div>
   </UContainer>

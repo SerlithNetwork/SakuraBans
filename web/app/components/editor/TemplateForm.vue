@@ -99,7 +99,7 @@ const kindItems = TEMPLATE_KINDS.map(kind => ({ label: KIND_LABEL[kind], value: 
 
 type SilentChoice = 'default' | 'silent' | 'public'
 const silentItems: Array<{ label: string, value: SilentChoice }> = [
-  { label: 'Default (follow the network)', value: 'default' },
+  { label: 'Default', value: 'default' },
   { label: 'Silent', value: 'silent' },
   { label: 'Public', value: 'public' }
 ]
@@ -153,7 +153,7 @@ const categoryNames = computed(() => {
 })
 const scopeItems = computed(() => (scopeMode.value === 'server' ? payload.value.lookups.servers : categoryNames.value))
 const scopeOptions = [
-  { label: 'scopes.default of the server', value: 'default' },
+  { label: 'Server default (scopes.default)', value: 'default' },
   { label: 'Global', value: 'global' },
   { label: 'One server', value: 'server' },
   { label: 'A category', value: 'category' }
@@ -204,8 +204,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         <p class="mt-1 text-xs text-muted">
           Use it with <code class="rounded bg-elevated px-1 py-0.5 text-default">{{ usageHint(form) }}</code>
           <span v-if="form.kind === 'preset'"> (only on {{ presetCommands }})</span>
-          <span v-else> (needs sakurabans.punish, not the permission of the step's type)</span>.
-          Default command names.
+          <span v-else> (needs sakurabans.punish)</span>.
         </p>
       </div>
       <div class="flex gap-2">
@@ -234,9 +233,9 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         label="Name"
         :name="ids.name"
         :error="issueFor('name')"
-        :help="isVariant ? 'A variant has its global template\'s name, and shares its ladder progress.'
-          : hasVariants && !renamed ? 'This template has variants, which are found by its name: delete them first to rename it.'
-            : renamed ? `Renamed from ${form.origin}: saved as a delete of ${form.origin} and a create of the new name, so its uses start over.` : 'Lower case a-z, 0-9, _ and -. Unique across presets and ladders.'"
+        :help="isVariant ? 'A variant has the name of its global template.'
+          : hasVariants && !renamed ? 'Remove this template\'s variants before renaming it.'
+            : renamed ? `Renamed from ${form.origin}. Its uses start over.` : 'Lower case a-z, 0-9, _ and -. Unique across presets and ladders.'"
       >
         <UInput
           :id="ids.name"
@@ -259,9 +258,9 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
           @update:model-value="setKind($event as TemplateKind)"
         />
         <template #help>
-          <span v-if="isVariant">Fixed: a variant has its global template's kind.</span>
-          <span v-else-if="hasVariants">A preset fills in one punishment of its type; a ladder escalates through its steps. Its variants keep their kind: remove them before saving a change of kind.</span>
-          <span v-else>A preset fills in one punishment of its type; a ladder escalates through its steps.</span>
+          <span v-if="isVariant">A variant has the kind of its global template.</span>
+          <span v-else-if="hasVariants">A preset is one punishment. A ladder escalates through its steps. Remove the variants before changing the kind.</span>
+          <span v-else>A preset is one punishment. A ladder escalates through its steps.</span>
         </template>
       </UFormField>
     </div>
@@ -271,15 +270,15 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       color="warning"
       variant="subtle"
       icon="i-lucide-triangle-alert"
-      title="The ladder's steps were dropped"
-      description="A preset has no steps, expiry or address-shared. The duration was taken from the first step of this type, if there was one."
+      title="The ladder's steps were removed"
+      description="A preset has no steps or expiry. Its duration comes from the first step of this type."
       :actions="[{ label: 'Undo', color: 'neutral', variant: 'outline', onClick: undoKindChange }]"
     />
 
     <UFormField
       label="Reason"
       :error="issueFor('reason')"
-      :help="form.kind === 'ladder' ? 'Used when the command gives no reason and the step has none of its own; a reason given with -r replaces it.' : 'Used when the command gives no reason; a reason given with -r replaces it.'"
+      :help="form.kind === 'ladder' ? 'Used when neither the command nor the step gives a reason.' : 'Used when the command gives no reason.'"
     >
       <UTextarea
         :id="ids.reason"
@@ -309,8 +308,8 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       </p>
       <template #help>
         <span v-if="form.type === 'kick'" />
-        <span v-else-if="form.duration.mode === 'open'">The command decides: its -d, else {{ form.type === 'warn' ? 'warnings.expire-after' : 'permanent' }}.<template v-if="form.type !== 'warn'"> Only a preset like this can be used with /temp{{ form.type }}.</template></span>
-        <span v-else>Fixed by the template: a command that gives -d with it is refused.</span>
+        <span v-else-if="form.duration.mode === 'open'">Set with -d on the command, else {{ form.type === 'warn' ? 'warnings.expire-after' : 'permanent' }}.</span>
+        <span v-else>The command can't change it with -d.</span>
       </template>
     </UFormField>
 
@@ -320,7 +319,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
           Steps
         </p>
         <p class="text-xs text-muted">
-          The first use is step 1, the next step 2, …; after the last step it repeats.
+          Each use moves to the next step.
         </p>
       </div>
       <p
@@ -333,7 +332,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       <EditorPlaceholderList
         class="mt-2"
         :names="TEMPLATE_ACTION_PLACEHOLDERS"
-        label="Step and template actions may use:"
+        label="Actions may use:"
       />
     </div>
 
@@ -342,7 +341,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         v-if="form.kind === 'ladder'"
         label="Expiry"
         :error="issueFor('expiry')"
-        help="Earlier uses older than this don't count. Empty: all count."
+        help="Uses older than this don't count. Empty: all uses count."
       >
         <EditorDurationInput
           :id="ids.expiry"
@@ -354,7 +353,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       <UFormField
         label="Applies to"
         :error="issueFor('scope')"
-        help="Where its punishments apply (the template's scope key) when the command names no scope; a scope given with the command wins. Not where this definition is in force: that is chosen with &quot;Definitions for&quot; above."
+        help="The scope of its punishments when the command names none."
       >
         <div class="flex flex-wrap gap-2">
           <USelect
@@ -386,8 +385,8 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         :disabled="!hasMuteStep(form) && !form.shadow"
         label="Shadow mute"
         :description="form.kind === 'preset'
-          ? 'The muted player\'s messages are shown to them only.'
-          : hasMuteStep(form) ? 'On the mute steps, the muted player\'s messages are shown to them only.' : 'Needs a mute step.'"
+          ? 'Only the muted player sees their own messages.'
+          : hasMuteStep(form) ? 'On mute steps, only the muted player sees their own messages.' : 'Needs a mute step.'"
         :color="issueFor('shadow') ? 'error' : undefined"
         @update:model-value="form.shadow = $event"
       />
@@ -400,8 +399,8 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       <div>
         <USwitch
           v-model="form.permissionRequired"
-          label="Needs a permission"
-          description="Using this template, and revoking, editing, voiding or deleting its punishments, needs its own permission node."
+          label="Require a permission"
+          description="Using this template and managing its punishments requires its own permission."
         />
         <p
           v-if="form.permissionRequired"
@@ -412,7 +411,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       </div>
       <UFormField
         label="Staff notices"
-        help="Silent: only staff who may see silent punishments are told, as with -s. Public: everyone who may hear about punishments is told, as with -p. Default: the network's silent-by-default setting decides. A flag on the command always wins."
+        help="Silent works like -s, public like -p. A flag on the command wins."
       >
         <USelect
           :model-value="silentChoice"
@@ -440,7 +439,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         v-if="form.kind === 'ladder'"
         class="mt-1 text-xs text-muted"
       >
-        Shown on every step with a punishment unless the step has its own message (open a step's details). The preview uses the {{ messageType }} message, the type of the first step with a punishment.
+        Shown on every step that has no message of its own. The preview uses the {{ messageType }} message.
       </p>
     </div>
 
@@ -450,7 +449,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         :disabled="!canShowDialog(form) && form.display !== 'dialog'"
         label="Show as a dialog"
         :description="canShowDialog(form)
-          ? `The ${form.kind === 'ladder' ? 'mute notice and warning of the mute and warn steps' : form.type === 'mute' ? 'mute notice' : 'warning'} opens as a dialog with a close button instead of a chat line. Where none can be shown (a client before 1.21.6, a Velocity proxy without packetevents) it is sent as chat. Refused chat and commands stay chat.`
+          ? `The ${form.kind === 'ladder' ? 'mute notice or warning' : form.type === 'mute' ? 'mute notice' : 'warning'} opens as a dialog instead of a chat line. Where no dialog can be shown, it is sent as chat.`
           : form.kind === 'ladder' ? 'Needs a mute or warn step.' : form.type === 'mute' ? 'A shadow mute shows the player nothing.' : 'Only a mute or a warning is shown as a dialog.'"
         :color="issueFor('display') ? 'error' : undefined"
         @update:model-value="form.display = $event ? 'dialog' : 'chat'"
@@ -465,7 +464,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
 
     <div>
       <p class="mb-1 text-sm font-medium">
-        Actions every time
+        Actions
       </p>
       <p class="mb-2 text-xs text-muted">
         Console commands, run every time this template is used{{ form.kind === 'ladder' ? ', before the step\'s own' : '' }}.
@@ -491,7 +490,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         Groups
       </p>
       <p class="text-xs text-muted">
-        A variant counts in its global template's groups{{ global && global.groups.length > 0 ? `: ${global.groups.map(group => `${group.name} (weight ${group.weight})`).join(', ')}` : ' (none)' }}. Change them on the global definition.
+        A variant uses the groups of its global template{{ global && global.groups.length > 0 ? `: ${global.groups.map(group => `${group.name} (weight ${group.weight})`).join(', ')}` : ' (none)' }}. Change them on the global definition.
       </p>
     </div>
     <div v-else>
@@ -499,7 +498,7 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         Groups
       </p>
       <p class="mb-2 text-xs text-muted">
-        Templates in a group share progress: every use of a group mate, a preset's too, counts as its weight on the ladders of the group. A template in no group counts only towards itself.
+        Templates in a group share progress. Each use counts as its weight on the ladders of the group.
       </p>
       <div class="space-y-2">
         <div
@@ -559,8 +558,8 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       color="neutral"
       variant="subtle"
       icon="i-lucide-info"
-      title="Kept as they are"
-      :description="`This template has keys this site doesn't edit: ${Object.keys(form.extra).join(', ')}. They are sent back unchanged.`"
+      title="Other keys are kept"
+      :description="`This editor doesn't edit ${Object.keys(form.extra).join(', ')}. They are saved unchanged.`"
     />
     <p
       v-for="key in Object.keys(form.extra).filter(key => issueFor(key))"

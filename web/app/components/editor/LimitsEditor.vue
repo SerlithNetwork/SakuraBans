@@ -81,7 +81,7 @@ function durationOk(value: string, permanent: boolean): boolean {
 <template>
   <div class="space-y-3">
     <p class="text-xs text-muted">
-      In order: the first group whose permission a staff member has applies to them. Staff in no group have no limits; the console never has. <code>sakurabans.limits.unlimited</code> ignores durations and required templates, <code>sakurabans.cooldown.bypass</code> ignores cooldowns.
+      The first group whose permission a staff member has applies. Staff in no group have no limits.
     </p>
     <div
       v-for="(row, index) in rows"
@@ -150,7 +150,7 @@ function durationOk(value: string, permanent: boolean): boolean {
       <div class="grid gap-2 sm:grid-cols-2">
         <fieldset>
           <legend class="mb-1 text-xs font-medium">
-            Longest punishment (empty or permanent: no limit)
+            Longest punishment (empty: no limit)
           </legend>
           <div
             v-for="type in LIMIT_DURATION_TYPES"
@@ -171,7 +171,7 @@ function durationOk(value: string, permanent: boolean): boolean {
         </fieldset>
         <fieldset>
           <legend class="mb-1 text-xs font-medium">
-            Cooldown between two punishments
+            Cooldown between punishments
           </legend>
           <div
             v-for="type in LIMIT_COOLDOWN_TYPES"
@@ -193,7 +193,7 @@ function durationOk(value: string, permanent: boolean): boolean {
       </div>
       <USwitch
         :model-value="row.value.requireTemplate"
-        label="Punishments need a template"
+        label="Require a template"
         size="sm"
         @update:model-value="row.value.requireTemplate = $event; commit()"
       />

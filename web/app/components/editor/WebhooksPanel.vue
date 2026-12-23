@@ -198,7 +198,7 @@ function toggle(event: string) {
           <EditorPlaceholderList
             class="mt-2"
             :names="webhookPlaceholders(route.event)"
-            label="This event knows:"
+            label="This event may use:"
           />
         </div>
       </div>
@@ -207,7 +207,7 @@ function toggle(event: string) {
       v-if="routes.length === 0"
       class="text-sm text-muted"
     >
-      The plugin sent no webhook routes.
+      The snapshot has no webhook routes.
     </p>
   </div>
 </template>

@@ -16,8 +16,8 @@
 type: H2
 
 h2:
-  # The H2 database file, in the plugin folder and without extension (sakurabans becomes
-  # sakurabans.mv.db). Only used with type H2.
+  # The H2 database file, in the plugin folder's data/ directory and without extension
+  # (sakurabans becomes data/sakurabans.mv.db). Only used with type H2.
   file: sakurabans
 
 # Connection to MariaDB, MySQL or PostgreSQL (ignored with H2).

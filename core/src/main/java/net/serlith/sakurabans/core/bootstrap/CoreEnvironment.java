@@ -17,4 +17,9 @@ public record CoreEnvironment(Path dataDirectory, ComponentLogger logger, boolea
             final boolean proxy) {
         this(dataDirectory, logger, proxy, Map.of());
     }
+
+    public Path stateDirectory() {
+        return this.dataDirectory.resolve("data");
+    }
+
 }

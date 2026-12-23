@@ -153,6 +153,7 @@ public final class InstanceRegistry {
                 }
             }
             final String created = UUID.randomUUID().toString();
+            Files.createDirectories(this.dataDirectory);
             Files.writeString(file, created + "\n", StandardCharsets.UTF_8);
             return created;
         } catch (final IOException e) {

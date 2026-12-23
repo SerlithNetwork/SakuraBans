@@ -147,7 +147,7 @@ final class CoreComponents {
         this.messages = new MessageService(environment.dataDirectory(), this.config,
                 environment.logger(), totals);
         this.hasher = new AddressHasher();
-        this.storage = new StorageService(environment.dataDirectory(), this.config,
+        this.storage = new StorageService(environment.stateDirectory(), this.config,
                 new SchemaManager(environment.logger(), ReleaseChannel.current()), this.hasher,
                 this.executors, environment.logger());
         this.databaseClock = new DatabaseClock(this.storage, clock, environment.logger());
@@ -227,7 +227,7 @@ final class CoreComponents {
                 authorization, this.sync, clock, environment.logger());
         this.messageTemplates = new SakuraMessageTemplateService(this.messages, overrides,
                 authorization, this.sync, clock);
-        this.registry = new InstanceRegistry(environment.dataDirectory(), this.config,
+        this.registry = new InstanceRegistry(environment.stateDirectory(), this.config,
                 this.platform, new InstanceRepository(this.storage), this.executors, clock,
                 environment.logger());
         this.editorClient = new EditorClient(this.config, this.executors.worker(),

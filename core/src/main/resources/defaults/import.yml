@@ -22,9 +22,9 @@
 # list, audit log, ...) to this one, for example from H2 to MariaDB. Only works while
 # this database is still empty, and both must be of the same SakuraBans version.
 self:
-  # For example jdbc:h2:./plugins/SakuraBans/sakurabans for the default H2 file (the server
-  # using it must be stopped). That path is Paper's; on Velocity the data folder is
-  # plugins/sakurabans/, so use jdbc:h2:./plugins/sakurabans/sakurabans there.
+  # For example jdbc:h2:./plugins/SakuraBans/data/sakurabans for the default H2 file (the
+  # server using it must be stopped). That path is Paper's; on Velocity the plugin folder is
+  # plugins/sakurabans/, so use jdbc:h2:./plugins/sakurabans/data/sakurabans there.
   jdbc-url: ''
   username: sakurabans
   password: ''

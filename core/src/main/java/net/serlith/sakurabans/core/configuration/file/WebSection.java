@@ -7,7 +7,7 @@ import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 @ConfigSerializable
 public final class WebSection {
 
-    private String url = "";
+    private String url = "https://sakura.serlith.net";
     private String token = "";
     private boolean liveApply = true;
 }

@@ -60,7 +60,7 @@ web:
   # commands. The editor site never sees your data: it stores encrypted blobs, which it deletes
   # after a day, and the key stays in the link. The SakuraBans documentation explains how to host
   # your own copy of the site.
-  url: ''
+  url: 'https://sakura.serlith.net'
   # The upload token, if the editor site asks for one (empty for none). Keep it secret.
   token: ''
   # Whether a save in the editor applies by itself while its tab stays open (as in LuckPerms):

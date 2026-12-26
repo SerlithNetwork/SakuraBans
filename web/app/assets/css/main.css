@@ -7,7 +7,7 @@
   --container-8xl: 90rem;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
 
-  /* Sakura: a soft cherry-blossom pink; 300 is the plugin's own prefix colour (#f4a7b9). */
+  /* Sakura: a soft cherry-blossom pink. */
   --color-sakura-50: #fdf2f5;
   --color-sakura-100: #fce7ee;
   --color-sakura-200: #f9d0de;

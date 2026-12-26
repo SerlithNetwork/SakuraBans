@@ -13,10 +13,10 @@
 #   <main>...</main>, <accent>...</accent>, <highlight>...</highlight>, <danger>...</danger>
 #              the palette: colours defined once under "palette" (#rrggbb or a colour name).
 # The palette is for the plugin's own replies (command results, errors, lists, help, status):
-#   main       #F591FF  running text and labels
-#   accent     #B891FF  values: names, ids, counts, keys; and the prefix's separator
-#   highlight  #FF91BF  warnings and confirmations ("Run it again with --confirm")
-#   danger     red      errors and refusals
+#   main       running text and labels
+#   accent     values: names, ids, counts, keys; and the prefix's separator
+#   highlight  warnings and confirmations ("Run it again with --confirm")
+#   danger     errors and refusals
 # What a punished player sees and the staff notices of punishments (screen.*, victim.*,
 # dialog.*, chat.*, notify.*) use named colours instead (light_purple, red, blue, white, gray),
 # so they can be changed one by one without touching the palette. The help menu takes the

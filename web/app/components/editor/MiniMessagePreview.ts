@@ -37,7 +37,7 @@ export default defineComponent({
     text: { type: String, required: true },
     placeholders: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     components: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
-    /** The palette's colour tags (`main` → `#f591ff`). */
+    /** The palette's colour tags. */
     colors: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     /** "chat": left-aligned lines; "screen": centred, like a kick or ban screen. */
     mode: { type: String as PropType<'chat' | 'screen'>, default: 'chat' }

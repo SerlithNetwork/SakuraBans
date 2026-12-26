@@ -294,7 +294,7 @@ export interface RenderOptions {
   placeholders?: Readonly<Record<string, string>>
   /** Placeholders whose value is MiniMessage itself (like `<prefix>`). */
   components?: Readonly<Record<string, string>>
-  /** Colour tags and their validated hex colour (the palette: `main` → `#f591ff`). */
+  /** Colour tags and their validated hex colour (the palette). */
   colors?: Readonly<Record<string, string>>
 }
 

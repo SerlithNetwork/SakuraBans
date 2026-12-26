@@ -27,7 +27,7 @@ public final class PacketCodec {
     private static final int KICKED = 10;
     private static final int RESET = 11;
     private static final int ALTS_AUTO_BANNED = 12;
-    // D45 staff notices. An older build logs "unknown type" and skips them.
+    // Staff notices. An older build logs "unknown type" and skips them.
     private static final int JOIN_ATTEMPT = 13;
     private static final int CHAT_ATTEMPT = 14;
     private static final int GEOIP_ATTEMPT = 15;

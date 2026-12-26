@@ -28,7 +28,6 @@ import java.util.regex.Pattern;
 /** The editor site's blob routes (protocol section 3). */
 public final class EditorClient {
 
-    /** The site's limit per blob, after sealing. */
     public static final int MAX_BLOB = 1024 * 1024;
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);

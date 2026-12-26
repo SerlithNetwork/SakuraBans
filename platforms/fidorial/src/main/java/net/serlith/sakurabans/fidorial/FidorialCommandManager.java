@@ -42,30 +42,12 @@ final class FidorialCommandManager<C extends CommandActor> extends CommandManage
         return sender.hasPermission(permission);
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>This will always return true for {@link FidorialCommandManager}s.</p>
-     *
-     * @return {@code true}
-     * @since 2.0.0
-     */
     @API(status = API.Status.STABLE, since = "2.0.0")
     @Override
     public boolean hasBrigadierManager() {
         return true;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>{@link FidorialCommandManager}s always use Brigadier for registration,
-     *     so the aforementioned check is not needed.
-     * </p>
-     *
-     * @return {@inheritDoc}
-     * @since 1.2.0
-     */
     @API(status = API.Status.STABLE, since = "2.0.0")
     @Override
     public CloudBrigadierManager<C, CommandSource> brigadierManager() {

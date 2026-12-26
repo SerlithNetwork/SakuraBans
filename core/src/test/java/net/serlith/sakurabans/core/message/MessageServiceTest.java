@@ -84,7 +84,6 @@ class MessageServiceTest {
     void theNameAndThePaletteAreDefinedOnceInTheLanguageFile() throws Exception {
         final Component name = this.messages.renderText("<plugin>", Locale.US);
         assertThat(plain(name)).isEqualTo("SakuraBans");
-        // The three-colour gradient: pink at both ends, white in the middle.
         final List<Component> letters = leaves(name);
         assertThat(letters.getFirst().color()).isEqualTo(TextColor.color(0xF591FF));
         assertThat(letters.get(5).color()).isNotEqualTo(TextColor.color(0xF591FF));

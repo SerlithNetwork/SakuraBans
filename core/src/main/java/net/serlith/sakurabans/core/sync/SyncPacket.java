@@ -77,7 +77,7 @@ public sealed interface SyncPacket {
 
     /**
      * A staff notice about something that happened on the sending instance and is no
-     * punishment of its own (D45). The sender throttled it and told its own staff; receivers
+     * punishment of its own. The sender throttled it and told its own staff; receivers
      * only render it. Text is cut to bounds that keep every packet within the payload column.
      */
     sealed interface StaffNoticePacket extends SyncPacket {

@@ -105,7 +105,6 @@ public final class MessageService {
         return current.overrides();
     }
 
-    /** Every scope's overrides. */
     public Map<Scope, Map<Locale, Map<String, String>>> scopedOverrides() {
         return this.scoped.get();
     }

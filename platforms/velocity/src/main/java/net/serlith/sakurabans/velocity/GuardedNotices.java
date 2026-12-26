@@ -9,10 +9,9 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The packetevents bridge behind a guard: its code never ran against a real proxy, so
- * whatever it throws, including a {@link LinkageError} when the bridge class itself can't be
- * loaded against the installed packetevents, makes {@link #show} return {@code false} and the
- * core send the message as chat. The first failure is reported once, not per player. A
+ * The packetevents bridge behind a guard: whatever it throws, including a {@link LinkageError}
+ * when the bridge class itself can't be loaded against the installed packetevents, makes
+ * {@link #show} return {@code false} and the core send the message as chat. The first failure is reported once, not per player. A
  * {@link LinkageError} turns dialogs off until a restart; another failure only skips that one.
  */
 final class GuardedNotices implements VelocityNotices {

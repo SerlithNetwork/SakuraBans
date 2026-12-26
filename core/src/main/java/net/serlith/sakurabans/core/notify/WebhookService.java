@@ -262,7 +262,7 @@ public final class WebhookService {
                 return value.getAsString();
             }
         } catch (final JsonParseException e) {
-            // Not JSON: wait the default second.
+            // Not JSON.
         }
         return "1";
     }

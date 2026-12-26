@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * The arguments of {@link TokenParsers} in double quotes, as a client types the values
- * {@code string()} refuses otherwise, and without them, as a console may (S85).
+ * {@code string()} refuses otherwise, and without them, as a console may.
  */
 class QuotedArgumentsTest extends CommandTest {
 

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
-/** Who hears about a command's punishment or revocation (D40, D42). */
+/** Who hears about a command's punishment or revocation. */
 class NotificationRulesCommandsTest extends CommandTest {
 
     private FakeOnlinePlayer staff;

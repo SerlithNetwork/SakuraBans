@@ -15,8 +15,7 @@ import java.util.Map;
 
 /**
  * A template's console actions. {@link SakuraPunishmentService} runs them after a use is stored,
- * right after posting its {@link TemplateAppliedEvent} (they used to run from a
- * {@code MONITOR} subscription to that event, so the order is unchanged).
+ * right after posting its {@link TemplateAppliedEvent}.
  */
 public final class TemplateActions {
 

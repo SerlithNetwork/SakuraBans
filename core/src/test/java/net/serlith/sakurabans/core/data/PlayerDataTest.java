@@ -384,7 +384,7 @@ class PlayerDataTest extends ServiceTest {
         ok(this.playerData.erase(STEVE, MODERATOR).join());
         // Seen on the address after the erase: under NORMAL strictness that history counts.
         this.connect(ALEX, "Alex", this.other);
-        // That join gave the address back (D46: a redaction isn't sticky); redacted again, so
+        // That join gave the address back (a redaction isn't sticky); redacted again, so
         // the history is matched by its hash alone.
         this.redact(this.other);
 
@@ -415,7 +415,7 @@ class PlayerDataTest extends ServiceTest {
                         this.config.settings().enforcement().addressStrictness()))
                 .build()).join().items()).hasSize(1);
 
-        // Any join from the address records it, which gives it back (D46: not sticky). The
+        // Any join from the address records it, which gives it back (not sticky). The
         // login records the connection without waiting for it.
         Assertions.assertThat(this.login(UUID.randomUUID(), this.home))
                 .isInstanceOf(LoginDecision.Denied.class);
@@ -439,7 +439,7 @@ class PlayerDataTest extends ServiceTest {
         this.connect(bob, "Bob", this.other);
         this.connect(bob, "Bob", shared);
         this.connect(ALEX, "Alex", shared);
-        // Bob's join gave the address back (D46); redacted again, so only hashes match.
+        // Bob's join gave the address back; redacted again, so only hashes match.
         this.redact(this.other);
 
         Assertions.assertThat(this.applicable(bob, strictness)).containsExactly(ban.id());

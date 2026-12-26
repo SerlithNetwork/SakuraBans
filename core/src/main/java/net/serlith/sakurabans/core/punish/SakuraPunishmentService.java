@@ -469,9 +469,8 @@ public final class SakuraPunishmentService implements PunishmentService {
     }
 
     /**
-     * After a use is stored: its event, then the template's actions (Run here, with the
-     * definition that was applied, right after the event's handlers, where the actions'
-     * {@code MONITOR} subscription used to run them).
+     * After a use is stored: its event, then the template's actions (run here, with the
+     * definition that was applied, right after the event's handlers).
      */
     private void applied(final TemplateInfo template, final SakuraTemplateAppliedEvent event) {
         this.events.post(event);

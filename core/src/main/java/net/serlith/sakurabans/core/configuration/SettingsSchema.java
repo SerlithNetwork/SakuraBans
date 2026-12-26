@@ -50,7 +50,6 @@ public final class SettingsSchema {
                 : "config";
     }
 
-    /** The file a key lives in. */
     public static String file(final String key) {
         return key.startsWith(LIMITS) ? ConfigFiles.LIMITS
                 : key.startsWith(WEBHOOKS) ? ConfigFiles.WEBHOOKS : ConfigFiles.CONFIG;

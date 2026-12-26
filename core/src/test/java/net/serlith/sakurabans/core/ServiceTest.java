@@ -276,7 +276,7 @@ public abstract class ServiceTest extends DatabaseTest {
     }
 
     /**
-     * Past the time join notices about a just-banned player are held (N11), so the next
+     * Past the time join notices about a just-banned player are held, so the next
      * attempt is announced.
      */
     protected final void afterTheBanHold() {

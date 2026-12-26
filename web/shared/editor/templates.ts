@@ -60,7 +60,7 @@ interface CommonForm {
   groups: TemplateGroupForm[]
   /** Empty: the network's message for the punishment's type. */
   message: string
-  /** How the mute notice and the warning reach an online player; chat by default. */
+  /** How the mute notice and the warning reach an online player. */
   display: TemplateDisplay
   /**
    * `true`: its punishments are silent; `false`: public; `null` (left out of the file): the
@@ -875,7 +875,6 @@ export function permissionNode(name: string): string {
   return `sakurabans.template.${name}`
 }
 
-/** How staff use it, with the default command names: `/mute <player> -t spam`, `/ipban <player> -t evasion`, `/punish <player> toxicity`. */
 export function usageHint(form: TemplateForm): string {
   const name = form.name || '<name>'
   return form.kind === 'ladder' ? `/punish <player> ${name}` : `/${form.type} <player> -t ${name}`

@@ -95,7 +95,7 @@ public final class Durations {
                 || unit(matcher.group(1)) != null);
     }
 
-    // Milliseconds only for settings like sync.poll-interval (250ms); "ms" isn't "m" + "s".
+    // Milliseconds only for settings like sync.poll-interval; "ms" isn't "m" + "s".
     private static @Nullable BigDecimal unit(final String name) {
         if (name.equals("ms")) {
             return MILLISECOND;

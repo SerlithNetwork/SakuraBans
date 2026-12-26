@@ -423,7 +423,6 @@ public final class TemplateRepository {
         return new ResetCount(row.value1(), row.value2());
     }
 
-    /** An audit subject. */
     record Subject(SubjectType type, String id) {
     }
 

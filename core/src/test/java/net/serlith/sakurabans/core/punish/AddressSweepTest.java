@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 
-/** The hourly sweep of sb_addresses rows nothing refers to (D46). */
+/** The hourly sweep of sb_addresses rows nothing refers to. */
 class AddressSweepTest extends ServiceTest {
 
     private static InetAddress address(final String text) {

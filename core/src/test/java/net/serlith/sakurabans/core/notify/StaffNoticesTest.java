@@ -24,9 +24,9 @@ import java.time.Duration;
 import java.util.*;
 
 /**
- * Attempt and alt notices (D45): the origin throttles, tells its staff and publishes once;
+ * Attempt and alt notices: the origin throttles, tells its staff and publishes once;
  * receivers only render. Quiet punishments announce no attempts, and a ban holds the join
- * notices of its players for a while, so a proxy's fallback isn't announced (N11).
+ * notices of its players for a while, so a proxy's fallback isn't announced.
  */
 class StaffNoticesTest extends ServiceTest {
 

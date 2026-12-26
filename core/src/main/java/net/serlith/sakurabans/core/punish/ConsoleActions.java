@@ -37,7 +37,7 @@ public final class ConsoleActions {
             case AddressVictim address -> address.address().getHostAddress();
             case AddressRangeVictim range -> range.network().getHostAddress() + "/"
                     + range.prefixLength();
-            // Never on a new punishment; kept for completeness.
+            // Never on a new punishment.
             case ErasedAddressVictim erased -> erased.uuid()
                     .map(uuid -> names.apply(uuid).orElse(uuid.toString()))
                     .orElse("");

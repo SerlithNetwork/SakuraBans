@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 
 /**
  * Every command parsed through the Brigadier tree cloud-brigadier builds from it, as a platform
- * sends it to clients and parses it before Cloud does (S76, S85, D47). Clients are told that a
+ * sends it to clients and parses it before Cloud does. Clients are told that a
  * {@link TokenParsers} argument is {@code string()} on every platform. Velocity also parses
  * with it; Paper and Fidorial parse with a token type of their own that needs no quotes.
  */

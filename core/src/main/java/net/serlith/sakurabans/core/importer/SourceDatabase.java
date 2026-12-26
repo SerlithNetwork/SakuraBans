@@ -112,7 +112,6 @@ public final class SourceDatabase implements AutoCloseable {
         return this.dsl.dialect();
     }
 
-    /** The {@code table-prefix} of the section. */
     public String prefix() {
         return this.prefix;
     }
@@ -122,17 +121,14 @@ public final class SourceDatabase implements AutoCloseable {
         return DSL.table(DSL.unquotedName(this.prefix + name));
     }
 
-    /** A column by its name, unquoted. */
     public static Field<Object> field(final String name) {
         return DSL.field(DSL.unquotedName(name));
     }
 
-    /** A column by its name, unquoted, read as {@code type}. */
     public static <T> Field<T> field(final String name, final Class<T> type) {
         return DSL.field(DSL.unquotedName(name), type);
     }
 
-    /** A column by its name, unquoted, read as {@code type}. */
     public static <T> Field<T> field(final String name, final DataType<T> type) {
         return DSL.field(DSL.unquotedName(name), type);
     }
@@ -155,7 +151,6 @@ public final class SourceDatabase implements AutoCloseable {
         });
     }
 
-    /** The rows of a table (name without prefix). */
     public long count(final String name) {
         return this.dsl.fetchCount(this.table(name));
     }

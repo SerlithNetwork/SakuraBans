@@ -16,9 +16,9 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * BanManager (default table prefix {@code bm_}), read like LibertyBans' importer does: the
- * active tables, the {@code *_records} tables of ended punishments, and {@code players} for
- * names and addresses. Names are quoted exactly as BanManager creates them.
+ * BanManager, read like LibertyBans' importer does: the active tables, the {@code *_records}
+ * tables of ended punishments, and {@code players} for names and addresses. Names are quoted
+ * exactly as BanManager creates them.
  *
  * <p>The console is the player row with the oldest {@code lastSeen}. Times are epoch seconds
  * and an expiry of 0 is permanent. Not imported: name bans ({@code name_bans}), address range

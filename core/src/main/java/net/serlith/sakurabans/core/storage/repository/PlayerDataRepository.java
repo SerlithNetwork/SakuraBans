@@ -92,7 +92,7 @@ public final class PlayerDataRepository {
     }
 
     /**
-     * Erases the account's personal data (D46): the plain text of its addresses goes, the links
+     * Erases the account's personal data: the plain text of its addresses goes, the links
      * stay. Its addresses are its history, its last address, its composite victims, the
      * addresses it had when punished and those {@code /sb unlink} took off it (its
      * {@code FORGET_ADDRESS} audit entries name them); they are redacted in

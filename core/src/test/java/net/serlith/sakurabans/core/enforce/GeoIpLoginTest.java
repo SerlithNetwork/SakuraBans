@@ -137,7 +137,7 @@ class GeoIpLoginTest extends ServiceTest {
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENTS)).isZero();
         Assertions.assertThat(this.count(SakuraTables.AUDIT_LOG)).isEqualTo(audited);
         Assertions.assertThat(this.events(PunishmentCreatedEvent.class)).isEmpty();
-        // Only the staff notice travels (D45).
+        // Only the staff notice travels.
         Assertions.assertThat(this.published).singleElement()
                 .isInstanceOf(SyncPacket.GeoIpAttemptPacket.class);
     }

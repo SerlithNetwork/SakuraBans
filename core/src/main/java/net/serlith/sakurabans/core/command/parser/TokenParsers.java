@@ -10,7 +10,7 @@ import java.util.List;
  * cloud-brigadier sends them as {@code word()}, which rejects {@code # / * :} and the like, so
  * every platform maps every class here: clients are told {@code string()}, which takes such a
  * value in double quotes ({@link QuotedTokens}), and a platform that can parses with a token
- * type of its own, which needs no quotes (D47, S85). Cloud looks a mapping up by the parser's
+ * type of its own, which needs no quotes. Cloud looks a mapping up by the parser's
  * exact class, hence the classes and not a common interface.
  */
 public final class TokenParsers {

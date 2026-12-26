@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 
-/** With the public line on (the default), the victim of a lifted mute or warning is told once. */
+/** With the public line on, the victim of a lifted mute or warning is told once. */
 class LiftedOnceTest extends ServiceTest {
 
     private FakeOnlinePlayer steve;

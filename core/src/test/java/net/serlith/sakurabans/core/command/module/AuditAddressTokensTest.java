@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-/** Audit values name a single address by a token that readers resolve (D46). */
+/** Audit values name a single address by a token that readers resolve. */
 class AuditAddressTokensTest extends CommandTest {
 
     private InetAddress banned;

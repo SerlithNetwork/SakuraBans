@@ -15,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Audit values never hold an address as text (D46): a single address is written as a token,
+ * Audit values never hold an address as text: a single address is written as a token,
  * {@code addr:} and the hex of its keyed hash, and a reader looks the hashes of the entries it
  * shows up in {@code sb_addresses} at once. An erase only nulls the plain text there, so the
  * audit log needs no rewriting. {@code known} maps the hashes that still have plain text.

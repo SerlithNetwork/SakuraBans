@@ -48,7 +48,6 @@ public interface EditorSocket {
     /** Called on the network's threads; implementations hand the work on and return. */
     interface Listener {
 
-        /** One whole text frame. */
         void text(String text);
 
         void closed(int code, String reason);

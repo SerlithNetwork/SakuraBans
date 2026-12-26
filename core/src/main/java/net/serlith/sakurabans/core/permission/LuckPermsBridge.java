@@ -15,7 +15,6 @@ public final class LuckPermsBridge implements OfflinePermissions {
 
     private static final String PROVIDER = "net.luckperms.api.LuckPermsProvider";
 
-    /** Finds LuckPerms. */
     @FunctionalInterface
     public interface Lookup {
 

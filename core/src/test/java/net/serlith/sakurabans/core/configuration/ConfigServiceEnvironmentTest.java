@@ -171,7 +171,7 @@ class ConfigServiceEnvironmentTest {
                 "SAKURABANS_STORAGE_POOL_MAXIMUM_SIZE", "0"))::load)
                 .isInstanceOfSatisfying(ConfigException.class, e ->
                         assertThat(e.errors()).extracting(ConfigIssue::path)
-                                // minimum-idle (the default 2) is now above the maximum too.
+                                // minimum-idle is now above the maximum too.
                                 .contains("SAKURABANS_STORAGE_ADDRESS_HASH_KEY",
                                         "SAKURABANS_STORAGE_TABLE_PREFIX",
                                         "SAKURABANS_STORAGE_POOL_MAXIMUM_SIZE"));

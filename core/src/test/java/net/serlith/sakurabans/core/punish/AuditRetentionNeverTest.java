@@ -8,7 +8,6 @@ import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** Audit.retention defaults to never. */
 class AuditRetentionNeverTest extends ServiceTest {
 
     @Test

@@ -33,7 +33,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
-/** Attempt notices travel between two instances on one database (D45, N11). */
+/** Attempt notices travel between two instances on one database. */
 @ParameterizedClass
 @EnumSource(ContainerDatabase.class)
 class StaffNoticesIT {

@@ -59,7 +59,7 @@ public final class NotificationService {
     }
 
     /**
-     * Who already got the reply of the command behind an action (D40), and so isn't sent its
+     * Who already got the reply of the command behind an action, and so isn't sent its
      * notice: the player who ran it, or this instance's console.
      */
     private record Replied(@Nullable UUID player, boolean console) {

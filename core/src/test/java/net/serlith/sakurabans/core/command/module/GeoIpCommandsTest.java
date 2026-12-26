@@ -62,9 +62,9 @@ class GeoIpCommandsTest extends CommandTest {
     @Test
     void censoredAddressesAreShownInFullOnlyWithViewIps() {
         Assertions.assertThat(this.reply(this.helper, "geoip Steve"))
-                .isEqualTo("SakuraBans ...🖉 Steve (81.2.*.*) is in United Kingdom (GB).");
+                .isEqualTo("SakuraBans ...🖉 Steve (81.*.*.*) is in United Kingdom (GB).");
         Assertions.assertThat(this.reply(this.helper, "geoip 89.160.20.112"))
-                .isEqualTo("SakuraBans ...🖉 89.160.*.* is in Sweden (SE).");
+                .isEqualTo("SakuraBans ...🖉 89.*.*.* is in Sweden (SE).");
 
         this.helper.grant(Permissions.VIEW_IPS);
 

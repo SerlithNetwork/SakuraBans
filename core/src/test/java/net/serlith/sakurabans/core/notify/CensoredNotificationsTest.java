@@ -34,7 +34,7 @@ class CensoredNotificationsTest extends ServiceTest {
                 AddressVictim.of(this.home), CONSOLE).build(), PunishOptions.defaults()).join();
 
         Assertions.assertThat(plain(censored.messages().getLast()))
-                .doesNotContain("203.0.113.7").contains("203.0.");
+                .doesNotContain("203.0.113.7").contains("203.*.*.*");
         Assertions.assertThat(plain(viewer.messages().getLast())).contains("203.0.113.7");
     }
 }

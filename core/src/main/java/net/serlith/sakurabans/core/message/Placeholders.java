@@ -182,6 +182,17 @@ public final class Placeholders {
         };
     }
 
+    /** For the public line: an address shows no part of itself, and a range no prefix. */
+    public String publicVictim(final Victim victim, final Function<UUID, Optional<String>> names) {
+        return switch (victim) {
+            case PlayerVictim player -> name(player.uuid(), names);
+            case AddressVictim address -> InetAddresses.hide(address.address());
+            case CompositeVictim composite -> name(composite.uuid(), names) + " ("
+                    + InetAddresses.hide(composite.address()) + ")";
+            case AddressRangeVictim range -> InetAddresses.hide(range.network());
+        };
+    }
+
     private static String name(final UUID uuid, final Function<UUID, Optional<String>> names) {
         return names.apply(uuid).orElse(uuid.toString());
     }

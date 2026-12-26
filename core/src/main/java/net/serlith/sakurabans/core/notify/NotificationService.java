@@ -404,11 +404,13 @@ public final class NotificationService {
             final Renderer renderer = (locale, showAddresses) -> this.messages.render(key,
                     locale, this.punishmentTags(punishment, counts, locale, showAddresses),
                     this.visibilityTag(visibility, locale), extra.apply(locale));
-            // Never an address, whoever reads it.
+            // Never any part of an address, whoever reads it. A later resolver wins.
             final Renderer broadcast = broadcastKey == null ? null
                     : (locale, showAddresses) -> this.messages.render(broadcastKey, locale,
                             this.punishmentTags(punishment, counts, locale, false),
-                            extra.apply(locale));
+                            extra.apply(locale),
+                            Placeholder.unparsed("victim", this.placeholders.publicVictim(
+                                    punishment.victim(), this.names::cached)));
             this.send(visibility, punishment.type(), replied, renderer, broadcast);
         });
     }

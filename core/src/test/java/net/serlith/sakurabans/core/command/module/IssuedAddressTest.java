@@ -115,6 +115,6 @@ class IssuedAddressTest extends CommandTest {
 
     private String censoredHome() {
         final byte[] bytes = this.home.getAddress();
-        return Byte.toUnsignedInt(bytes[0]) + "." + Byte.toUnsignedInt(bytes[1]) + ".*.*";
+        return Byte.toUnsignedInt(bytes[0]) + ".*.*.*";
     }
 }

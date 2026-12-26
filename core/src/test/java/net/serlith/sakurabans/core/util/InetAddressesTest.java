@@ -74,8 +74,8 @@ class InetAddressesTest {
     @Test
     void censorsTheHostPart() throws Exception {
         assertThat(InetAddresses.censor(InetAddress.getByName("203.0.113.7")))
-                .isEqualTo("203.0.*.*");
+                .isEqualTo("203.*.*.*");
         assertThat(InetAddresses.censor(InetAddress.getByName("2001:db8:abcd::1")))
-                .isEqualTo("2001:db8:*");
+                .isEqualTo("2001:*");
     }
 }

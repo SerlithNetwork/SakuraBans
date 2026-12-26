@@ -289,7 +289,7 @@ class StaffNoticesTest extends ServiceTest {
         this.handle(new SyncPacket.JoinAttemptPacket(ban.id(), STEVE, "Steve", "Japan"));
 
         Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
-                .startsWith("Steve 203.0.").doesNotContain("203.0.113.7").endsWith("Japan");
+                .startsWith("Steve 203.*.*.*").doesNotContain("203.0.113.7").endsWith("Japan");
         Assertions.assertThat(texts(viewer)).singleElement()
                 .isEqualTo("Steve 203.0.113.7 Japan");
         Assertions.assertThat(this.console()).last().isEqualTo("Steve 203.0.113.7 Japan");

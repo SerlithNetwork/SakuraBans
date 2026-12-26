@@ -54,17 +54,21 @@ public final class InetAddresses {
     }
 
     /**
-     * Hides the host part for players without the view-ips permission: {@code 203.0.*.*} and
-     * {@code 2001:db8:*}.
+     * Keeps the first part only, for staff without the view-ips permission: {@code 203.*.*.*}
+     * and {@code 2001:*}.
      */
     public static String censor(final InetAddress address) {
         final byte[] bytes = address.getAddress();
         if (address instanceof Inet4Address) {
-            return Byte.toUnsignedInt(bytes[0]) + "." + Byte.toUnsignedInt(bytes[1]) + ".*.*";
+            return Byte.toUnsignedInt(bytes[0]) + ".*.*.*";
         }
         final int first = (Byte.toUnsignedInt(bytes[0]) << 8) | Byte.toUnsignedInt(bytes[1]);
-        final int second = (Byte.toUnsignedInt(bytes[2]) << 8) | Byte.toUnsignedInt(bytes[3]);
-        return Integer.toHexString(first) + ":" + Integer.toHexString(second) + ":*";
+        return Integer.toHexString(first) + ":*";
+    }
+
+    /** Shows only that it is an address, for the public line: {@code *.*.*.*} and {@code *:*}. */
+    public static String hide(final InetAddress address) {
+        return address instanceof Inet4Address ? "*.*.*.*" : "*:*";
     }
 
 }

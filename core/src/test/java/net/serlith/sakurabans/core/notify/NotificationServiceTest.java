@@ -543,8 +543,8 @@ class NotificationServiceTest extends ServiceTest {
                 Visibility.NORMAL, null, false);
 
         Assertions.assertThat(texts(this.player)).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("was banned").doesNotContain("203.0.113.7")
-                        .contains("203.0."));
+                Assertions.assertThat(text).contains("was banned").doesNotContain("203.")
+                        .contains("*.*.*.*"));
         Assertions.assertThat(texts(viewer)).isEqualTo(texts(this.player));
         // The staff notice still shows it in full to who may.
         Assertions.assertThat(texts(staff)).singleElement()

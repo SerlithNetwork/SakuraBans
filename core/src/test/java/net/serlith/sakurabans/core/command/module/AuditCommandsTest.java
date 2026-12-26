@@ -228,12 +228,12 @@ class AuditCommandsTest extends CommandTest {
         final String text = this.output(this.auditor(), "sb audit");
 
         Assertions.assertThat(text).doesNotContain("198.51.100", "2001:db8:0:0");
-        Assertions.assertThat(text).contains("198.51.*.*", "2001:db8:*", "family");
-        Assertions.assertThat(text).contains("198.51.*.*/24");
-        Assertions.assertThat(text).contains("address 198.51.*.*");
+        Assertions.assertThat(text).contains("198.*.*.*", "2001:*", "family");
+        Assertions.assertThat(text).contains("198.*.*.*/24");
+        Assertions.assertThat(text).contains("address 198.*.*.*");
         Assertions.assertThat(text).doesNotContainPattern("\\d+\\.\\d+\\.\\d+\\.\\d+");
         Assertions.assertThat(this.output(this.auditor(), "sb audit --id 9"))
-                .contains("198.51.*.*", "(1,");
+                .contains("198.*.*.*", "(1,");
     }
 
     @Test
@@ -352,7 +352,7 @@ class AuditCommandsTest extends CommandTest {
         this.run(this.auditor(), "sb audit export");
         final String masked = Files.readString(this.onlyExport());
         Assertions.assertThat(masked).doesNotContain("198.51.100", "2001:db8:0:0")
-                .contains("198.51.*.*");
+                .contains("198.*.*.*");
 
         Files.delete(this.onlyExport());
         this.now.set(this.now.get().plusSeconds(1));

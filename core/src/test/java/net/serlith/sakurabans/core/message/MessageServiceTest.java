@@ -190,7 +190,7 @@ class MessageServiceTest {
         final Victim address = AddressVictim.of(InetAddress.getByName("203.0.113.7"));
 
         assertThat(this.placeholders.victim(address, Locale.US, uuid -> Optional.empty(), false))
-                .isEqualTo("203.0.*.*");
+                .isEqualTo("203.*.*.*");
         assertThat(this.placeholders.victim(address, Locale.US, uuid -> Optional.empty(), true))
                 .isEqualTo("203.0.113.7");
         assertThat(this.placeholders.victim(PlayerVictim.of(STEVE), Locale.US,

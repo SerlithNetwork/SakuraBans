@@ -247,7 +247,7 @@ display:
   timezone: default
   # How punishment ids are shown: NUMERIC, SCRAMBLED or BOTH.
   id-style: NUMERIC
-  # Whether addresses are shown as 203.0.*.* to staff without sakurabans.viewips. The console
+  # Whether addresses are shown as 203.*.*.* to staff without sakurabans.viewips. The console
   # always sees them in full.
   censor-ip-addresses: true
 

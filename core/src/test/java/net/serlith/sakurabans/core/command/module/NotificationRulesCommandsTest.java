@@ -134,9 +134,9 @@ class NotificationRulesCommandsTest extends CommandTest {
 
         this.run(mod, "ban 203.0.113.9 -r x");
 
-        Assertions.assertThat(mod.last()).contains("Banned 203.0.*.*");
+        Assertions.assertThat(mod.last()).contains("Banned 203.*.*.*");
         Assertions.assertThat(texts(this.staff)).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("203.0.*.*").doesNotContain("113.9"));
+                Assertions.assertThat(text).contains("203.*.*.*").doesNotContain("113.9"));
         Assertions.assertThat(this.console()).singleElement().satisfies(text ->
                 Assertions.assertThat(text).contains("203.0.113.9"));
     }

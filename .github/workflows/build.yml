@@ -124,10 +124,12 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}-web
-          # master -> :master and :sha-<commit>; v1.2.3 -> :1.2.3, :1.2 and :latest;
-          # v1.0.0-alpha.3 -> :1.0.0-alpha.3 only.
+          # master -> :master, :latest and :sha-<commit>; v1.2.3 -> :1.2.3, :1.2 and :latest;
+          # v1.0.0-alpha.3 -> :1.0.0-alpha.3 only. :latest is whichever of master and a
+          # release was pushed last.
           tags: |
             type=ref,event=branch
+            type=raw,value=latest,enable={{is_default_branch}}
             type=sha
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

@@ -1,12 +1,18 @@
 package net.serlith.sakurabans.api.allow;
 
-import net.serlith.sakurabans.api.model.KnownAddress;
+import java.net.InetAddress;
 
 /**
  * An allow-listed address, for example a shared school or café network. It links no accounts,
- * and address punishments of other accounts don't spread through it. The entry is matched by
- * its {@link #hash()}, so it keeps working when the address itself was redacted
- * ({@link #address()} empty). Implemented by SakuraBans; don't implement it.
+ * and address punishments of other accounts don't spread through it. Implemented by SakuraBans;
+ * don't implement it.
  */
-public non-sealed interface AllowedAddress extends AllowEntry, KnownAddress {
+public non-sealed interface AllowedAddress extends AllowEntry {
+
+    /**
+     * The allow-listed address.
+     *
+     * @return the address, without host name or IPv6 scope id
+     */
+    InetAddress address();
 }

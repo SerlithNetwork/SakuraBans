@@ -56,7 +56,7 @@ public final class EnforcementMessages {
     }
 
     /**
-     * A ban of an address (alone, with an account, erased, or a range) has its own screen: it
+     * A ban of an address (alone, with an account, or a range) has its own screen: it
      * is also shown to the other accounts it reaches, who aren't to learn whose ban it is.
      */
     public Component banScreen(final Punishment ban, final Locale locale) {

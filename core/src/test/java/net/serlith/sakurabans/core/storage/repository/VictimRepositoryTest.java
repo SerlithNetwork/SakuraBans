@@ -21,7 +21,7 @@ class VictimRepositoryTest extends DatabaseTest {
 
     @BeforeEach
     void create() throws Exception {
-        this.victims = new VictimRepository(this.storage, this.hasher);
+        this.victims = new VictimRepository(this.storage);
         final UUID uuid = UUID.randomUUID();
         this.everyKind = List.of(
                 PlayerVictim.of(uuid),
@@ -36,50 +36,13 @@ class VictimRepositoryTest extends DatabaseTest {
     @Test
     void everyKindOfVictimRoundTrips() {
         for (final Victim victim : this.everyKind) {
-            final long id = this.victims.id(victim, this.now.get()).join();
+            final long id = this.victims.id(victim).join();
 
             Assertions.assertThat(this.victims.byId(id).join()).as(victim.toString())
                     .contains(victim);
-            Assertions.assertThat(this.victims.id(victim, this.now.get()).join())
-                    .as("same row").isEqualTo(id);
+            Assertions.assertThat(this.victims.id(victim).join()).as("same row").isEqualTo(id);
         }
         Assertions.assertThat(this.count(SakuraTables.VICTIMS)).isEqualTo(this.everyKind.size());
-        // The two single addresses are stored once each, the composite shares one of them;
-        // a range keeps its network in its own row.
-        Assertions.assertThat(this.count(SakuraTables.ADDRESSES)).isEqualTo(2);
-        Assertions.assertThat(this.count(SakuraTables.VICTIMS,
-                SakuraTables.VICTIMS.NETWORK.isNotNull())).isEqualTo(3);
-    }
-
-    @Test
-    void redactedAddressReadsAsErasedVictimAndComesBackWhenNamedAgain() throws Exception {
-        final InetAddress address = InetAddress.getByName("198.51.100.9");
-        final UUID uuid = UUID.randomUUID();
-        final long single = this.victims.id(AddressVictim.of(address), this.now.get()).join();
-        final long composite = this.victims.id(CompositeVictim.of(uuid, address),
-                this.now.get()).join();
-        this.redact(address);
-
-        final String hash = this.hasher.hex(address);
-        Assertions.assertThat(this.victims.byId(single).join())
-                .contains(ErasedAddressVictim.of(hash, null));
-        Assertions.assertThat(this.victims.byId(composite).join())
-                .contains(ErasedAddressVictim.of(hash, uuid));
-        Assertions.assertThat(this.victims.find(ErasedAddressVictim.of(hash, uuid)).join())
-                .as("found by its hash").contains(composite);
-
-        Assertions.assertThat(this.victims.id(AddressVictim.of(address), this.now.get()).join())
-                .isEqualTo(single);
-        Assertions.assertThat(this.victims.byId(composite).join())
-                .contains(CompositeVictim.of(uuid, address));
-    }
-
-    @Test
-    void anErasedVictimIsNeverCreated() {
-        Assertions.assertThatThrownBy(() -> this.victims.id(
-                ErasedAddressVictim.of("ab".repeat(32), null), this.now.get()).join())
-                .hasCauseInstanceOf(IllegalArgumentException.class);
-        Assertions.assertThat(this.count(SakuraTables.VICTIMS)).isZero();
     }
 
     @Test
@@ -87,7 +50,7 @@ class VictimRepositoryTest extends DatabaseTest {
         final Victim victim = this.everyKind.getFirst();
 
         Assertions.assertThat(this.victims.find(victim).join()).isEmpty();
-        final long id = this.victims.id(victim, this.now.get()).join();
+        final long id = this.victims.id(victim).join();
         Assertions.assertThat(this.victims.find(victim).join()).contains(id);
         Assertions.assertThat(this.victims.byId(id + 1000).join()).isEmpty();
     }
@@ -97,7 +60,7 @@ class VictimRepositoryTest extends DatabaseTest {
         final Victim victim = PlayerVictim.of(UUID.randomUUID());
 
         final List<CompletableFuture<Long>> racing = IntStream.range(0, 16)
-                .mapToObj(ignored -> this.victims.id(victim, this.now.get())).toList();
+                .mapToObj(ignored -> this.victims.id(victim)).toList();
 
         final Set<Long> ids = Set.copyOf(racing.stream().map(CompletableFuture::join).toList());
         Assertions.assertThat(ids).hasSize(1);
@@ -105,21 +68,14 @@ class VictimRepositoryTest extends DatabaseTest {
     }
 
     @Test
-    void racingAddressVictimsShareOneRowAndOneAddress() throws Exception {
+    void racingAddressVictimsShareOneRow() throws Exception {
         final Victim victim = AddressVictim.of(InetAddress.getByName("198.51.100.30"));
 
         final List<CompletableFuture<Long>> racing = IntStream.range(0, 16)
-                .mapToObj(ignored -> this.victims.id(victim, this.now.get())).toList();
+                .mapToObj(ignored -> this.victims.id(victim)).toList();
 
         final Set<Long> ids = Set.copyOf(racing.stream().map(CompletableFuture::join).toList());
         Assertions.assertThat(ids).hasSize(1);
-        Assertions.assertThat(this.count(SakuraTables.ADDRESSES)).isOne();
-    }
-
-    private void redact(final InetAddress address) {
-        this.read(dsl -> dsl.update(SakuraTables.ADDRESSES)
-                .setNull(SakuraTables.ADDRESSES.ADDRESS)
-                .where(SakuraTables.ADDRESSES.HASH.eq(this.hasher.hash(address)))
-                .execute());
+        Assertions.assertThat(this.count(SakuraTables.VICTIMS)).isOne();
     }
 }

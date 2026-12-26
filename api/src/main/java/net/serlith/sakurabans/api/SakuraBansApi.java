@@ -1,7 +1,6 @@
 package net.serlith.sakurabans.api;
 
 import net.serlith.sakurabans.api.allow.AllowListService;
-import net.serlith.sakurabans.api.data.PlayerDataService;
 import net.serlith.sakurabans.api.event.EventBus;
 import net.serlith.sakurabans.api.format.MessageFormatter;
 import net.serlith.sakurabans.api.integration.IntegrationRegistry;
@@ -79,11 +78,4 @@ public interface SakuraBansApi {
      * @return the registry
      */
     IntegrationRegistry integrations();
-
-    /**
-     * Exporting and erasing player data.
-     *
-     * @return the service
-     */
-    PlayerDataService playerData();
 }

@@ -7,6 +7,7 @@ import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.fake.FakePlatform;
+import net.serlith.sakurabans.core.storage.repository.MetaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -78,16 +79,13 @@ class CoreBootstrapTest {
     void theEnvironmentTheCoreIsGivenReachesTheConfiguration() throws Exception {
         final CoreComponents components = new CoreComponents(new CoreEnvironment(this.dir,
                 this.log.logger(), false, Map.of("SAKURABANS_SERVER_NAME", "from-env",
-                        "SAKURABANS_STORAGE_ADDRESS_HASH_KEY",
-                        "bootstrap-environment-key-0123456789")), InstantSource.system());
+                        "SAKURABANS_STORAGE_TABLE_PREFIX", "env_")), InstantSource.system());
 
         final SakuraBansCore core = CoreBootstrap.create(components);
 
         assertThat(components.config().settings().server().name()).isEqualTo("from-env");
-        assertThat(components.config().storage().addressHashKey())
-                .isEqualTo("bootstrap-environment-key-0123456789");
-        assertThat(Files.readString(this.dir.resolve("storage.yml")))
-                .doesNotContain("bootstrap-environment-key");
+        assertThat(components.config().storage().tablePrefix()).isEqualTo("env_");
+        assertThat(Files.readString(this.dir.resolve("storage.yml"))).doesNotContain("env_");
         assertThat(core.state()).isEqualTo(LifecycleState.CREATED);
     }
 
@@ -141,20 +139,17 @@ class CoreBootstrapTest {
 
     @Test
     void failedStartsAreThrownAndLeaveTheCoreStopped() throws Exception {
-        // Another address-hash-key than the one the database was set up with.
-        final SakuraBansCore first = CoreBootstrap.create(this.components());
+        // A database set up by a newer version.
+        final CoreComponents earlier = this.components();
+        final SakuraBansCore first = CoreBootstrap.create(earlier);
         first.start(new FakePlatform());
+        new MetaRepository(earlier.storage()).put("schema_version", "999").join();
         first.stop();
-        final Path storage = this.dir.resolve("storage.yml");
-        Files.writeString(storage, Files.readString(storage).replaceAll(
-                "(?m)^address-hash-key:.*$",
-                "address-hash-key: 'another-address-hash-key-0123456789-abcdef'"));
         final CoreComponents components = this.components();
         final SakuraBansCore core = CoreBootstrap.create(components);
 
         assertThatThrownBy(() -> core.start(new FakePlatform()))
-                .hasMessageContaining("storage.yml: address-hash-key is not the key this"
-                        + " database was set up with");
+                .hasMessageContaining("The database was set up by a newer SakuraBans");
 
         assertThat(core.state()).isEqualTo(LifecycleState.STOPPED);
         assertThat(components.executors().terminated()).isTrue();

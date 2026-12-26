@@ -1,10 +1,10 @@
 package net.serlith.sakurabans.api.player;
 
 import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.KnownAddress;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.model.PunishmentType;
 
+import java.net.InetAddress;
 import java.util.List;
 import java.util.Set;
 
@@ -23,12 +23,11 @@ public interface AltEntry {
 
     /**
      * The addresses that link the two accounts (for {@link AddressStrictness#STERN}, the
-     * addresses of the intermediate account). Accounts are linked by the addresses' hashes, so a
-     * redacted address still links them; it has no {@link KnownAddress#address()}.
+     * addresses of the intermediate account).
      *
      * @return the addresses
      */
-    List<KnownAddress> sharedAddresses();
+    List<InetAddress> sharedAddresses();
 
     /**
      * The types of punishment the linked account has active, in any scope.

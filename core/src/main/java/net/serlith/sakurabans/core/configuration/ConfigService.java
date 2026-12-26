@@ -563,17 +563,7 @@ public final class ConfigService {
             final Consumer<ConfigurationNode> prepare) {
         final ConfigurationNode node;
         try {
-            final boolean fresh = Files.notExists(this.dataDirectory.resolve(name));
-            // A key the environment supplies isn't generated into the file as well.
-            final boolean keyFromEnvironment = name.equals(ConfigFiles.STORAGE)
-                    && this.environment.supplies(ConfigFiles.STORAGE, "address-hash-key");
-            final Path file = ConfigFiles.ensureDefault(this.dataDirectory, name,
-                    !keyFromEnvironment);
-            if (fresh && name.equals(ConfigFiles.STORAGE) && !keyFromEnvironment) {
-                this.logger.info("Created storage.yml with a new address-hash-key. Every server"
-                        + " that shares a database needs the same key: copy that line to the"
-                        + " storage.yml of the others before they first start.");
-            }
+            final Path file = ConfigFiles.ensureDefault(this.dataDirectory, name);
             node = ConfigFiles.loader(file).load();
         } catch (final IOException e) {
             errors.add(ConfigIssue.error(name, "", describe(e)));

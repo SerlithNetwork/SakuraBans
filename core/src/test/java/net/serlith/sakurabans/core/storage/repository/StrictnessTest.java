@@ -3,7 +3,6 @@ package net.serlith.sakurabans.core.storage.repository;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.OverridePolicy;
 import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.DatabaseTest;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
@@ -14,7 +13,6 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Every address strictness against one fixture. The integration tests run it on
@@ -35,7 +33,7 @@ class StrictnessTest extends DatabaseTest {
     private static final UUID CAROL = UUID.fromString("5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f");
     private static final Actor CONSOLE = Actor.of(ConsoleOperator.INSTANCE, "console");
 
-    private final Policy policy = new Policy(this.hasher);
+    private final Policy policy = new Policy();
     private PunishmentRepository punishments;
     private PlayerRepository players;
     private InetAddress a1;
@@ -52,12 +50,7 @@ class StrictnessTest extends DatabaseTest {
     private static final class Policy implements AltPolicy {
         private final Set<UUID> accounts = new HashSet<>();
         private final Set<InetAddress> addresses = new HashSet<>();
-        private final AddressHasher hasher;
         private @Nullable Duration expiration;
-
-        Policy(final AddressHasher hasher) {
-            this.hasher = hasher;
-        }
 
         @Override
         public Set<UUID> allowedAccounts() {
@@ -65,14 +58,8 @@ class StrictnessTest extends DatabaseTest {
         }
 
         @Override
-        public Set<String> allowedAddressHashes() {
-            return this.addresses.stream().map(this.hasher::hex)
-                    .collect(Collectors.toUnmodifiableSet());
-        }
-
-        @Override
-        public boolean addressAllowed(final InetAddress address) {
-            return this.allowedAddressHashes().contains(this.hasher.hex(address));
+        public Set<InetAddress> allowedAddresses() {
+            return Set.copyOf(this.addresses);
         }
 
         @Override
@@ -83,9 +70,9 @@ class StrictnessTest extends DatabaseTest {
 
     @BeforeEach
     void fixture() throws Exception {
-        this.punishments = new PunishmentRepository(this.storage, this.hasher,
+        this.punishments = new PunishmentRepository(this.storage,
                 new PunishmentMapper(Long::toString), this.policy);
-        this.players = new PlayerRepository(this.storage, this.hasher);
+        this.players = new PlayerRepository(this.storage);
         this.a1 = InetAddress.getByName("203.0.113.1");
         this.a2 = InetAddress.getByName("203.0.113.2");
         this.a3 = InetAddress.getByName("203.0.113.3");

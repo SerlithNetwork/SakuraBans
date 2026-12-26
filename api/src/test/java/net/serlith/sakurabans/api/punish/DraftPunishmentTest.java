@@ -52,15 +52,6 @@ class DraftPunishmentTest {
     }
 
     @Test
-    void anErasedAddressCantBePunishedAgain() {
-        final DraftPunishment.Builder builder = DraftPunishment.builder(PunishmentType.BAN,
-                ErasedAddressVictim.of("0".repeat(64), null), CONSOLE);
-
-        assertThat(builder.validate()).extracting(FieldError::path, FieldError::code)
-                .containsExactly(tuple("victim", Code.NOT_ALLOWED));
-    }
-
-    @Test
     void kicksHaveNoDuration() {
         assertThatThrownBy(() -> ban().type(PunishmentType.KICK).duration(Duration.ofHours(1))
                 .build()).isInstanceOf(IllegalArgumentException.class);

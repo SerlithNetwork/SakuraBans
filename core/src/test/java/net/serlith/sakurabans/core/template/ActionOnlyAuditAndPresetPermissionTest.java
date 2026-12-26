@@ -1,7 +1,5 @@
 package net.serlith.sakurabans.core.template;
 
-import net.serlith.sakurabans.api.data.PlayerDataExport;
-import net.serlith.sakurabans.api.data.PlayerDataResult;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.template.TemplateDuration;
@@ -14,15 +12,12 @@ import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
-import net.serlith.sakurabans.core.storage.dbo.VictimKind;
 import net.serlith.sakurabans.core.storage.repository.AuditRepository;
-import net.serlith.sakurabans.core.storage.repository.VictimRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -81,33 +76,13 @@ class ActionOnlyAuditAndPresetPermissionTest extends ServiceTest {
                     Assertions.assertThat(entry.newValue())
                             .isEqualTo("template probation step 1 (no punishment)");
                 });
-        // The player's data export lists it, as an entry about the player.
-        final PlayerDataResult<PlayerDataExport> export =
-                this.playerData.export(STEVE, MODERATOR).join();
-        Assertions.assertThat(((PlayerDataResult.Success<PlayerDataExport>) export).value()
-                .auditEntries()).anySatisfy(entry -> Assertions.assertThat(entry.newValue())
-                        .hasValue("template probation step 1 (no punishment)"));
         // The next step punishes: audited as a punishment, not as APPLY.
         this.apply("probation", PlayerVictim.of(STEVE), MODERATOR);
         Assertions.assertThat(this.applyCount()).isOne();
     }
 
-    private String hash() {
-        return this.hasher.hex(this.home);
-    }
-
-    /** No audit row holds the address as text. */
-    private void noLiteralAddress() {
-        final String text = this.home.getHostAddress();
-        Assertions.assertThat(this.read(dsl -> dsl.selectFrom(SakuraTables.AUDIT_LOG).fetch())
-                .stream().filter(row -> text.equals(row.subjectId())
-                        || row.newValue() != null && row.newValue().contains(text)
-                        || row.oldValue() != null && row.oldValue().contains(text))
-                .toList()).isEmpty();
-    }
-
     @Test
-    void theEntryNamesTheVariantAndAnAddressVictimByItsHash() throws Exception {
+    void theEntryNamesTheVariantAndAnAddressVictimByItsAddress() throws Exception {
         Files.writeString(this.dir.resolve("config.yml"),
                 """
                 server:
@@ -120,49 +95,21 @@ class ActionOnlyAuditAndPresetPermissionTest extends ServiceTest {
         this.apply("probation", AddressVictim.of(this.home), CONSOLE);
 
         Assertions.assertThat(this.applyCount()).isOne();
-        Assertions.assertThat(this.applies(SubjectType.ADDRESS_HASH, this.hash()))
+        Assertions.assertThat(this.applies(SubjectType.ADDRESS, this.home.getHostAddress()))
                 .singleElement().satisfies(entry -> {
                     Assertions.assertThat(entry.actor()).isEqualTo(CONSOLE);
-                    Assertions.assertThat(entry.subjectType())
-                            .isEqualTo(SubjectType.ADDRESS_HASH);
                     Assertions.assertThat(entry.newValue()).isEqualTo(
                             "template probation step 1 variant category:pvp (no punishment)");
                 });
-        // The same hash as the victim row's.
-        final byte[] stored = this.read(dsl -> dsl.select(SakuraTables.VICTIMS.ADDRESS_HASH)
-                .from(SakuraTables.VICTIMS)
-                .where(SakuraTables.VICTIMS.KIND.eq(VictimKind.ADDRESS))
-                .fetchSingle(SakuraTables.VICTIMS.ADDRESS_HASH));
-        Assertions.assertThat(HexFormat.of().formatHex(stored)).isEqualTo(this.hash());
-        this.noLiteralAddress();
     }
 
     @Test
-    void rangeIsAuditedByItsVictimId() {
+    void rangeIsAuditedByItsNetwork() {
         final AddressRangeVictim range = AddressRangeVictim.of(this.home, 24);
         this.apply("probation", range, CONSOLE);
 
-        final long id = new VictimRepository(this.storage, this.hasher).find(range).join()
-                .orElseThrow();
-        Assertions.assertThat(this.applies(SubjectType.VICTIM, Long.toString(id)))
-                .hasSize(1);
-        final int literal = this.read(dsl -> dsl.fetchCount(SakuraTables.AUDIT_LOG,
-                SakuraTables.AUDIT_LOG.SUBJECT_ID.like("%203.0.113%")));
-        Assertions.assertThat(literal).isZero();
-    }
-
-    @Test
-    void erasingThePlayerLeavesTheHashSubject() {
-        this.players.recordConnection(STEVE, "Steve", this.clock.instant(), this.home, "lobby")
-                .join();
-        this.apply("probation", AddressVictim.of(this.home), CONSOLE);
-        Assertions.assertThat(this.applies(SubjectType.ADDRESS_HASH, this.hash())).hasSize(1);
-
-        Assertions.assertThat(this.playerData.erase(STEVE, MODERATOR).join())
-                .isInstanceOf(PlayerDataResult.Success.class);
-        // sb_victims keeps the hash on erase, so the entry stays as it was.
-        Assertions.assertThat(this.applies(SubjectType.ADDRESS_HASH, this.hash())).hasSize(1);
-        this.noLiteralAddress();
+        Assertions.assertThat(this.applies(SubjectType.ADDRESS,
+                range.network().getHostAddress() + "/24")).hasSize(1);
     }
 
     @Test

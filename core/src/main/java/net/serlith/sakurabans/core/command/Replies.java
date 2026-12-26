@@ -103,16 +103,9 @@ public final class Replies {
         return Placeholders.country(this.countries.countryName(address).orElse(null));
     }
 
-    public TagResolver country(final KnownAddress address) {
-        return Placeholders.country(address.address().flatMap(this.countries::countryName)
-                .orElse(null));
-    }
-
-    /** A stored address, censored as a victim is; a redacted one reads as erased. */
-    public String address(final CommandActor actor, final KnownAddress address) {
-        return this.victim(actor, address.address()
-                .map(plain -> (Victim) AddressVictim.of(plain))
-                .orElseGet(() -> ErasedAddressVictim.of(address.hash(), null)));
+    /** A stored address, censored as a victim is. */
+    public String address(final CommandActor actor, final InetAddress address) {
+        return this.victim(actor, AddressVictim.of(address));
     }
 
     public String victim(final CommandActor actor, final Victim victim) {

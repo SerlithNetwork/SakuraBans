@@ -6,10 +6,8 @@ import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.Operator;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.model.AuditAction;
-import net.serlith.sakurabans.core.model.AuditAddresses;
 import net.serlith.sakurabans.core.model.ImportedPlayer;
 import net.serlith.sakurabans.core.model.SubjectType;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.OperatorKind;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
@@ -42,11 +40,9 @@ public final class ImportRepository {
     private static final int MAX_BINDS = 30_000;
 
     private final StorageService storage;
-    private final AddressHasher hasher;
 
-    public ImportRepository(final StorageService storage, final AddressHasher hasher) {
+    public ImportRepository(final StorageService storage) {
         this.storage = storage;
-        this.hasher = hasher;
     }
 
     public record BatchOutcome(int imported, int skipped, int superseded, int players,
@@ -80,7 +76,7 @@ public final class ImportRepository {
             int merged = 0;
             final List<ImportedPlayer> unknown = new ArrayList<>();
             for (final ImportedPlayer player : playerCopy) {
-                if (mergePlayer(dsl, this.hasher, player)) {
+                if (mergePlayer(dsl, player)) {
                     merged++;
                 } else {
                     unknown.add(player);
@@ -99,7 +95,7 @@ public final class ImportRepository {
                     skipped++;
                     continue;
                 }
-                if (insert(dsl, this.hasher, row, now)) {
+                if (insert(dsl, row, now)) {
                     superseded++;
                 }
                 imported++;
@@ -108,12 +104,10 @@ public final class ImportRepository {
         });
     }
 
-    private static boolean insert(final DSLContext dsl, final AddressHasher hasher,
-            final ImportRow row, final Instant now) {
+    private static boolean insert(final DSLContext dsl, final ImportRow row, final Instant now) {
         final NewPunishment punishment = row.punishment();
         final PunishmentType type = punishment.type();
-        final long victimId = VictimRepository.resolve(dsl, hasher, punishment.victim(),
-                punishment.createdAt());
+        final long victimId = VictimRepository.resolve(dsl, punishment.victim());
         final int scopeId = ScopeRepository.resolve(dsl, punishment.scope());
         EndKind endKind = row.endKind();
         Instant endedAt = row.endedAt();
@@ -159,8 +153,7 @@ public final class ImportRepository {
         final InetAddress issued = punishment.issuedAddress();
         final long id = insertRow(dsl, row, victimId, scopeId, endKind, endedAt,
                 ended ? row.endedBy() : null, ended ? row.endReason() : null,
-                issued == null ? null
-                        : AddressRepository.upsert(dsl, hasher, issued, punishment.createdAt()));
+                issued == null ? null : InetAddresses.normalize(issued));
         if (active) {
             final SbActivePunishments slots = SakuraTables.ACTIVE_PUNISHMENTS;
             dsl.insertInto(slots)
@@ -178,7 +171,7 @@ public final class ImportRepository {
     private static long insertRow(final DSLContext dsl, final ImportRow row, final long victimId,
             final int scopeId, final @Nullable EndKind endKind, final @Nullable Instant endedAt,
             final @Nullable Operator endedBy, final @Nullable String endReason,
-            final byte @Nullable [] issuedAddressHash) {
+            final @Nullable InetAddress issuedAddress) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final NewPunishment punishment = row.punishment();
         final StoredOperator operator = StoredOperator.of(punishment.actor().operator());
@@ -220,20 +213,19 @@ public final class ImportRepository {
                 .set(p.EXTERNAL_ID, punishment.externalId())
                 // Old warnings must not greet their players as new ones.
                 .set(p.ACKNOWLEDGED, true)
-                .set(p.ISSUED_ADDRESS_HASH, issuedAddressHash)
+                .set(p.ISSUED_ADDRESS, issuedAddress)
                 .returningResult(p.ID)
                 .fetchSingle()
                 .value1();
     }
 
-    static boolean mergePlayer(final DSLContext dsl, final AddressHasher hasher,
-            final ImportedPlayer player) {
+    static boolean mergePlayer(final DSLContext dsl, final ImportedPlayer player) {
         final var players = SakuraTables.PLAYERS;
         final SbPlayersRecord existing = dsl.selectFrom(players)
                 .where(players.UUID.eq(player.uuid())).forUpdate().fetchOne();
         final String name = player.name();
-        final byte[] hash = player.address() == null ? null
-                : AddressRepository.upsert(dsl, hasher, player.address(), player.firstSeen());
+        final InetAddress address = player.address() == null ? null
+                : InetAddresses.normalize(player.address());
         if (existing == null) {
             if (name == null) {
                 return false;
@@ -244,7 +236,7 @@ public final class ImportRepository {
                     .set(players.LAST_NAME_LOWER, name.toLowerCase(Locale.ROOT))
                     .set(players.FIRST_SEEN, player.firstSeen())
                     .set(players.LAST_SEEN, player.lastSeen())
-                    .set(players.LAST_ADDRESS_HASH, hash)
+                    .set(players.LAST_ADDRESS, address)
                     .execute();
         } else {
             final boolean newer = !player.lastSeen().isBefore(existing.lastSeen());
@@ -254,8 +246,8 @@ public final class ImportRepository {
                     .set(players.LAST_NAME, newer && name != null ? name : existing.lastName())
                     .set(players.LAST_NAME_LOWER, newer && name != null
                             ? name.toLowerCase(Locale.ROOT) : existing.lastNameLower())
-                    .set(players.LAST_ADDRESS_HASH, newer && hash != null
-                            ? hash : existing.lastAddressHash())
+                    .set(players.LAST_ADDRESS, newer && address != null
+                            ? address : existing.lastAddress())
                     .where(players.UUID.eq(player.uuid()))
                     .execute();
         }
@@ -283,16 +275,16 @@ public final class ImportRepository {
                         .execute();
             }
         }
-        if (hash != null) {
+        if (address != null) {
             final var addresses = SakuraTables.PLAYER_ADDRESSES;
             final SbPlayerAddressesRecord known = dsl.selectFrom(addresses)
                     .where(addresses.UUID.eq(player.uuid()))
-                    .and(addresses.ADDRESS_HASH.eq(hash))
+                    .and(addresses.ADDRESS.eq(address))
                     .forUpdate().fetchOne();
             if (known == null) {
                 dsl.insertInto(addresses)
                         .set(addresses.UUID, player.uuid())
-                        .set(addresses.ADDRESS_HASH, hash)
+                        .set(addresses.ADDRESS, address)
                         .set(addresses.FIRST_SEEN, player.firstSeen())
                         .set(addresses.LAST_SEEN, player.lastSeen())
                         .execute();
@@ -302,7 +294,7 @@ public final class ImportRepository {
                                 earliest(known.firstSeen(), player.firstSeen()))
                         .set(addresses.LAST_SEEN, latest(known.lastSeen(), player.lastSeen()))
                         .where(addresses.UUID.eq(player.uuid()))
-                        .and(addresses.ADDRESS_HASH.eq(hash))
+                        .and(addresses.ADDRESS.eq(address))
                         .execute();
             }
         }
@@ -382,18 +374,6 @@ public final class ImportRepository {
         }
     }
 
-    public boolean otherKey(final DSLContext source, final String prefix) {
-        return !sourceMeta(source, prefix, StorageService.ADDRESS_HASH_KEY_CHECK)
-                .map(this.hasher.fingerprint()::equals).orElse(false);
-    }
-
-    public record Copied(Map<String, Long> tables, boolean rehashed, long erasedKept) {
-
-        public Copied {
-            tables = Map.copyOf(tables);
-        }
-    }
-
     public static Map<String, Long> sourceCounts(final DSLContext source, final String prefix) {
         final Map<String, Long> counts = new LinkedHashMap<>();
         for (final SbTable<?> table : copiedTables()) {
@@ -403,11 +383,10 @@ public final class ImportRepository {
         return counts;
     }
 
-    public CompletableFuture<Copied> copy(final DSLContext source,
+    public CompletableFuture<Map<String, Long>> copy(final DSLContext source,
             final String prefix, final int batchSize,
             final Function<ResultQuery<Record>, Cursor<Record>> read,
             final Consumer<String> progress) {
-        final Rehash rehash = this.otherKey(source, prefix) ? new Rehash(this.hasher) : null;
         return this.storage.write(configuration -> {
             final DSLContext dsl = configuration.dsl();
             final List<SbTable<?>> tables = copiedTables();
@@ -416,8 +395,7 @@ public final class ImportRepository {
             }
             final Map<String, Long> copied = new LinkedHashMap<>();
             for (final SbTable<?> table : tables) {
-                final long rows = copyTable(source, prefix, dsl, table, batchSize, read,
-                        rehash);
+                final long rows = copyTable(source, prefix, dsl, table, batchSize, read);
                 copied.put(baseName(table), rows);
                 progress.accept(baseName(table) + ": " + rows);
             }
@@ -436,96 +414,13 @@ public final class ImportRepository {
                         .set(SakuraTables.META.V, secret)
                         .execute();
             }
-            return new Copied(copied, rehash != null, rehash == null ? 0 : rehash.erased);
+            return Map.copyOf(copied);
         });
-    }
-
-    /**
-     * Rewrites the hashes of a source written under another {@code address-hash-key}.
-     * {@code sb_addresses} is copied first ({@link SakuraTables#all()}): each address with its
-     * plaintext gets its new hash, which gives the old-to-new map every later table's hash
-     * columns go through. A redacted address can't be hashed again: it keeps its old hash
-     * (counted in {@link #erased}), and so does everything that points at it. A range is
-     * hashed again from its network.
-     */
-    private static final class Rehash {
-
-        private final AddressHasher hasher;
-        private final Map<String, byte[]> renamed = new HashMap<>();
-        private long erased;
-
-        Rehash(final AddressHasher hasher) {
-            this.hasher = hasher;
-        }
-
-        Object[] apply(final SbTable<?> table, final Record row) {
-            final Object[] values = row.intoArray();
-            if (table == SakuraTables.ADDRESSES) {
-                final int hash = table.indexOf(SakuraTables.ADDRESSES.HASH);
-                final InetAddress address =
-                        (InetAddress) values[table.indexOf(SakuraTables.ADDRESSES.ADDRESS)];
-                if (address == null) {
-                    this.erased++;
-                } else {
-                    final byte[] now = this.hasher.hash(address);
-                    this.renamed.put(HexFormat.of().formatHex((byte[]) values[hash]), now);
-                    values[hash] = now;
-                }
-            } else if (table == SakuraTables.VICTIMS) {
-                final int hash = table.indexOf(SakuraTables.VICTIMS.ADDRESS_HASH);
-                final byte[] network = (byte[]) values[table.indexOf(SakuraTables.VICTIMS.NETWORK)];
-                values[hash] = network != null
-                        ? this.hasher.hash(InetAddresses.fromBytes(network))
-                        : this.rename((byte[]) values[hash]);
-            } else if (table == SakuraTables.PLAYER_ADDRESSES) {
-                this.rename(table, values, SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH);
-            } else if (table == SakuraTables.PLAYERS) {
-                this.rename(table, values, SakuraTables.PLAYERS.LAST_ADDRESS_HASH);
-            } else if (table == SakuraTables.ALLOWED_ADDRESSES) {
-                this.rename(table, values, SakuraTables.ALLOWED_ADDRESSES.ADDRESS_HASH);
-            } else if (table == SakuraTables.PUNISHMENTS) {
-                this.rename(table, values, SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
-            } else if (table == SakuraTables.AUDIT_LOG) {
-                final int id = table.indexOf(SakuraTables.AUDIT_LOG.SUBJECT_ID);
-                if (values[table.indexOf(SakuraTables.AUDIT_LOG.SUBJECT_TYPE)]
-                        == SubjectType.ADDRESS_HASH) {
-                    values[id] = this.rename((String) values[id]);
-                }
-                // The address tokens inside the values (AuditAddresses).
-                for (final Field<String> value : List.of(SakuraTables.AUDIT_LOG.OLD_VALUE,
-                        SakuraTables.AUDIT_LOG.NEW_VALUE)) {
-                    final int index = table.indexOf(value);
-                    if (values[index] != null) {
-                        values[index] = AuditAddresses.replace((String) values[index],
-                                hash -> AuditAddresses.token(this.rename(hash)));
-                    }
-                }
-            }
-            return values;
-        }
-
-        private String rename(final String hex) {
-            final byte[] now = this.renamed.get(hex);
-            return now == null ? hex : HexFormat.of().formatHex(now);
-        }
-
-        private void rename(final SbTable<?> table, final Object[] values,
-                final Field<byte[]> column) {
-            final int index = table.indexOf(column);
-            if (values[index] != null) {
-                values[index] = this.rename((byte[]) values[index]);
-            }
-        }
-
-        private byte[] rename(final byte[] old) {
-            return this.renamed.getOrDefault(HexFormat.of().formatHex(old), old);
-        }
     }
 
     private static long copyTable(final DSLContext source, final String prefix,
             final DSLContext dsl, final SbTable<?> table, final int batchSize,
-            final Function<ResultQuery<Record>, Cursor<Record>> read,
-            final @Nullable Rehash rehash) {
+            final Function<ResultQuery<Record>, Cursor<Record>> read) {
         final Field<?>[] fields = table.fields();
         final List<Field<?>> columns = new ArrayList<>(fields.length);
         for (final Field<?> field : fields) {
@@ -537,7 +432,7 @@ public final class ImportRepository {
                 .from(DSL.table(DSL.quotedName(prefix + baseName(table)))))) {
             final List<Object[]> batch = new ArrayList<>(rowsPerInsert);
             for (final Record record : cursor) {
-                batch.add(rehash == null ? record.intoArray() : rehash.apply(table, record));
+                batch.add(record.intoArray());
                 if (batch.size() == rowsPerInsert) {
                     copied += insertAll(dsl, table, fields, batch);
                     batch.clear();

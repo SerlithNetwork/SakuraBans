@@ -12,7 +12,6 @@ import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.TemplateFiles;
 import net.serlith.sakurabans.core.configuration.settings.SyncMode;
-import net.serlith.sakurabans.core.data.SakuraPlayerDataService;
 import net.serlith.sakurabans.core.enforce.*;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
 import net.serlith.sakurabans.core.geoip.GeoIpDownloader;
@@ -71,7 +70,6 @@ final class CoreComponents {
     // Layer 1
     private final ConfigService config;
     private final MessageService messages;
-    private final AddressHasher hasher;
     private final StorageService storage;
     private final DatabaseClock databaseClock;
     private final MetaRepository meta;
@@ -115,7 +113,6 @@ final class CoreComponents {
     private final EditorService editor;
     private final EditorWatcher editorWatcher;
     private final EditorLines editorLines;
-    private final SakuraPlayerDataService playerData;
 
     // Layer 4, and the layer 3 services that take a layer 4 implementation of their interface
     private final EnforcementMessages enforcementMessages;
@@ -146,14 +143,13 @@ final class CoreComponents {
         final NetworkTotals totals = new NetworkTotals();
         this.messages = new MessageService(environment.dataDirectory(), this.config,
                 environment.logger(), totals);
-        this.hasher = new AddressHasher();
         this.storage = new StorageService(environment.stateDirectory(), this.config,
-                new SchemaManager(environment.logger(), ReleaseChannel.current()), this.hasher,
+                new SchemaManager(environment.logger(), ReleaseChannel.current()),
                 this.executors, environment.logger());
         this.databaseClock = new DatabaseClock(this.storage, clock, environment.logger());
         final Lease lease = new Lease(this.storage, instanceId);
         this.meta = new MetaRepository(this.storage);
-        this.players = new PlayerRepository(this.storage, this.hasher);
+        this.players = new PlayerRepository(this.storage);
         this.displayIds = new DisplayIdCodec(this.meta, this.config);
         this.scopes = new ScopeRepository(this.storage);
         this.sync = new SyncService(SyncTransport.enabledWhen(
@@ -164,15 +160,13 @@ final class CoreComponents {
                 environment.logger());
         this.events = new SakuraEventBus(environment.logger());
         this.allowList = new SakuraAllowListService(
-                new AllowListRepository(this.storage, this.hasher), this.hasher, this.sync,
-                this.config, clock);
-        this.punishments = new PunishmentRepository(this.storage, this.hasher,
+                new AllowListRepository(this.storage), this.sync, this.config, clock);
+        this.punishments = new PunishmentRepository(this.storage,
                 new PunishmentMapper(this.displayIds::display), this.allowList);
         this.counts = new PunishmentCounts(this.punishments, totals, this.events, this.config,
                 this.executors, clock, environment.logger());
         final AuditRepository audit = new AuditRepository(this.storage);
-        this.templateRepository = new TemplateRepository(this.storage, this.hasher,
-                this.allowList);
+        this.templateRepository = new TemplateRepository(this.storage, this.allowList);
         final TemplateFiles templateFiles = new TemplateFiles(environment.dataDirectory());
         this.formats = new Formats(this.messages, this.config);
         this.placeholders = new Placeholders(this.messages, this.formats);
@@ -264,21 +258,15 @@ final class CoreComponents {
                 this.events, this.sync, this.displayIds, this.templates,
                 this.templateRepository, templateActions, this.presence,
                 environment.logger());
-        this.playerData = new SakuraPlayerDataService(new PlayerDataRepository(this.storage,
-                new PunishmentMapper(this.displayIds::display)), this.players, audit,
-                this.allowList, mutes, this.counts, this.names, authorization, this.sync,
-                this.events, clock);
         this.resetService = new ResetService(new PunishmentResetRepository(this.storage), mutes,
                 this.ranges, this.counts, this.sync, clock, environment.logger());
         this.syncReceiver = new SyncReceiver(this.punishments, this.enforcer, mutes, this.counts,
                 this.scopeService, this.platform, this.notifications, this.config, clock,
                 this.allowList, this.templates, this.lockdowns,
                 this.settingsService, this.messageTemplates,
-                this.playerData, this.ranges, this.displayIds, environment.logger());
+                this.ranges, this.displayIds, environment.logger());
         this.sweeper = new ExpirySweeper(lease,
                 new AuditRetention(audit, this.config, clock, environment.logger()),
-                new AddressSweep(new AddressRepository(this.storage), clock,
-                        environment.logger()),
                 this.punishments, mutes, this.enforcer,
                 this.sync, this.events, this.executors, this.platform, clock,
                 environment.logger());
@@ -294,7 +282,7 @@ final class CoreComponents {
                 this.enforcementMessages, this.notifications, this.events, clock,
                 environment.logger());
 
-        final ImportRepository importRepository = new ImportRepository(this.storage, this.hasher);
+        final ImportRepository importRepository = new ImportRepository(this.storage);
         this.imports = new ImportJobs(ImportSources.standard(),
                 new ImportRunner(importRepository, clock, environment.logger()),
                 new SelfImport(importRepository, environment.logger()), importRepository,
@@ -350,9 +338,6 @@ final class CoreComponents {
                 new AuditCommands(registrar, runner, replies, auditLines, pager, targetParser,
                         targets, audit, this.displayIds, this.templates,
                         environment.dataDirectory(), this.executors.worker(), clock),
-                new PrivacyCommands(registrar, runner, targetParser, targets, this.playerData,
-                        confirmations, environment.dataDirectory(), this.executors.worker(),
-                        clock),
                 new AdminCommands(registrar, runner, replies, this.placeholders, this.formats,
                         flags, targetParser, targets, this.punishmentService,
                         this.punishments, this.lockdowns, this.scopeService, this.config,
@@ -400,10 +385,6 @@ final class CoreComponents {
 
     StorageService storage() {
         return this.storage;
-    }
-
-    AddressHasher hasher() {
-        return this.hasher;
     }
 
     DatabaseClock databaseClock() {
@@ -500,10 +481,6 @@ final class CoreComponents {
 
     SakuraMessageTemplateService messageTemplates() {
         return this.messageTemplates;
-    }
-
-    SakuraPlayerDataService playerData() {
-        return this.playerData;
     }
 
     SakuraMessageFormatter formatter() {

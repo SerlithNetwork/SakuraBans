@@ -82,11 +82,6 @@ public final class EnvironmentOverrides {
         return this.values.isEmpty();
     }
 
-    public boolean supplies(final String file, final String path) {
-        return this.values.values().stream().anyMatch(value ->
-                value.key().file().equals(file) && value.key().path().equals(path));
-    }
-
     public List<Applied> applied() {
         return this.values.values().stream()
                 .sorted((first, second) -> first.key().key().compareTo(second.key().key()))
@@ -192,8 +187,7 @@ public final class EnvironmentOverrides {
                                 ? Kind.LIST : Kind.SCALAR;
                 keys.add(new Key(ConfigFiles.STORAGE, path, "storage." + path,
                         nameOf(ConfigFiles.STORAGE, path), kind,
-                        kind == Kind.MAP || path.equals("password")
-                                || path.equals("address-hash-key")));
+                        kind == Kind.MAP || path.equals("password")));
             }
         }
     }

@@ -258,15 +258,11 @@ public interface DraftPunishment {
         /**
          * Checks the values without building.
          *
-         * @return every problem: {@code victim} an {@link ErasedAddressVictim}, {@code reason}
-         *         too long, {@code shadow} on a type other than a mute, {@code template} not an
+         * @return every problem: {@code reason} too long, {@code shadow} on a type other than a mute, {@code template} not an
          *         identifier, {@code duration} not positive or not allowed on a kick
          */
         public List<FieldError> validate() {
             final Validator errors = Validator.create();
-            errors.check(!(this.victim instanceof ErasedAddressVictim), "victim",
-                    Code.NOT_ALLOWED,
-                    "an erased victim has no address; name the address or player instead");
             errors.maxLength("reason", this.reason, Lengths.MAX_REASON);
             errors.check(!this.shadow || this.type == PunishmentType.MUTE, "shadow",
                     Code.NOT_ALLOWED, "only mutes can be shadow mutes");

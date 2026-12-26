@@ -61,23 +61,6 @@ class RangeTest extends ServiceTest {
     }
 
     @Test
-    void redactedRecordedAddressNoLongerExtendsRanges() throws Exception {
-        final InetAddress inside = InetAddress.getByName("10.9.9.9");
-        this.players.recordConnection(STEVE, "Steve", this.now.get(), inside, null).join();
-        this.read(dsl -> dsl.update(SakuraTables.ADDRESSES)
-                .setNull(SakuraTables.ADDRESSES.ADDRESS)
-                .where(SakuraTables.ADDRESSES.HASH.eq(this.hasher.hash(inside))).execute());
-        this.punish(PunishmentType.BAN, TEN, true);
-
-        // The history has only the hash, which a range can't be tested against.
-        Assertions.assertThat(this.join(STEVE, "203.0.113.7"))
-                .isInstanceOf(LoginDecision.Allowed.class);
-        // The connection's own address is always known.
-        Assertions.assertThat(this.join(STEVE, "10.1.2.3"))
-                .isInstanceOf(LoginDecision.Denied.class);
-    }
-
-    @Test
     void allowListedAddressesInsideRangesAreNotReached() throws Exception {
         this.punish(PunishmentType.BAN, TEN, true);
         this.allowList.allow(InetAddress.getByName("10.1.1.1"), MODERATOR, null).join();

@@ -40,8 +40,6 @@ public final class ImportRunner {
     static List<FieldError> problems(final ImportedPunishment punishment) {
         final ImportedPunishment.End end = punishment.end();
         return Validator.create()
-                .check(!(punishment.victim() instanceof ErasedAddressVictim), "victim",
-                        Code.NOT_ALLOWED, "an erased address can't be imported")
                 .check(!punishment.shadow() || punishment.type() == PunishmentType.MUTE,
                         "shadow", Code.NOT_ALLOWED, "only mutes can be shadow mutes")
                 .maxLength("reason", punishment.reason(), Lengths.MAX_REASON)

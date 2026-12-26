@@ -4,11 +4,11 @@ import com.google.common.base.Preconditions;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayerAddresses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
+import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.Record1;
@@ -20,7 +20,6 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -31,8 +30,8 @@ final class ApplicabilityConditions {
     }
 
     static Select<Record1<Long>> victimIds(final Applicability applicability,
-            final AltPolicy policy, final AddressHasher hasher, final Instant now) {
-        return union(branches(applicability, policy, hasher, now, false));
+            final AltPolicy policy, final Instant now) {
+        return union(branches(applicability, policy, now, false));
     }
 
     /**
@@ -44,14 +43,14 @@ final class ApplicabilityConditions {
      */
     static Condition applies(final Field<Long> victimId, final Field<Instant> createdAt,
             final Field<PunishmentType> type, final Applicability applicability,
-            final AltPolicy policy, final AddressHasher hasher, final Instant now) {
-        final Condition reached = victimId.in(victimIds(applicability, policy, hasher, now));
+            final AltPolicy policy, final Instant now) {
+        final Condition reached = victimId.in(victimIds(applicability, policy, now));
         final Duration decay = policy.ipBanDecay().orElse(null);
         if (decay == null) {
             return reached;
         }
         final List<Select<Record1<Long>>> decayable =
-                branches(applicability, policy, hasher, now, true);
+                branches(applicability, policy, now, true);
         if (decayable.isEmpty()) {
             return reached;
         }
@@ -73,8 +72,7 @@ final class ApplicabilityConditions {
      * through its own player, which the decay switches off.
      */
     private static List<Select<Record1<Long>>> branches(final Applicability applicability,
-            final AltPolicy policy, final AddressHasher hasher, final Instant now,
-            final boolean decayable) {
+            final AltPolicy policy, final Instant now, final boolean decayable) {
         final AddressStrictness strictness = applicability.strictness();
         final SbVictims victims = SakuraTables.VICTIMS;
         final UUID uuid = applicability.uuid().orElse(null);
@@ -103,21 +101,22 @@ final class ApplicabilityConditions {
         final boolean addressCounts = address != null && !policy.addressAllowed(address);
         if (addressCounts) {
             branches.add(DSL.select(victims.ID).from(victims)
-                    .where(victims.ADDRESS_HASH.eq(hasher.hash(address)))
+                    .where(victims.ADDRESS.eq(
+                            InetAddresses.toBytes(InetAddresses.normalize(address))))
                     .and(victims.KIND.in(byAddress))
                     .and(notOwn));
         }
         if (strictness != AddressStrictness.LENIENT && uuid != null) {
             final SbPlayerAddresses known = SakuraTables.PLAYER_ADDRESSES;
-            branches.add(onAddresses(DSL.select(known.ADDRESS_HASH).from(known)
+            branches.add(onAddresses(DSL.select(bytes(known)).from(known)
                     .where(known.UUID.eq(uuid))
                     .and(rules.counts(known)), byAddress, notOwn));
         }
         if (strictness == AddressStrictness.STERN || strictness == AddressStrictness.STRICT) {
-            final byte[] counted = addressCounts ? hasher.hash(address) : null;
+            final InetAddress counted = addressCounts ? InetAddresses.normalize(address) : null;
             final Select<Record1<UUID>> linked = rules.linked(uuid, counted);
             final SbPlayerAddresses theirs = SakuraTables.PLAYER_ADDRESSES.as("sb_theirs");
-            branches.add(onAddresses(DSL.select(theirs.ADDRESS_HASH).from(theirs)
+            branches.add(onAddresses(DSL.select(bytes(theirs)).from(theirs)
                     .where(theirs.UUID.in(linked))
                     .and(rules.counts(theirs)), byAddress, notOwn));
             if (strictness == AddressStrictness.STRICT && !decayable) {
@@ -130,11 +129,15 @@ final class ApplicabilityConditions {
         return branches;
     }
 
-    private static Select<Record1<Long>> onAddresses(final Select<Record1<byte[]>> hashes,
+    private static Field<byte[]> bytes(final SbPlayerAddresses table) {
+        return table.ADDRESS.coerce(SakuraTables.VICTIMS.ADDRESS.getDataType());
+    }
+
+    private static Select<Record1<Long>> onAddresses(final Select<Record1<byte[]>> addresses,
             final List<VictimKind> kinds, final Condition extra) {
         final SbVictims victims = SakuraTables.VICTIMS;
         return DSL.select(victims.ID).from(victims)
-                .where(victims.ADDRESS_HASH.in(hashes))
+                .where(victims.ADDRESS.in(addresses))
                 .and(victims.KIND.in(kinds))
                 .and(extra);
     }
@@ -144,10 +147,9 @@ final class ApplicabilityConditions {
         final List<Condition> conditions = new ArrayList<>();
         policy.recordExpiration().ifPresent(expiration ->
                 conditions.add(table.LAST_SEEN.ge(now.minus(expiration))));
-        final Set<String> allowed = policy.allowedAddressHashes();
+        final Set<InetAddress> allowed = policy.allowedAddresses();
         if (!allowed.isEmpty()) {
-            conditions.add(table.ADDRESS_HASH.notIn(allowed.stream()
-                    .map(HexFormat.of()::parseHex).toList()));
+            conditions.add(table.ADDRESS.notIn(allowed));
         }
         return DSL.and(conditions);
     }
@@ -158,17 +160,17 @@ final class ApplicabilityConditions {
             return ApplicabilityConditions.counts(table, this.policy, this.now);
         }
 
-        /** {@code addressHash}: the connection's address, by its hash. */
+        /** {@code address}: the connection's address. */
         Select<Record1<UUID>> linked(final @Nullable UUID uuid,
-                final byte @Nullable [] addressHash) {
+                final @Nullable InetAddress address) {
             final SbPlayerAddresses mine = SakuraTables.PLAYER_ADDRESSES.as("sb_mine");
             final SbPlayerAddresses others = SakuraTables.PLAYER_ADDRESSES.as("sb_others");
             final List<Condition> sources = new ArrayList<>();
             if (uuid != null) {
                 sources.add(mine.UUID.eq(uuid));
             }
-            if (addressHash != null) {
-                sources.add(mine.ADDRESS_HASH.eq(addressHash));
+            if (address != null) {
+                sources.add(mine.ADDRESS.eq(address));
             }
             final List<Condition> conditions = new ArrayList<>();
             conditions.add(DSL.or(sources));
@@ -180,7 +182,7 @@ final class ApplicabilityConditions {
                 conditions.add(others.UUID.notIn(allowed));
             }
             return DSL.selectDistinct(others.UUID).from(mine)
-                    .join(others).on(others.ADDRESS_HASH.eq(mine.ADDRESS_HASH))
+                    .join(others).on(others.ADDRESS.eq(mine.ADDRESS))
                     .where(DSL.and(conditions));
         }
     }

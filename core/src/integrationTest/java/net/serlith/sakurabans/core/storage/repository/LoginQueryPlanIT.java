@@ -58,18 +58,18 @@ class LoginQueryPlanIT extends DatabaseTest {
         final List<Scope> scopes = List.of(GlobalScope.INSTANCE, ServerScope.of("lobby"));
 
         this.check("login (NORMAL)", dsl -> PunishmentRepository.activeApplicableQuery(dsl,
-                PunishmentType.BAN, normal, scopes, this.now.get(), AltPolicy.NONE, this.hasher),
+                PunishmentType.BAN, normal, scopes, this.now.get(), AltPolicy.NONE),
                 "sb_active_punishments", "sb_victims");
-        // STRICT adds the alt-linking subquery (sb_mine joined to sb_others on the hash).
+        // STRICT adds the alt-linking subquery (sb_mine joined to sb_others on the address).
         this.check("login (STRICT, alt linking)", dsl -> PunishmentRepository
                 .activeApplicableQuery(dsl, PunishmentType.BAN, strict, scopes, this.now.get(),
-                        AltPolicy.NONE, this.hasher), "sb_active_punishments", "sb_victims");
+                        AltPolicy.NONE), "sb_active_punishments", "sb_victims");
         this.check("/alts (links)", dsl -> PlayerRepository.linksQuery(dsl, player,
-                AltPolicy.NONE, this.now.get()), "sb_others", "sb_shared_address");
-        this.check("accountsAt", dsl -> PlayerRepository.accountsAtQuery(dsl,
-                this.hasher.hash(address)), "sb_player_addresses", "sb_last_address");
+                AltPolicy.NONE, this.now.get()), "sb_others", "sb_mine");
+        this.check("accountsAt", dsl -> PlayerRepository.accountsAtQuery(dsl, address),
+                "sb_player_addresses", "sb_players");
         this.check("/iphistory (addresses)", dsl -> PlayerRepository.addressesQuery(dsl, player),
-                "sb_player_addresses", "sb_addresses");
+                "sb_player_addresses");
     }
 
     private void check(final String name, final Function<DSLContext, ResultQuery<?>> query,
@@ -96,16 +96,13 @@ class LoginQueryPlanIT extends DatabaseTest {
             final DSLContext dsl = configuration.dsl();
             final Instant at = this.now.get();
             for (int from = 0; from < PLAYERS; from += BATCH) {
-                final var addresses = dsl.insertInto(SakuraTables.ADDRESSES,
-                        SakuraTables.ADDRESSES.HASH, SakuraTables.ADDRESSES.ADDRESS,
-                        SakuraTables.ADDRESSES.FIRST_SEEN);
                 final var players = dsl.insertInto(SakuraTables.PLAYERS,
                         SakuraTables.PLAYERS.UUID, SakuraTables.PLAYERS.LAST_NAME,
                         SakuraTables.PLAYERS.LAST_NAME_LOWER, SakuraTables.PLAYERS.FIRST_SEEN,
-                        SakuraTables.PLAYERS.LAST_SEEN, SakuraTables.PLAYERS.LAST_ADDRESS_HASH);
+                        SakuraTables.PLAYERS.LAST_SEEN, SakuraTables.PLAYERS.LAST_ADDRESS);
                 final var known = dsl.insertInto(SakuraTables.PLAYER_ADDRESSES,
                         SakuraTables.PLAYER_ADDRESSES.UUID,
-                        SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH,
+                        SakuraTables.PLAYER_ADDRESSES.ADDRESS,
                         SakuraTables.PLAYER_ADDRESSES.FIRST_SEEN,
                         SakuraTables.PLAYER_ADDRESSES.LAST_SEEN,
                         SakuraTables.PLAYER_ADDRESSES.LAST_SERVER);
@@ -113,28 +110,20 @@ class LoginQueryPlanIT extends DatabaseTest {
                     final UUID uuid = new UUID(0x5eed_0000_0000_0000L, i);
                     // Every address is shared by two accounts; every tenth account has two.
                     final InetAddress own = bulkAddress(i / 2);
-                    final byte[] hash = this.hasher.hash(own);
-                    if (i % 2 == 0) {
-                        addresses.values(hash, own, at);
-                    }
-                    players.values(uuid, "s" + i, "s" + i, at, at, hash);
-                    known.values(uuid, hash, at, at, "lobby");
+                    players.values(uuid, "s" + i, "s" + i, at, at, own);
+                    known.values(uuid, own, at, at, "lobby");
                     if (i % 10 == 0) {
-                        known.values(uuid, this.hasher.hash(bulkAddress(PLAYERS + i)), at, at,
-                                "lobby");
-                        addresses.values(this.hasher.hash(bulkAddress(PLAYERS + i)),
-                                bulkAddress(PLAYERS + i), at);
+                        known.values(uuid, bulkAddress(PLAYERS + i), at, at, "lobby");
                     }
                 }
-                addresses.execute();
                 players.execute();
                 known.execute();
             }
             return null;
         }).join();
 
-        final PlayerRepository players = new PlayerRepository(this.storage, this.hasher);
-        final PunishmentRepository punishments = new PunishmentRepository(this.storage, this.hasher,
+        final PlayerRepository players = new PlayerRepository(this.storage);
+        final PunishmentRepository punishments = new PunishmentRepository(this.storage,
                 new PunishmentMapper(Long::toString));
         final Actor console = Actor.of(ConsoleOperator.INSTANCE, "console");
         UUID last = null;

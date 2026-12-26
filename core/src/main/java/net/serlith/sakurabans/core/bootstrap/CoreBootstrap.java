@@ -58,8 +58,7 @@ public final class CoreBootstrap {
                                         components.clock(), components.altService()),
                                 components.scopeService(), components.events(),
                                 components.integrations(), components.templates(),
-                                components.allowList(), components.formatter(),
-                                components.playerData()),
+                                components.allowList(), components.formatter()),
                         components.altAutoBans(), components.counts(),
                         components.placeholderValues(), components.placeholderBridges(),
                         components.geoip(), components.permissions()));

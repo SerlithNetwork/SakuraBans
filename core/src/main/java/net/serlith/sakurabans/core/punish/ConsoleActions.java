@@ -37,15 +37,10 @@ public final class ConsoleActions {
             case AddressVictim address -> address.address().getHostAddress();
             case AddressRangeVictim range -> range.network().getHostAddress() + "/"
                     + range.prefixLength();
-            // Never on a new punishment.
-            case ErasedAddressVictim erased -> erased.uuid()
-                    .map(uuid -> names.apply(uuid).orElse(uuid.toString()))
-                    .orElse("");
         };
         final String uuid = switch (target) {
             case PlayerVictim player -> player.uuid().toString();
             case CompositeVictim composite -> composite.uuid().toString();
-            case ErasedAddressVictim erased -> erased.uuid().map(UUID::toString).orElse("");
             default -> "";
         };
         final String address = switch (target) {

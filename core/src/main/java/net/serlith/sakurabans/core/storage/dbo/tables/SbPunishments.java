@@ -10,6 +10,7 @@ import org.jooq.impl.SQLDataType;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
+import java.net.InetAddress;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -115,8 +116,8 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
     public final TableField<SbPunishmentsRecord, Boolean> ACKNOWLEDGED = createField(
             DSL.name("acknowledged"), SbTypes.FLAG.nullable(false), this, "");
 
-    public final TableField<SbPunishmentsRecord, byte[]> ISSUED_ADDRESS_HASH = createField(
-            DSL.name("issued_address_hash"), SbTypes.binary(32).nullable(true), this, "");
+    public final TableField<SbPunishmentsRecord, InetAddress> ISSUED_ADDRESS = createField(
+            DSL.name("issued_address"), SbTypes.INET.nullable(true), this, "");
 
     public SbPunishments(final String prefix) {
         this(prefix, DSL.name(prefix + "punishments"), null);
@@ -157,8 +158,7 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
                 Indexes.PUNISHMENTS_OPERATOR_IX,
                 Indexes.PUNISHMENTS_CREATED_IX,
                 Indexes.PUNISHMENTS_REVOKER_IX,
-                Indexes.PUNISHMENTS_TYPE_IX,
-                Indexes.PUNISHMENTS_ISSUED_ADDRESS_IX);
+                Indexes.PUNISHMENTS_TYPE_IX);
     }
 
     @Override
@@ -178,8 +178,8 @@ public final class SbPunishments extends SbTable<SbPunishmentsRecord> {
                 this.check("void_ck",
                         this.VOIDED_AT.isNull().and(this.VOIDER_KIND.isNull())
                                 .or(this.VOIDED_AT.isNotNull().and(this.VOIDER_KIND.isNotNull()))),
-                this.check("issued_address_ck", this.ISSUED_ADDRESS_HASH.isNull()
-                        .or(octets(this.ISSUED_ADDRESS_HASH).eq(32))));
+                this.check("issued_address_ck", this.ISSUED_ADDRESS.isNull()
+                        .or(octets(this.ISSUED_ADDRESS).in(4, 16))));
     }
 
     @Override

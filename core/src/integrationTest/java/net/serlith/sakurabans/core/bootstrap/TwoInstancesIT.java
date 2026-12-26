@@ -22,7 +22,6 @@ import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -109,10 +108,7 @@ class TwoInstancesIT {
     }
 
     @Test
-    void bothUseOneKeyAndOnlyTheSkewedHostIsWarnedAboutItsClock() throws Exception {
-        final InetAddress address = InetAddress.getByName("203.0.113.7");
-        Assertions.assertThat(this.beta.hasher().hash(address))
-                .isEqualTo(this.alpha.hasher().hash(address));
+    void onlyTheSkewedHostIsWarnedAboutItsClock() {
         Assertions.assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
                 .filteredOn(line -> line.contains("the database's") && line.contains("NTP"))
                 .singleElement().asString().contains("ahead of");

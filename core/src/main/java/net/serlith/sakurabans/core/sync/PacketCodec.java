@@ -19,19 +19,18 @@ public final class PacketCodec {
     private static final int EDITED = 2;
     private static final int ENDED = 3;
     private static final int EXPUNGED = 4;
-    private static final int ERASED = 5;
-    private static final int ALLOW_LIST = 6;
-    private static final int LOCKDOWN = 7;
-    private static final int ENTITY_CHANGED = 8;
-    private static final int IMPORTED = 9;
-    private static final int KICKED = 10;
-    private static final int RESET = 11;
-    private static final int ALTS_AUTO_BANNED = 12;
+    private static final int ALLOW_LIST = 5;
+    private static final int LOCKDOWN = 6;
+    private static final int ENTITY_CHANGED = 7;
+    private static final int IMPORTED = 8;
+    private static final int KICKED = 9;
+    private static final int RESET = 10;
+    private static final int ALTS_AUTO_BANNED = 11;
     // Staff notices. An older build logs "unknown type" and skips them.
-    private static final int JOIN_ATTEMPT = 13;
-    private static final int CHAT_ATTEMPT = 14;
-    private static final int GEOIP_ATTEMPT = 15;
-    private static final int ALTS_JOIN = 16;
+    private static final int JOIN_ATTEMPT = 12;
+    private static final int CHAT_ATTEMPT = 13;
+    private static final int GEOIP_ATTEMPT = 14;
+    private static final int ALTS_JOIN = 15;
     private static final int MAX_NAMES = 10_000;
     /** The size of {@code sb_sync_messages.payload}. */
     static final int MAX_PAYLOAD = 16_384;
@@ -81,11 +80,6 @@ public final class PacketCodec {
                     out.writeByte(EXPUNGED);
                     out.writeLong(expunged.punishmentId());
                     out.writeBoolean(expunged.range());
-                }
-                case SyncPacket.PlayerDataErasedPacket erased -> {
-                    out.writeByte(ERASED);
-                    out.writeLong(erased.uuid().getMostSignificantBits());
-                    out.writeLong(erased.uuid().getLeastSignificantBits());
                 }
                 case SyncPacket.AllowListChangedPacket allowList -> out.writeByte(ALLOW_LIST);
                 case SyncPacket.LockdownChangedPacket lockdown -> out.writeByte(LOCKDOWN);
@@ -223,8 +217,6 @@ public final class PacketCodec {
                 }
                 case EXPUNGED -> Optional.of(new SyncPacket.PunishmentExpungedPacket(
                         in.readLong(), in.readBoolean()));
-                case ERASED -> Optional.of(new SyncPacket.PlayerDataErasedPacket(
-                        new UUID(in.readLong(), in.readLong())));
                 case ALLOW_LIST -> Optional.of(new SyncPacket.AllowListChangedPacket());
                 case LOCKDOWN -> Optional.of(new SyncPacket.LockdownChangedPacket());
                 case ENTITY_CHANGED -> Optional.of(new SyncPacket.EntityChangedPacket(

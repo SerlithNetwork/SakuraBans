@@ -49,14 +49,13 @@ class StorageServiceConnectTest {
                 username: sakura
                 password: sakura
                 table-prefix: sb_
-                address-hash-key: 'connect-tests-address-hash-key-0123456789'
                 pool:
                   connection-timeout: 1s
                 %s
                 """.formatted(port, extra));
         return new StorageService(this.dir, TestConfig.load(this.dir, "", this.log),
                 new SchemaManager(this.log.logger(), ReleaseChannel.current()),
-                new AddressHasher(), this.executors, this.log.logger(), WINDOW);
+                this.executors, this.log.logger(), WINDOW);
     }
 
     /** Accepts every connection and says nothing, like a paused database container. */

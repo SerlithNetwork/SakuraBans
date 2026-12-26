@@ -8,7 +8,6 @@ import net.serlith.sakurabans.core.admin.SakuraMessageTemplateService;
 import net.serlith.sakurabans.core.admin.SakuraSettingsService;
 import net.serlith.sakurabans.core.alts.SakuraAllowListService;
 import net.serlith.sakurabans.core.configuration.ConfigService;
-import net.serlith.sakurabans.core.data.SakuraPlayerDataService;
 import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
@@ -47,7 +46,6 @@ public final class SyncReceiver implements SyncPacketHandler {
     private final LockdownService lockdowns;
     private final SakuraSettingsService settings;
     private final SakuraMessageTemplateService messageTemplates;
-    private final SakuraPlayerDataService playerData;
     private final ActiveRangeCache ranges;
     private final DisplayIdCodec displayIds;
     private final ComponentLogger logger;
@@ -60,7 +58,7 @@ public final class SyncReceiver implements SyncPacketHandler {
             final SakuraTemplateService templates,
             final LockdownService lockdowns, final SakuraSettingsService settings,
             final SakuraMessageTemplateService messageTemplates,
-            final SakuraPlayerDataService playerData, final ActiveRangeCache ranges,
+            final ActiveRangeCache ranges,
             final DisplayIdCodec displayIds, final ComponentLogger logger) {
         this.punishments = punishments;
         this.enforcer = enforcer;
@@ -76,7 +74,6 @@ public final class SyncReceiver implements SyncPacketHandler {
         this.lockdowns = lockdowns;
         this.settings = settings;
         this.messageTemplates = messageTemplates;
-        this.playerData = playerData;
         this.ranges = ranges;
         this.displayIds = displayIds;
         this.logger = logger;
@@ -93,7 +90,6 @@ public final class SyncReceiver implements SyncPacketHandler {
             case SyncPacket.PunishmentEditedPacket edited -> this.edited(edited);
             case SyncPacket.PunishmentsEndedPacket ended -> this.ended(ended);
             case SyncPacket.PunishmentExpungedPacket expunged -> this.expunged(expunged);
-            case SyncPacket.PlayerDataErasedPacket erased -> this.playerData.forget(erased.uuid());
             case SyncPacket.AllowListChangedPacket _ -> this.allowList.reload();
             case SyncPacket.LockdownChangedPacket _ -> this.lockdowns.reload();
             case SyncPacket.ImportedPacket imported -> this.imported();

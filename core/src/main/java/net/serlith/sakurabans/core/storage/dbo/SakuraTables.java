@@ -12,7 +12,6 @@ public final class SakuraTables {
     public static final int SCHEMA_VERSION = 1;
 
     public static SbMeta META;
-    public static SbAddresses ADDRESSES;
     public static SbPlayers PLAYERS;
     public static SbPlayerNames PLAYER_NAMES;
     public static SbPlayerAddresses PLAYER_ADDRESSES;
@@ -60,7 +59,6 @@ public final class SakuraTables {
             return;
         }
         META = new SbMeta(tablePrefix);
-        ADDRESSES = new SbAddresses(tablePrefix);
         PLAYERS = new SbPlayers(tablePrefix);
         PLAYER_NAMES = new SbPlayerNames(tablePrefix);
         PLAYER_ADDRESSES = new SbPlayerAddresses(tablePrefix);
@@ -107,8 +105,6 @@ public final class SakuraTables {
     public static List<SbTable<?>> all() {
         return List.of(
                 META,
-                // Before every table that holds an address hash: a self import rehashes it first.
-                ADDRESSES,
                 PLAYERS,
                 PLAYER_NAMES,
                 PLAYER_ADDRESSES,

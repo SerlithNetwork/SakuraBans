@@ -102,26 +102,23 @@ public final class SbTypes {
                     entry(AuditAction.EVIDENCE_DETACH, 9),
                     entry(AuditAction.UPDATE, 10),
                     entry(AuditAction.DELETE, 11),
-                    entry(AuditAction.FORGET_ADDRESS, 16),
-                    entry(AuditAction.EXPORT, 17),
-                    entry(AuditAction.ERASE, 18),
-                    entry(AuditAction.ALLOW, 19),
-                    entry(AuditAction.DISALLOW, 20),
-                    entry(AuditAction.IMPORT, 21),
-                    entry(AuditAction.RESET, 22),
-                    entry(AuditAction.APPLY, 23)));
+                    entry(AuditAction.FORGET_ADDRESS, 12),
+                    entry(AuditAction.ALLOW, 13),
+                    entry(AuditAction.DISALLOW, 14),
+                    entry(AuditAction.IMPORT, 15),
+                    entry(AuditAction.RESET, 16),
+                    entry(AuditAction.APPLY, 17)));
 
     public static final EnumCode<SubjectType> SUBJECT_TYPE_CODES =
             EnumCode.of(SubjectType.class, Map.of(
                     SubjectType.PUNISHMENT, 0,
-                    SubjectType.TEMPLATE, 2,
-                    SubjectType.SETTINGS, 3,
-                    SubjectType.MESSAGE, 4,
-                    SubjectType.PLAYER, 7,
-                    SubjectType.ALLOW_LIST, 8,
-                    SubjectType.IMPORT, 9,
-                    SubjectType.ADDRESS_HASH, 10,
-                    SubjectType.VICTIM, 11));
+                    SubjectType.TEMPLATE, 1,
+                    SubjectType.SETTINGS, 2,
+                    SubjectType.MESSAGE, 3,
+                    SubjectType.PLAYER, 4,
+                    SubjectType.ALLOW_LIST, 5,
+                    SubjectType.IMPORT, 6,
+                    SubjectType.ADDRESS, 7));
 
     // Binary columns go through BytesBinding, never raw SQLDataType.BINARY/VARBINARY.
     public static final DataType<UUID> UUID =

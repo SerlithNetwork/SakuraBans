@@ -9,7 +9,6 @@ import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
 import net.serlith.sakurabans.core.model.*;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
@@ -18,6 +17,7 @@ import net.serlith.sakurabans.core.storage.dbo.records.SbPunishmentsRecord;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbActivePunishments;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPunishments;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbVictims;
+import net.serlith.sakurabans.core.util.InetAddresses;
 import net.serlith.sakurabans.core.util.Scopes;
 import org.jooq.*;
 import org.jooq.Record;
@@ -33,19 +33,17 @@ import java.util.function.Predicate;
 public final class PunishmentRepository {
 
     private final StorageService storage;
-    private final AddressHasher hasher;
     private final PunishmentMapper mapper;
     private final AltPolicy policy;
 
-    public PunishmentRepository(final StorageService storage, final AddressHasher hasher,
+    public PunishmentRepository(final StorageService storage,
             final PunishmentMapper mapper) {
-        this(storage, hasher, mapper, AltPolicy.NONE);
+        this(storage, mapper, AltPolicy.NONE);
     }
 
-    public PunishmentRepository(final StorageService storage, final AddressHasher hasher,
+    public PunishmentRepository(final StorageService storage,
             final PunishmentMapper mapper, final AltPolicy policy) {
         this.storage = storage;
-        this.hasher = hasher;
         this.mapper = mapper;
         this.policy = policy;
     }
@@ -82,14 +80,14 @@ public final class PunishmentRepository {
             final DSLContext dsl = configuration.dsl();
             if (expected != null) {
                 final OptionalInt changed = TemplateRepository.changedStep(dsl, use.victim(),
-                        expected, this.policy, this.hasher);
+                        expected, this.policy);
                 if (changed.isPresent()) {
                     return new InsertOutcome.StepChanged(changed.getAsInt());
                 }
             }
             final InsertOutcome outcome = this.insert(dsl, punishment, policy, replaceable);
             if (use != null && outcome instanceof InsertOutcome.Inserted inserted) {
-                TemplateRepository.insertUse(dsl, this.hasher, use,
+                TemplateRepository.insertUse(dsl, use,
                         inserted.punishment().id());
             }
             return outcome;
@@ -104,11 +102,9 @@ public final class PunishmentRepository {
         if (warned != null) {
             // One row for every warning of the account, whichever of its victims it names:
             // they are stored one after the other, so each one counts those before it.
-            VictimRepository.lock(dsl, this.hasher, PlayerVictim.of(warned),
-                    punishment.createdAt());
+            VictimRepository.lock(dsl, PlayerVictim.of(warned));
         }
-        final long victimId = VictimRepository.resolve(dsl, this.hasher, punishment.victim(),
-                punishment.createdAt());
+        final long victimId = VictimRepository.resolve(dsl, punishment.victim());
         final int scopeId = ScopeRepository.resolve(dsl, punishment.scope());
         Punishment superseded = null;
         if (!type.instant() && !type.stacks()) {
@@ -143,7 +139,7 @@ public final class PunishmentRepository {
             }
         }
         final long id = insertRow(dsl, punishment, victimId, scopeId,
-                this.issuedAddress(dsl, punishment));
+                issuedAddress(punishment));
         if (!type.instant()) {
             dsl.insertInto(active)
                     .set(active.PUNISHMENT_ID, id)
@@ -171,7 +167,7 @@ public final class PunishmentRepository {
         final Punishment inserted = this.fetch(dsl, id).orElseThrow();
         AuditRepository.append(dsl, punishment.createdAt(), punishment.actor(), AuditAction.CREATE,
                 SubjectType.PUNISHMENT, Long.toString(id), null,
-                AuditValues.summary(this.hasher, inserted));
+                AuditValues.summary(inserted));
         return new InsertOutcome.Inserted(inserted, superseded, warned == null ? null
                 : activeWarnings(dsl, warned, id, punishment.createdAt()));
     }
@@ -186,26 +182,26 @@ public final class PunishmentRepository {
 
     /**
      * The punishment-time address of a player or composite victim: the address the factory
-     * found online (stored in {@code sb_addresses} here), else the player's last recorded
-     * address, read by the insert itself. Nothing for other victims.
+     * found online, else the player's last recorded address, read by the insert itself.
+     * Nothing for other victims.
      */
-    private Field<byte[]> issuedAddress(final DSLContext dsl, final NewPunishment punishment) {
+    private static Field<InetAddress> issuedAddress(final NewPunishment punishment) {
         final InetAddress online = punishment.issuedAddress();
         if (online != null) {
-            return DSL.val(AddressRepository.upsert(dsl, this.hasher, online,
-                    punishment.createdAt()), SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
+            return DSL.val(InetAddresses.normalize(online),
+                    SakuraTables.PUNISHMENTS.ISSUED_ADDRESS);
         }
         final UUID uuid = account(punishment.victim());
         if (uuid == null) {
-            return DSL.val((byte[]) null, SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
+            return DSL.val((InetAddress) null, SakuraTables.PUNISHMENTS.ISSUED_ADDRESS);
         }
-        return DSL.field(DSL.select(SakuraTables.PLAYERS.LAST_ADDRESS_HASH)
+        return DSL.field(DSL.select(SakuraTables.PLAYERS.LAST_ADDRESS)
                 .from(SakuraTables.PLAYERS)
                 .where(SakuraTables.PLAYERS.UUID.eq(uuid)));
     }
 
     private static long insertRow(final DSLContext dsl, final NewPunishment punishment,
-            final long victimId, final int scopeId, final Field<byte[]> issuedAddress) {
+            final long victimId, final int scopeId, final Field<InetAddress> issuedAddress) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final StoredOperator operator = StoredOperator.of(punishment.actor().operator());
         return dsl.insertInto(p)
@@ -228,7 +224,7 @@ public final class PunishmentRepository {
                         : punishment.templateStep().shortValue())
                 .set(p.EXTERNAL_ID, punishment.externalId())
                 .set(p.ACKNOWLEDGED, punishment.acknowledged())
-                .set(p.ISSUED_ADDRESS_HASH, issuedAddress)
+                .set(p.ISSUED_ADDRESS, issuedAddress)
                 .returningResult(p.ID)
                 .fetchSingle()
                 .value1();
@@ -404,7 +400,7 @@ public final class PunishmentRepository {
             dsl.deleteFrom(SakuraTables.PUNISHMENTS)
                     .where(SakuraTables.PUNISHMENTS.ID.eq(id)).execute();
             AuditRepository.append(dsl, now, actor, AuditAction.EXPUNGE, SubjectType.PUNISHMENT,
-                    Long.toString(id), AuditValues.summary(this.hasher, previous), null);
+                    Long.toString(id), AuditValues.summary(previous), null);
             return new ChangeOutcome.Changed(previous, previous);
         });
     }
@@ -465,7 +461,7 @@ public final class PunishmentRepository {
         return this.storage.read(dsl -> this.mapper.map(dsl, PunishmentMapper.select(dsl)
                 .join(active).on(active.PUNISHMENT_ID.eq(p.ID))
                 .where(active.TYPE.eq(type))
-                .and(StoredVictim.of(victim, this.hasher).matches(SakuraTables.VICTIMS))
+                .and(StoredVictim.of(victim).matches(SakuraTables.VICTIMS))
                 .and(scope == null ? DSL.noCondition() : ScopeRepository.matches(scope))
                 .and(unexpired(now))
                 .orderBy(p.CREATED_AT.desc(), p.ID.desc())
@@ -497,7 +493,7 @@ public final class PunishmentRepository {
         final Condition who = victim instanceof PlayerVictim player
                 ? victims.UUID.eq(player.uuid())
                         .and(victims.KIND.in(VictimKind.PLAYER, VictimKind.COMPOSITE))
-                : StoredVictim.of(victim, this.hasher).matches(victims);
+                : StoredVictim.of(victim).matches(victims);
         return this.storage.read(dsl -> this.mapper.map(dsl, PunishmentMapper.select(dsl)
                 .where(who)
                 .and(p.ID.notIn(DSL.select(SakuraTables.ACTIVE_PUNISHMENTS.PUNISHMENT_ID)
@@ -642,47 +638,13 @@ public final class PunishmentRepository {
             final Applicability applicability, final Collection<? extends Scope> scopes,
             final Instant now) {
         return this.storage.read(dsl -> this.mapper.map(dsl, activeApplicableQuery(dsl, type,
-                applicability, scopes, now, this.policy, this.hasher).fetch()));
+                applicability, scopes, now, this.policy).fetch()));
     }
 
     public CompletableFuture<List<Punishment>> activeApplicableInEveryScope(
             final PunishmentType type, final Applicability applicability, final Instant now) {
         return this.storage.read(dsl -> this.mapper.map(dsl, activeApplicableQuery(dsl, type,
-                applicability, DSL.noCondition(), now, this.policy, this.hasher).fetch()));
-    }
-
-    /**
-     * When a login or mute load matched punishments of an erased victim on the connection's
-     * address, that address is known again: it goes back into {@code sb_addresses}
-     * ({@link AddressRepository#upsert}) and the punishments are read again. Empty when none
-     * matched (no statement then).
-     */
-    public CompletableFuture<Optional<List<Punishment>>> restoreErased(
-            final List<Punishment> matched, final UUID uuid, final InetAddress address,
-            final Instant at) {
-        final String hash = this.hasher.hex(address);
-        final List<ErasedAddressVictim> erased = matched.stream()
-                .map(Punishment::victim)
-                .filter(ErasedAddressVictim.class::isInstance)
-                .map(ErasedAddressVictim.class::cast)
-                .filter(victim -> victim.hash().equals(hash)
-                        && victim.uuid().map(uuid::equals).orElse(true))
-                .distinct()
-                .toList();
-        if (erased.isEmpty()) {
-            return CompletableFuture.completedFuture(Optional.empty());
-        }
-        return this.storage.writeRetryingConflicts(configuration -> {
-            final DSLContext dsl = configuration.dsl();
-            AddressRepository.upsert(dsl, this.hasher, address, at);
-            final List<Punishment> reloaded = new ArrayList<>(matched.size());
-            for (final Punishment punishment : matched) {
-                reloaded.add(erased.contains(punishment.victim())
-                        ? this.fetch(dsl, punishment.id()).orElse(punishment)
-                        : punishment);
-            }
-            return Optional.of(List.copyOf(reloaded));
-        });
+                applicability, DSL.noCondition(), now, this.policy).fetch()));
     }
 
     public CompletableFuture<Map<UUID, Set<PunishmentType>>> activeTypes(
@@ -712,24 +674,23 @@ public final class PunishmentRepository {
         return this.storage.read(dsl -> dsl.fetchExists(DSL.selectOne().from(p)
                 .where(p.ID.eq(punishmentId))
                 .and(ApplicabilityConditions.applies(p.VICTIM_ID, p.CREATED_AT, p.TYPE,
-                        applicability, this.policy, this.hasher, now))));
+                        applicability, this.policy, now))));
     }
 
     static ResultQuery<Record> activeApplicableQuery(final DSLContext dsl,
             final PunishmentType type, final Applicability applicability,
             final Collection<? extends Scope> scopes, final Instant now,
-            final AltPolicy policy, final AddressHasher hasher) {
+            final AltPolicy policy) {
         final Condition inScopes = DSL.or(scopes.stream().map(ScopeRepository::matches).toList());
         return activeApplicableQuery(dsl, type, applicability,
                 SakuraTables.ACTIVE_PUNISHMENTS.SCOPE_ID.in(DSL.select(SakuraTables.SCOPES.ID)
                         .from(SakuraTables.SCOPES).where(inScopes)),
-                now, policy, hasher);
+                now, policy);
     }
 
     private static ResultQuery<Record> activeApplicableQuery(final DSLContext dsl,
             final PunishmentType type, final Applicability applicability,
-            final Condition scoped, final Instant now, final AltPolicy policy,
-            final AddressHasher hasher) {
+            final Condition scoped, final Instant now, final AltPolicy policy) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final SbActivePunishments active = SakuraTables.ACTIVE_PUNISHMENTS;
         return PunishmentMapper.select(dsl)
@@ -737,7 +698,7 @@ public final class PunishmentRepository {
                 .where(active.TYPE.eq(type))
                 .and(scoped)
                 .and(ApplicabilityConditions.applies(active.VICTIM_ID, p.CREATED_AT, active.TYPE,
-                        applicability, policy, hasher, now))
+                        applicability, policy, now))
                 .and(unexpired(now))
                 .orderBy(active.EXPIRES_AT.desc().nullsFirst(), p.ID.desc());
     }
@@ -745,7 +706,7 @@ public final class PunishmentRepository {
     public CompletableFuture<Page<Punishment>> query(final PunishmentQuery query,
             final Instant now) {
         return this.storage.read(dsl -> {
-            final List<Condition> conditions = conditions(query, now, this.policy, this.hasher);
+            final List<Condition> conditions = conditions(query, now, this.policy);
             final long counted = count(dsl, conditions);
             final long offset = (long) (query.page() - 1) * query.pageSize();
             final List<Record> rows = PunishmentMapper.select(dsl)
@@ -765,7 +726,7 @@ public final class PunishmentRepository {
 
     public CompletableFuture<Long> count(final PunishmentQuery query, final Instant now) {
         return this.storage.read(dsl -> count(dsl,
-                conditions(query, now, this.policy, this.hasher)));
+                conditions(query, now, this.policy)));
     }
 
     private static long count(final DSLContext dsl, final List<Condition> conditions) {
@@ -781,7 +742,7 @@ public final class PunishmentRepository {
     }
 
     static List<Condition> conditions(final PunishmentQuery query, final Instant now,
-            final AltPolicy policy, final AddressHasher hasher) {
+            final AltPolicy policy) {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final SbActivePunishments active = SakuraTables.ACTIVE_PUNISHMENTS;
         final List<Condition> conditions = new ArrayList<>();
@@ -789,10 +750,10 @@ public final class PunishmentRepository {
             conditions.add(p.TYPE.in(query.types()));
         }
         query.victim().ifPresent(victim ->
-                conditions.add(StoredVictim.of(victim, hasher).matches(SakuraTables.VICTIMS)));
+                conditions.add(StoredVictim.of(victim).matches(SakuraTables.VICTIMS)));
         query.applicableTo().ifPresent(applicability -> conditions.add(
                 ApplicabilityConditions.applies(p.VICTIM_ID, p.CREATED_AT, p.TYPE,
-                        applicability, policy, hasher, now)));
+                        applicability, policy, now)));
         query.operator().ifPresent(operator -> conditions.add(StoredOperator.identity(
                 operator, p.OPERATOR_KIND, p.OPERATOR_UUID, p.OPERATOR_NAME)));
         query.revokedBy().ifPresent(operator -> conditions.add(p.END_KIND.eq(EndKind.REVOKED)

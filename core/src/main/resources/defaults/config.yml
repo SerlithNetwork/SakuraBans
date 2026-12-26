@@ -343,9 +343,8 @@ commands:
   # dupeip and /warns to warnings; list a command to replace its labels, and an empty list ([])
   # disables it.
   # Changes need a restart. The /sb subcommands (help, status, reload, info, edit, delete,
-  # evidence, allow, templates, settings, messages, editor, applyedits, privacy, import, unlink,
-  # reset and addlogin)
-  # follow the sakurabans labels.
+  # evidence, allow, templates, settings, messages, editor, applyedits, import, unlink, reset
+  # and addlogin) follow the sakurabans labels.
   # Commands: sakurabans, ban, tempban, ipban, mute, tempmute, ipmute, warn, kick, punish
   # (ladders), unban, pardon (unban under vanilla's name), unmute, unwarn, checkban, checkmute,
   # checkwarn, history, staffhistory, warns, banlist, mutelist, warnlist, alts, iphistory,

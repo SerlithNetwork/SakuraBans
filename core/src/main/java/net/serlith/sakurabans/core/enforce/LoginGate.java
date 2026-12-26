@@ -338,7 +338,6 @@ public final class LoginGate {
         return this.punishments.activeApplicable(PunishmentType.BAN,
                         Applicabilities.of(attempt.uuid(), attempt.address(), strictness),
                         scopes, now)
-                .thenCompose(found -> this.restored(found, attempt))
                 .thenCompose(found -> this.ranges.matching(PunishmentType.BAN, attempt.uuid(),
                                 attempt.address(), strictness, scopes, now)
                         .thenApply(ranged -> {
@@ -346,20 +345,6 @@ public final class LoginGate {
                             all.addAll(ranged);
                             return List.copyOf(all);
                         }));
-    }
-
-    private CompletableFuture<List<Punishment>> restored(final List<Punishment> bans,
-            final LoginAttempt attempt) {
-        return this.punishments.restoreErased(bans, attempt.uuid(), attempt.address(),
-                        this.clock.instant())
-                .thenApply(restored -> {
-                    if (restored.isEmpty()) {
-                        return bans;
-                    }
-                    Futures.logged(this.mutes.reloadAll(), this.logger,
-                            "reload mutes after restoring an erased address");
-                    return restored.get();
-                });
     }
 
     private List<Punishment> on(final String server, final List<Punishment> bans) {
@@ -465,10 +450,7 @@ public final class LoginGate {
         final boolean withAddress = addressAllowed && (server == null
                 || !settings.alts().serversWithoutIpRegistration().contains(server));
         return Futures.logged(this.players.recordConnection(attempt.uuid(), attempt.name(),
-                        this.clock.instant(), withAddress ? attempt.address() : null, server)
-                .thenCompose(ignored -> withAddress
-                        ? this.allowList.addressStored(attempt.address())
-                        : CompletableFuture.<Void>completedFuture(null)),
+                        this.clock.instant(), withAddress ? attempt.address() : null, server),
                 this.logger, "record the connection of " + attempt.name());
     }
 

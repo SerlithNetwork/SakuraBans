@@ -53,13 +53,8 @@ class IpBanDecayTest extends DatabaseTest {
             }
 
             @Override
-            public Set<String> allowedAddressHashes() {
+            public Set<InetAddress> allowedAddresses() {
                 return Set.of();
-            }
-
-            @Override
-            public boolean addressAllowed(final InetAddress address) {
-                return false;
             }
 
             @Override
@@ -72,9 +67,9 @@ class IpBanDecayTest extends DatabaseTest {
                 return Optional.ofNullable(IpBanDecayTest.this.decay);
             }
         };
-        this.punishments = new PunishmentRepository(this.storage, this.hasher,
+        this.punishments = new PunishmentRepository(this.storage,
                 new PunishmentMapper(Long::toString), policy);
-        final PlayerRepository players = new PlayerRepository(this.storage, this.hasher);
+        final PlayerRepository players = new PlayerRepository(this.storage);
         this.a1 = InetAddress.getByName("203.0.113.1");
         this.a2 = InetAddress.getByName("203.0.113.2");
         this.a3 = InetAddress.getByName("203.0.113.3");

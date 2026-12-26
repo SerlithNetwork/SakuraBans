@@ -34,9 +34,9 @@ class MaintenanceCommandsTest extends CommandTest {
         Assertions.assertThat(profile.lastAddress()).contains(address("198.51.100.77"));
         Assertions.assertThat(this.players.profile("newbie").join()).isPresent();
         Assertions.assertThat(this.players.addresses(NEW_PLAYER).join())
-                .extracting(record -> record.address().orElseThrow())
+                .extracting(AddressRecord::address)
                 .containsExactly(address("198.51.100.77"));
-        // The address is hashed with the installation's key like any join: alts find it.
+        // Recorded like any join: alts find it.
         this.known(STEVE, "Steve");
         this.players.recordConnection(STEVE, "Steve", this.now.get(),
                 address("198.51.100.77"), null).join();

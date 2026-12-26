@@ -43,7 +43,6 @@ public final class AuthorizationService {
                 case TEMPLATES -> Permissions.ADMIN_TEMPLATES;
                 case SETTINGS -> Permissions.ADMIN_SETTINGS;
                 case MESSAGES -> Permissions.ADMIN_MESSAGES;
-                case PLAYER_DATA -> Permissions.ADMIN_PRIVACY;
                 case ROLLBACK -> Permissions.ADMIN_STAFFROLLBACK;
             });
         };

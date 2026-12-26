@@ -18,14 +18,12 @@ class SakuraApiTest extends ServiceTest {
                         (uuid, strictness) -> CompletableFuture.completedFuture(List.of())),
                 this.scopes, this.bus, new SakuraIntegrationRegistry(), this.templates,
                 this.allowList, new SakuraMessageFormatter(this.enforcementMessages,
-                        new Formats(this.messages, this.config)),
-                this.playerData);
+                        new Formats(this.messages, this.config)));
     }
 
     @Test
     void theServicesAreTheRealOnes() {
         Assertions.assertThat(this.api().apiVersion()).isEqualTo(BuildConstants.VERSION);
         Assertions.assertThat(this.api().punishments()).isSameAs(this.service);
-        Assertions.assertThat(this.api().playerData()).isSameAs(this.playerData);
     }
 }

@@ -3,7 +3,6 @@ package net.serlith.sakurabans.core.notify;
 import com.google.gson.*;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.event.*;
-import net.serlith.sakurabans.api.model.ErasedAddressVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
@@ -147,10 +146,6 @@ public final class WebhookService {
         final Locale locale = this.messages.defaultLocale();
         final Map<String, String> values =
                 new HashMap<>(ConsoleActions.values(punishment, this.names::name));
-        if (punishment.victim() instanceof ErasedAddressVictim) {
-            values.put("victim", this.placeholders.victim(punishment.victim(), locale,
-                    this.names::name, false));
-        }
         values.put("display_id", punishment.displayId());
         values.put("duration", this.formats.length(punishment, locale));
         values.put("expires", this.formats.expiry(punishment, locale));

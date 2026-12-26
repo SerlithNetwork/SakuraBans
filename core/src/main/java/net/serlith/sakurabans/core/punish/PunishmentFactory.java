@@ -130,9 +130,6 @@ public final class PunishmentFactory {
 
     public CompletableFuture<Prepared> prepare(final DraftPunishment draft,
             final PunishOptions options) {
-        if (draft.victim() instanceof ErasedAddressVictim) {
-            return erased();
-        }
         final String name = draft.template().orElse(null);
         final PresetTemplate preset;
         if (name == null) {
@@ -164,9 +161,6 @@ public final class PunishmentFactory {
     /** A ladder's step with a punishment: the step decides type and duration. */
     public CompletableFuture<Prepared> prepare(final LadderRequest request,
             final LadderTemplate ladder, final int index, final PunishOptions options) {
-        if (request.victim() instanceof ErasedAddressVictim) {
-            return erased();
-        }
         final TemplateStep step = ladder.step(index);
         Preconditions.checkArgument(step.type().isPresent(), "a step without a punishment");
         return this.prepare(new Input(step.type().orElseThrow().punishment(), request.victim(),
@@ -318,11 +312,6 @@ public final class PunishmentFactory {
                     }
                     return Preconditions.checkNotNull(last);
                 }));
-    }
-
-    private static CompletableFuture<Prepared> erased() {
-        return invalid("victim", Code.NOT_ALLOWED,
-                "an erased victim has no address; name the address or player instead");
     }
 
     private static CompletableFuture<Prepared> invalid(final String path, final Code code,

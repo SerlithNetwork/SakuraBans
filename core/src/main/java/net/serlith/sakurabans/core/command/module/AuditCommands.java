@@ -173,14 +173,12 @@ public final class AuditCommands implements CommandModule {
                 return CompletableFuture.completedFuture(null);
             }
             return this.audit.search(query.get().filter(), page, PAGE_SIZE)
-                    .thenCompose(found -> this.audit.addresses(found.items())
-                            .thenAccept(addresses -> this.pager.send(actor,
-                                    MessageKey.AUDIT_HEADER, TagResolver.empty(),
-                                    found, this.registrar.label(SakuraCommands.ROOT)
-                                            .orElse(SakuraCommands.ROOT) + " audit",
-                                    query.get().suffix(), entry -> this.runner.render(actor,
-                                            MessageKey.AUDIT_ENTRY,
-                                            this.lines.values(actor, entry, addresses)))));
+                    .thenAccept(found -> this.pager.send(actor,
+                            MessageKey.AUDIT_HEADER, TagResolver.empty(),
+                            found, this.registrar.label(SakuraCommands.ROOT)
+                                    .orElse(SakuraCommands.ROOT) + " audit",
+                            query.get().suffix(), entry -> this.runner.render(actor,
+                                    MessageKey.AUDIT_ENTRY, this.lines.values(actor, entry))));
         });
     }
 
@@ -229,10 +227,8 @@ public final class AuditCommands implements CommandModule {
                 List<AuditEntry> batch;
                 do {
                     batch = this.audit.batch(filter, last, EXPORT_BATCH).join();
-                    // One lookup per batch for the addresses its entries refer to.
-                    final AuditAddresses addresses = this.audit.addresses(batch).join();
                     for (final AuditEntry entry : batch) {
-                        this.write(json, entry, show, locale, addresses);
+                        this.write(json, entry, show);
                         last = entry;
                     }
                     count += batch.size();
@@ -247,8 +243,8 @@ public final class AuditCommands implements CommandModule {
         return new Written(file, count);
     }
 
-    private void write(final JsonWriter json, final AuditEntry entry, final boolean show,
-            final Locale locale, final AuditAddresses addresses) throws IOException {
+    private static void write(final JsonWriter json, final AuditEntry entry, final boolean show)
+            throws IOException {
         json.beginObject();
         json.name("id").value(entry.id());
         json.name("at").value(entry.at().toString());
@@ -274,11 +270,11 @@ public final class AuditCommands implements CommandModule {
         json.endObject();
         json.name("action").value(entry.action().name().toLowerCase(Locale.ROOT));
         json.name("subjectType").value(entry.subjectType().name().toLowerCase(Locale.ROOT));
-        json.name("subject").value(this.lines.exportSubject(entry, show, locale, addresses));
+        json.name("subject").value(AuditLines.text(entry.subjectId(), show));
         json.name("old").value(entry.oldValue() == null ? null
-                : this.lines.text(entry.oldValue(), show, locale, addresses));
+                : AuditLines.text(entry.oldValue(), show));
         json.name("new").value(entry.newValue() == null ? null
-                : this.lines.text(entry.newValue(), show, locale, addresses));
+                : AuditLines.text(entry.newValue(), show));
         json.endObject();
     }
 

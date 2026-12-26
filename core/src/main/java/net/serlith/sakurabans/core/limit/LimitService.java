@@ -17,7 +17,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.Optional;
-import java.util.UUID;
 
 public final class LimitService implements PunishLimits {
 
@@ -114,8 +113,6 @@ public final class LimitService implements PunishLimits {
             case AddressVictim address -> address.address().getHostAddress();
             case AddressRangeVictim range ->
                     range.network().getHostAddress() + "/" + range.prefixLength();
-            case ErasedAddressVictim erased -> erased.uuid().map(UUID::toString)
-                    .orElseGet(erased::hash);
         };
     }
 

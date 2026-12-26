@@ -38,7 +38,6 @@ class H2LobTimeoutTest extends DatabaseTest {
                   file: sakurabans
                 properties:
                   LOB_TIMEOUT: '%d'
-                address-hash-key: 'h2-lob-timeout-test-address-hash-key-0123456789'
                 pool:
                   maximum-size: 1
                   minimum-idle: 1
@@ -48,10 +47,9 @@ class H2LobTimeoutTest extends DatabaseTest {
 
     @Test
     void cachedSubqueriesSurviveTheLobTimeout() throws Exception {
-        final PunishmentRepository punishments = new PunishmentRepository(this.storage,
-                this.hasher, new PunishmentMapper(Long::toString));
+        final PunishmentRepository punishments = new PunishmentRepository(this.storage, new PunishmentMapper(Long::toString));
         final InetAddress address = InetAddress.getByName("203.0.113.7");
-        new PlayerRepository(this.storage, this.hasher)
+        new PlayerRepository(this.storage)
                 .recordConnection(STEVE, "Steve", this.now.get(), address, null).join();
         final NewPunishment mute = new NewPunishment(PunishmentType.MUTE, false,
                 PlayerVictim.of(STEVE), GlobalScope.INSTANCE, "reason",

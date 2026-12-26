@@ -2,17 +2,15 @@ package net.serlith.sakurabans.core.storage.repository;
 
 import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.AddressRecord;
-import net.serlith.sakurabans.api.model.KnownAddress;
 import net.serlith.sakurabans.api.model.NameRecord;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.core.model.*;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPlayerAddressesRecord;
 import net.serlith.sakurabans.core.storage.dbo.records.SbPlayersRecord;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayerAddresses;
+import net.serlith.sakurabans.core.util.InetAddresses;
 import org.jooq.*;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
@@ -26,27 +24,23 @@ import java.util.concurrent.CompletableFuture;
 public final class PlayerRepository {
 
     private final StorageService storage;
-    private final AddressHasher hasher;
 
-    public PlayerRepository(final StorageService storage, final AddressHasher hasher) {
+    public PlayerRepository(final StorageService storage) {
         this.storage = storage;
-        this.hasher = hasher;
     }
 
     public CompletableFuture<Void> recordConnection(final UUID uuid, final String name,
             final Instant at, final @Nullable InetAddress address, final @Nullable String server) {
         final String lower = name.toLowerCase(Locale.ROOT);
-        // Every statement is an upsert, so a transaction that lost a race can simply run again.
-        return this.storage.writeRetryingConflicts(configuration -> {
+        final InetAddress seen = address == null ? null : InetAddresses.normalize(address);
+        return this.storage.write(configuration -> {
             final DSLContext dsl = configuration.dsl();
-            final byte[] hash = address == null ? null
-                    : AddressRepository.upsert(dsl, this.hasher, address, at);
             final Map<Field<?>, Object> update = new HashMap<>();
             update.put(SakuraTables.PLAYERS.LAST_NAME, name);
             update.put(SakuraTables.PLAYERS.LAST_NAME_LOWER, lower);
             update.put(SakuraTables.PLAYERS.LAST_SEEN, at);
-            if (hash != null) {
-                update.put(SakuraTables.PLAYERS.LAST_ADDRESS_HASH, hash);
+            if (seen != null) {
+                update.put(SakuraTables.PLAYERS.LAST_ADDRESS, seen);
             }
             dsl.insertInto(SakuraTables.PLAYERS)
                     .set(SakuraTables.PLAYERS.UUID, uuid)
@@ -54,7 +48,7 @@ public final class PlayerRepository {
                     .set(SakuraTables.PLAYERS.LAST_NAME_LOWER, lower)
                     .set(SakuraTables.PLAYERS.FIRST_SEEN, at)
                     .set(SakuraTables.PLAYERS.LAST_SEEN, at)
-                    .set(SakuraTables.PLAYERS.LAST_ADDRESS_HASH, hash)
+                    .set(SakuraTables.PLAYERS.LAST_ADDRESS, seen)
                     .onDuplicateKeyUpdate()
                     .set(update)
                     .execute();
@@ -68,10 +62,10 @@ public final class PlayerRepository {
                     .set(SakuraTables.PLAYER_NAMES.NAME, name)
                     .set(SakuraTables.PLAYER_NAMES.LAST_SEEN, at)
                     .execute();
-            if (hash != null) {
+            if (seen != null) {
                 dsl.insertInto(SakuraTables.PLAYER_ADDRESSES)
                         .set(SakuraTables.PLAYER_ADDRESSES.UUID, uuid)
-                        .set(SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH, hash)
+                        .set(SakuraTables.PLAYER_ADDRESSES.ADDRESS, seen)
                         .set(SakuraTables.PLAYER_ADDRESSES.FIRST_SEEN, at)
                         .set(SakuraTables.PLAYER_ADDRESSES.LAST_SEEN, at)
                         .set(SakuraTables.PLAYER_ADDRESSES.LAST_SERVER, server)
@@ -85,32 +79,19 @@ public final class PlayerRepository {
     }
 
     public CompletableFuture<Optional<PlayerProfileView>> profile(final UUID uuid) {
-        return this.storage.read(dsl -> profiles(dsl)
+        return this.storage.read(dsl -> dsl.selectFrom(SakuraTables.PLAYERS)
                 .where(SakuraTables.PLAYERS.UUID.eq(uuid))
                 .fetchOptional()
                 .map(PlayerRepository::toProfile));
     }
 
     public CompletableFuture<Optional<PlayerProfileView>> profile(final String name) {
-        return this.storage.read(dsl -> profiles(dsl)
+        return this.storage.read(dsl -> dsl.selectFrom(SakuraTables.PLAYERS)
                 .where(SakuraTables.PLAYERS.LAST_NAME_LOWER.eq(name.toLowerCase(Locale.ROOT)))
                 .orderBy(SakuraTables.PLAYERS.LAST_SEEN.desc())
                 .limit(1)
                 .fetchOptional()
                 .map(PlayerRepository::toProfile));
-    }
-
-    /** Players with the plaintext of their last address (null when redacted). */
-    private static SelectJoinStep<Record> profiles(final DSLContext dsl,
-            final Field<?>... extra) {
-        final SbAddresses last = lastAddress();
-        return dsl.select(SakuraTables.PLAYERS.fields()).select(last.ADDRESS).select(extra)
-                .from(SakuraTables.PLAYERS)
-                .leftJoin(last).on(last.HASH.eq(SakuraTables.PLAYERS.LAST_ADDRESS_HASH));
-    }
-
-    private static SbAddresses lastAddress() {
-        return SakuraTables.ADDRESSES.as("sb_last_address");
     }
 
     public CompletableFuture<Optional<UUID>> lastUuid(final String name) {
@@ -131,66 +112,59 @@ public final class PlayerRepository {
     }
 
     public CompletableFuture<List<AddressRecord>> addresses(final UUID uuid) {
-        return this.storage.read(dsl -> addressesQuery(dsl, uuid).fetch(row -> {
-            final SbPlayerAddressesRecord r = row.into(SakuraTables.PLAYER_ADDRESSES);
-            return (AddressRecord) new SakuraAddressRecord(
-                    AddressRepository.hex(r.addressHash()),
-                    row.get(SakuraTables.ADDRESSES.ADDRESS), r.firstSeen(), r.lastSeen(),
-                    r.lastServer());
-        }));
+        return this.storage.read(dsl -> addressesQuery(dsl, uuid)
+                .fetch(row -> (AddressRecord) new SakuraAddressRecord(row.address(),
+                        row.firstSeen(), row.lastSeen(), row.lastServer())));
     }
 
-    static ResultQuery<Record> addressesQuery(final DSLContext dsl, final UUID uuid) {
+    static ResultQuery<SbPlayerAddressesRecord> addressesQuery(final DSLContext dsl,
+            final UUID uuid) {
         final SbPlayerAddresses known = SakuraTables.PLAYER_ADDRESSES;
-        final SbAddresses a = SakuraTables.ADDRESSES;
-        return dsl.select(known.fields()).select(a.ADDRESS)
-                .from(known)
-                .leftJoin(a).on(a.HASH.eq(known.ADDRESS_HASH))
+        return dsl.selectFrom(known)
                 .where(known.UUID.eq(uuid))
                 .orderBy(known.LAST_SEEN.desc());
     }
 
     public CompletableFuture<List<PlayerProfileView>> accountsAt(final InetAddress address) {
-        final byte[] hash = this.hasher.hash(address);
-        return this.storage.read(dsl -> accountsAtQuery(dsl, hash)
+        final InetAddress normalized = InetAddresses.normalize(address);
+        return this.storage.read(dsl -> accountsAtQuery(dsl, normalized)
                 .fetch(PlayerRepository::toProfile));
     }
 
-    static ResultQuery<Record> accountsAtQuery(final DSLContext dsl, final byte[] hash) {
-        return profiles(dsl)
+    static ResultQuery<Record> accountsAtQuery(final DSLContext dsl, final InetAddress address) {
+        return dsl.select(SakuraTables.PLAYERS.fields())
+                .from(SakuraTables.PLAYERS)
                 .join(SakuraTables.PLAYER_ADDRESSES)
                 .on(SakuraTables.PLAYER_ADDRESSES.UUID.eq(SakuraTables.PLAYERS.UUID))
-                .where(SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH.eq(hash))
+                .where(SakuraTables.PLAYER_ADDRESSES.ADDRESS.eq(address))
                 .orderBy(SakuraTables.PLAYER_ADDRESSES.LAST_SEEN.desc());
     }
 
     public CompletableFuture<Integer> forget(final UUID uuid, final @Nullable InetAddress address,
             final Actor actor, final Instant at) {
+        final InetAddress one = address == null ? null : InetAddresses.normalize(address);
         return this.storage.write(configuration -> {
             final DSLContext dsl = configuration.dsl();
             final SbPlayerAddresses known = SakuraTables.PLAYER_ADDRESSES;
-            final byte[] hash = address == null ? null : this.hasher.hash(address);
-            final Condition which = hash == null
+            final Condition which = one == null
                     ? known.UUID.eq(uuid)
-                    : known.UUID.eq(uuid).and(known.ADDRESS_HASH.eq(hash));
-            final List<byte[]> removed = dsl.select(known.ADDRESS_HASH).from(known)
+                    : known.UUID.eq(uuid).and(known.ADDRESS.eq(one));
+            final List<InetAddress> removed = dsl.select(known.ADDRESS).from(known)
                     .where(which)
-                    .fetch(known.ADDRESS_HASH);
+                    .fetch(known.ADDRESS);
             if (removed.isEmpty()) {
                 return 0;
             }
             dsl.deleteFrom(known).where(which).execute();
-            final Condition last = hash == null
-                    ? SakuraTables.PLAYERS.LAST_ADDRESS_HASH.isNotNull()
-                    : SakuraTables.PLAYERS.LAST_ADDRESS_HASH.eq(hash);
+            final Condition last = one == null
+                    ? SakuraTables.PLAYERS.LAST_ADDRESS.isNotNull()
+                    : SakuraTables.PLAYERS.LAST_ADDRESS.eq(one);
             dsl.update(SakuraTables.PLAYERS)
-                    .setNull(SakuraTables.PLAYERS.LAST_ADDRESS_HASH)
+                    .setNull(SakuraTables.PLAYERS.LAST_ADDRESS)
                     .where(SakuraTables.PLAYERS.UUID.eq(uuid))
                     .and(last)
                     .execute();
-            // The audit names each address by a token; the sb_addresses rows stay until the
-            // orphan sweep finds nothing pointing at them.
-            for (final byte[] forgotten : removed) {
+            for (final InetAddress forgotten : removed) {
                 AuditRepository.append(dsl, at, actor, AuditAction.FORGET_ADDRESS,
                         SubjectType.PLAYER, uuid.toString(), AuditValues.address(forgotten),
                         null);
@@ -199,7 +173,7 @@ public final class PlayerRepository {
         });
     }
 
-    public record Link(PlayerProfileView account, List<KnownAddress> shared) {
+    public record Link(PlayerProfileView account, List<InetAddress> shared) {
     }
 
     public CompletableFuture<List<Link>> links(final UUID uuid, final AltPolicy policy,
@@ -209,14 +183,13 @@ public final class PlayerRepository {
         }
         return this.storage.read(dsl -> {
             final Map<UUID, PlayerProfileView> accounts = new LinkedHashMap<>();
-            final Map<UUID, List<KnownAddress>> shared = new HashMap<>();
-            final Field<byte[]> hash = others().ADDRESS_HASH;
-            final Field<InetAddress> address = sharedAddress().ADDRESS;
+            final Map<UUID, List<InetAddress>> shared = new HashMap<>();
+            final Field<InetAddress> address = others().ADDRESS;
             linksQuery(dsl, uuid, policy, now).fetch().forEach(row -> {
                 final PlayerProfileView account = toProfile(row);
                 accounts.putIfAbsent(account.uuid(), account);
                 shared.computeIfAbsent(account.uuid(), ignored -> new ArrayList<>())
-                        .add(AddressRepository.known(row.get(hash), row.get(address)));
+                        .add(row.get(address));
             });
             final List<Link> links = new ArrayList<>();
             accounts.forEach((id, account) ->
@@ -225,43 +198,32 @@ public final class PlayerRepository {
         });
     }
 
-    /**
-     * The accounts that share an address hash with {@code uuid}, each row with the shared hash
-     * and its address (null when redacted), for {@code /alts}.
-     */
+    /** The accounts that share an address with {@code uuid}, one row per shared address. */
     static ResultQuery<Record> linksQuery(final DSLContext dsl, final UUID uuid,
             final AltPolicy policy, final Instant now) {
         final SbPlayerAddresses mine = SakuraTables.PLAYER_ADDRESSES.as("sb_mine");
         final SbPlayerAddresses others = others();
-        final SbAddresses shownAddress = sharedAddress();
         final List<Condition> conditions = new ArrayList<>(List.of(mine.UUID.eq(uuid),
                 others.UUID.ne(uuid), ApplicabilityConditions.counts(mine, policy, now),
                 ApplicabilityConditions.counts(others, policy, now)));
         if (!policy.allowedAccounts().isEmpty()) {
             conditions.add(others.UUID.notIn(policy.allowedAccounts()));
         }
-        return profiles(dsl, others.ADDRESS_HASH, shownAddress.ADDRESS)
+        return dsl.select(SakuraTables.PLAYERS.fields()).select(others.ADDRESS)
+                .from(SakuraTables.PLAYERS)
                 .join(others).on(others.UUID.eq(SakuraTables.PLAYERS.UUID))
-                .join(mine).on(mine.ADDRESS_HASH.eq(others.ADDRESS_HASH))
-                .leftJoin(shownAddress).on(shownAddress.HASH.eq(others.ADDRESS_HASH))
+                .join(mine).on(mine.ADDRESS.eq(others.ADDRESS))
                 .where(DSL.and(conditions))
-                .orderBy(SakuraTables.PLAYERS.LAST_SEEN.desc(), shownAddress.ADDRESS,
-                        others.ADDRESS_HASH);
+                .orderBy(SakuraTables.PLAYERS.LAST_SEEN.desc(), others.ADDRESS);
     }
 
     private static SbPlayerAddresses others() {
         return SakuraTables.PLAYER_ADDRESSES.as("sb_others");
     }
 
-    private static SbAddresses sharedAddress() {
-        return SakuraTables.ADDRESSES.as("sb_shared_address");
-    }
-
     private static PlayerProfileView toProfile(final Record row) {
         final SbPlayersRecord player = row.into(SakuraTables.PLAYERS);
-        // An erase leaves a marker as the name and an empty lower-case name: no name is known.
-        return new SakuraPlayerProfileView(player.uuid(),
-                player.lastNameLower().isEmpty() ? null : player.lastName(), player.firstSeen(),
-                player.lastSeen(), row.get(lastAddress().ADDRESS));
+        return new SakuraPlayerProfileView(player.uuid(), player.lastName(), player.firstSeen(),
+                player.lastSeen(), player.lastAddress());
     }
 }

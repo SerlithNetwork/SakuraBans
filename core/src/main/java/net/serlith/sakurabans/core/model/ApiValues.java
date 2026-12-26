@@ -19,8 +19,6 @@ public final class ApiValues {
                     CompositeVictim.of(composite.uuid(), composite.address());
             case AddressRangeVictim range ->
                     AddressRangeVictim.of(range.network(), range.prefixLength());
-            case ErasedAddressVictim erased ->
-                    ErasedAddressVictim.of(erased.hash(), erased.uuid().orElse(null));
         };
     }
 

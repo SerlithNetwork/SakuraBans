@@ -20,8 +20,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,11 +29,6 @@ class ConfigServiceTest {
 
     @TempDir
     private Path dir;
-
-    private static final String KEY = "config-test-address-hash-key-0123456789";
-    private static final String KEY_LINE = "address-hash-key: '" + KEY + "'\n";
-    private static final Pattern GENERATED =
-            Pattern.compile("\naddress-hash-key: '([A-Za-z0-9_-]{43})'\n");
 
     private final RecordingLogger log = new RecordingLogger();
 
@@ -61,25 +54,15 @@ class ConfigServiceTest {
         for (final String name : List.of(ConfigFiles.CONFIG, ConfigFiles.STORAGE,
                 ConfigFiles.LIMITS, ConfigFiles.WEBHOOKS)) {
             try (InputStream shipped = ConfigFiles.defaultResource(name)) {
-                final String copied = Files.readString(this.dir.resolve(name));
-                // storage.yml gets a generated address-hash-key, and only that changes.
-                assertThat(GENERATED.matcher(copied).replaceFirst(
-                        "\n" + AddressHashKeys.EMPTY_LINE + "\n"))
+                assertThat(Files.readString(this.dir.resolve(name)))
                         .isEqualTo(new String(shipped.readAllBytes(), StandardCharsets.UTF_8));
             }
         }
         assertThat(this.log.entries("warn")).as("no unknown or missing keys").isEmpty();
         assertThat(service.settings())
                 .isEqualTo(SettingsMapper.settings(new MainConfig()).value());
-        assertThat(SettingsMapper.storage(new StorageConfig()).errors())
-                .extracting(ConfigIssue::path).containsExactly("address-hash-key");
-        final Path keyOnly = this.dir.resolve("key-only");
-        Files.createDirectories(keyOnly);
-        Files.writeString(keyOnly.resolve(ConfigFiles.STORAGE), KEY_LINE);
-        final ConfigService defaults = new ConfigService(keyOnly, new RecordingLogger().logger());
-        defaults.load();
-        assertThat(service.storage()).usingRecursiveComparison().ignoringFields("addressHashKey")
-                .isEqualTo(defaults.storage());
+        assertThat(service.storage())
+                .isEqualTo(SettingsMapper.storage(new StorageConfig()).value());
         assertThat(service.limits())
                 .isEqualTo(SettingsMapper.limits(new LimitsConfig()).value());
         assertThat(service.webhooks())
@@ -302,54 +285,6 @@ class ConfigServiceTest {
     }
 
     @Test
-    void freshInstallsGetGeneratedAddressHashKeysThatAreNeverLogged() throws Exception {
-        final ConfigService service = this.service();
-
-        service.load();
-
-        final Matcher generated = GENERATED.matcher(
-                Files.readString(this.dir.resolve(ConfigFiles.STORAGE)));
-        assertThat(generated.find()).isTrue();
-        final String key = generated.group(1);
-        assertThat(service.storage().addressHashKey()).isEqualTo(key);
-        assertThat(service.storage().toString()).doesNotContain(key);
-        assertThat(this.log.entries("info")).extracting(RecordingLogger.Entry::format)
-                .anyMatch(text -> text.contains("new address-hash-key")
-                        && text.contains("copy that line"));
-        assertThat(java.util.stream.Stream.of("trace", "debug", "info", "warn", "error")
-                .flatMap(level -> this.log.entries(level).stream())
-                .map(RecordingLogger.Entry::format)).noneMatch(text -> text.contains(key));
-
-        final Path other = this.dir.resolve("other");
-        final ConfigService second = new ConfigService(other, this.log.logger());
-        second.load();
-        assertThat(second.storage().addressHashKey()).as("each install its own")
-                .isNotEqualTo(key).hasSize(43);
-    }
-
-    @Test
-    void existingFilesWithoutKeysAreErrorsAndAreNotRewritten() throws Exception {
-        this.write(ConfigFiles.STORAGE, "type: H2\n");
-
-        assertThatThrownBy(this.service()::load)
-                .isInstanceOfSatisfying(ConfigException.class, e -> assertThat(e.errors())
-                        .singleElement().satisfies(issue -> {
-                            assertThat(issue.path()).isEqualTo("address-hash-key");
-                            assertThat(issue.message()).contains("must be set",
-                                    "copy address-hash-key from the storage.yml of a server",
-                                    "at least 32 characters");
-                        }));
-        assertThat(Files.readString(this.dir.resolve(ConfigFiles.STORAGE)))
-                .isEqualTo("type: H2\n");
-
-        this.write(ConfigFiles.STORAGE, "address-hash-key: too-short\n");
-        assertThatThrownBy(this.service()::load)
-                .isInstanceOfSatisfying(ConfigException.class, e -> assertThat(errorsOf(e))
-                        .contains("address-hash-key", "at least 32 characters")
-                        .doesNotContain("too-short"));
-    }
-
-    @Test
     void failedReloadKeepsTheOldSettings() throws Exception {
         final ConfigService service = this.service();
         service.load();
@@ -368,7 +303,7 @@ class ConfigServiceTest {
     void storageChangesWaitForRestart() throws Exception {
         final ConfigService service = this.service();
         service.load();
-        this.write(ConfigFiles.STORAGE, "type: POSTGRESQL\nreasons: {}\n" + KEY_LINE);
+        this.write(ConfigFiles.STORAGE, "type: POSTGRESQL\nreasons: {}\n");
         this.write(ConfigFiles.CONFIG, "reasons:\n  default: Rule breaking\n");
 
         final ReloadResult result = service.reload();
@@ -455,13 +390,13 @@ class ConfigServiceTest {
 
     @Test
     void theStoragePasswordNeverReachesToString() throws Exception {
-        this.write(ConfigFiles.STORAGE, "password: hunter2\n" + KEY_LINE);
+        this.write(ConfigFiles.STORAGE, "password: hunter2\n");
         final ConfigService service = this.service();
 
         service.load();
 
         assertThat(service.storage().password()).isEqualTo("hunter2");
-        assertThat(service.storage().toString()).doesNotContain("hunter2").doesNotContain(KEY);
+        assertThat(service.storage().toString()).doesNotContain("hunter2");
     }
 
     @Test

@@ -22,8 +22,6 @@ public record MessageKey(String key) {
 
     public static final MessageKey OPERATOR_CONSOLE = new MessageKey("operator.console");
     public static final MessageKey SOURCE_RCON = new MessageKey("source.rcon");
-    public static final MessageKey VICTIM_ERASED_ADDRESS =
-            new MessageKey("victim.erased-address");
 
     public static final MessageKey TYPE_BAN = new MessageKey("type.ban");
     public static final MessageKey TYPE_MUTE = new MessageKey("type.mute");
@@ -704,19 +702,11 @@ public record MessageKey(String key) {
     public static final MessageKey AUDIT_SUBJECT_ALLOW_LIST =
             new MessageKey("audit.subject.allow-list");
     public static final MessageKey AUDIT_SUBJECT_IMPORT = new MessageKey("audit.subject.import");
-    public static final MessageKey AUDIT_SUBJECT_ADDRESS_HASH =
-            new MessageKey("audit.subject.address-hash");
-    public static final MessageKey AUDIT_SUBJECT_VICTIM = new MessageKey("audit.subject.victim");
+    public static final MessageKey AUDIT_SUBJECT_ADDRESS =
+            new MessageKey("audit.subject.address");
     public static final MessageKey AUDIT_EXPORTED = new MessageKey("audit.exported");
     public static final MessageKey AUDIT_UNKNOWN_ACTION = new MessageKey("audit.unknown-action");
     public static final MessageKey AUDIT_INVALID_PAGE = new MessageKey("audit.invalid-page");
-    public static final MessageKey COMMAND_DESCRIPTION_PRIVACY =
-            new MessageKey("command.description.privacy");
-    public static final MessageKey PRIVACY_EXPORTED = new MessageKey("privacy.exported");
-    public static final MessageKey PRIVACY_ERASE_CONFIRM = new MessageKey("privacy.erase.confirm");
-    public static final MessageKey PRIVACY_ERASED = new MessageKey("privacy.erased");
-    public static final MessageKey PRIVACY_FAILURE_FORBIDDEN =
-            new MessageKey("privacy.failure.forbidden");
 
     public static final MessageKey COMMAND_DESCRIPTION_IMPORT =
             new MessageKey("command.description.import");

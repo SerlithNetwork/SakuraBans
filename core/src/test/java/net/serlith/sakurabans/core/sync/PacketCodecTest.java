@@ -30,7 +30,6 @@ class PacketCodecTest {
             new SyncPacket.PunishmentsEndedPacket(List.of(1L, 2L, Long.MAX_VALUE)),
             new SyncPacket.PunishmentExpungedPacket(12, true),
             new SyncPacket.PunishmentExpungedPacket(13, false),
-            new SyncPacket.PlayerDataErasedPacket(UUID.randomUUID()),
             new SyncPacket.AllowListChangedPacket(),
             new SyncPacket.LockdownChangedPacket(),
             new SyncPacket.EntityChangedPacket(SubjectType.TEMPLATE),

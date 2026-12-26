@@ -8,13 +8,6 @@ public enum SubjectType {
     PLAYER,
     ALLOW_LIST,
     IMPORT,
-    /**
-     * An address without a player, by the address hash {@code sb_victims} stores (hex), never
-     * the address itself (a ladder applied to an address, its reset).
-     */
-    ADDRESS_HASH,
-    /**
-     * A victim by its {@code sb_victims} id: a range, or an address whose text was erased.
-     */
-    VICTIM
+    /** An address or a range without a player (a ladder applied to it, its reset). */
+    ADDRESS
 }

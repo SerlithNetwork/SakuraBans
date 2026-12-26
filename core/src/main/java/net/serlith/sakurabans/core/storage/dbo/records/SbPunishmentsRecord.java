@@ -8,6 +8,7 @@ import org.jooq.impl.UpdatableRecordImpl;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
+import java.net.InetAddress;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -294,12 +295,12 @@ public final class SbPunishmentsRecord extends UpdatableRecordImpl<SbPunishments
         return this;
     }
 
-    public byte @Nullable [] issuedAddressHash() {
-        return this.get(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH);
+    public @Nullable InetAddress issuedAddress() {
+        return this.get(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS);
     }
 
-    public SbPunishmentsRecord issuedAddressHash(final byte @Nullable [] value) {
-        this.set(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS_HASH, value);
+    public SbPunishmentsRecord issuedAddress(final @Nullable InetAddress value) {
+        this.set(SakuraTables.PUNISHMENTS.ISSUED_ADDRESS, value);
         return this;
     }
 }

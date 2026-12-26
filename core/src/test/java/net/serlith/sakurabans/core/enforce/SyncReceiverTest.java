@@ -227,17 +227,8 @@ class SyncReceiverTest extends ServiceTest {
     }
 
     @Test
-    void erasedPlayersAreForgotten() {
-        Assertions.assertThat(this.names.name(STEVE)).isPresent();
-
-        this.handle(new SyncPacket.PlayerDataErasedPacket(STEVE));
-
-        Assertions.assertThat(this.names.name(STEVE)).isEmpty();
-    }
-
-    @Test
     void theAllowListLockdownsAndSettingsAreReadAgain() {
-        new AllowListRepository(this.storage, this.hasher)
+        new AllowListRepository(this.storage)
                 .add(ALEX, MODERATOR, this.now.get(), null).join();
         new LockdownRepository(this.storage).start(new Lockdown(GlobalScope.INSTANCE, "raid",
                 MODERATOR, this.now.get(), null)).join();
@@ -261,7 +252,7 @@ class SyncReceiverTest extends ServiceTest {
 
     @Test
     void anImportReloadsTheCachesAndAppliesBans() {
-        new AllowListRepository(this.storage, this.hasher)
+        new AllowListRepository(this.storage)
                 .add(ALEX, MODERATOR, this.now.get(), null).join();
         this.elsewhere(PunishmentType.BAN);
 

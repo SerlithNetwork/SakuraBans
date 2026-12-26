@@ -53,9 +53,6 @@ public sealed interface SyncPacket {
     record PunishmentExpungedPacket(long punishmentId, boolean range) implements SyncPacket {
     }
 
-    record PlayerDataErasedPacket(UUID uuid) implements SyncPacket {
-    }
-
     record AllowListChangedPacket() implements SyncPacket {
     }
 

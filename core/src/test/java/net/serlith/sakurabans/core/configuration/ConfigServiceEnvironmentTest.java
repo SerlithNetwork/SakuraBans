@@ -20,9 +20,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** The environment through {@code ConfigService}, from a map the platform would give. */
 class ConfigServiceEnvironmentTest {
 
-    private static final String KEY = "environment-address-hash-key-0123456789";
-    private static final String FILE_KEY = "file-address-hash-key-0123456789-abcdef";
-
     @TempDir
     private Path dir;
 
@@ -54,8 +51,7 @@ class ConfigServiceEnvironmentTest {
     void theEnvironmentWinsOverTheFilesAndTheFilesAreNeverRewritten() throws Exception {
         final String config = "# mine\nserver:\n  name: from-file\n  categories: [old]\n"
                 + "web:\n  token: file-token\n";
-        final String storage = "# mine too\ntype: H2\nhost: file-host\naddress-hash-key: '"
-                + FILE_KEY + "'\npool:\n  maximum-size: 3\n";
+        final String storage = "# mine too\ntype: H2\nhost: file-host\npool:\n  maximum-size: 3\n";
         this.write(ConfigFiles.CONFIG, config);
         this.write(ConfigFiles.STORAGE, storage);
         final ConfigService service = this.service(env(
@@ -70,8 +66,7 @@ class ConfigServiceEnvironmentTest {
                 "SAKURABANS_STORAGE_POOL_CONNECTION_TIMEOUT", "8s",
                 "SAKURABANS_STORAGE_SYNC_MODE", "SQL",
                 "SAKURABANS_STORAGE_SYNC_POLL_INTERVAL", "500ms",
-                "SAKURABANS_STORAGE_PROPERTIES", "{\"useSSL\": \"true\"}",
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY));
+                "SAKURABANS_STORAGE_PROPERTIES", "{\"useSSL\": \"true\"}"));
 
         service.load();
 
@@ -87,7 +82,6 @@ class ConfigServiceEnvironmentTest {
         assertThat(service.storage().sync().mode()).isEqualTo(SyncMode.SQL);
         assertThat(service.storage().sync().pollInterval()).isEqualTo(Duration.ofMillis(500));
         assertThat(service.storage().properties()).containsEntry("useSSL", "true");
-        assertThat(service.storage().addressHashKey()).isEqualTo(KEY);
         assertThat(Files.readString(this.dir.resolve(ConfigFiles.CONFIG))).isEqualTo(config);
         assertThat(Files.readString(this.dir.resolve(ConfigFiles.STORAGE))).isEqualTo(storage);
         // A key the environment doesn't set keeps the file's value.
@@ -96,43 +90,18 @@ class ConfigServiceEnvironmentTest {
 
     @Test
     void noFileAtAllWorksFromTheEnvironmentAlone() throws Exception {
-        final ConfigService service = this.service(env(
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY, "SAKURABANS_SERVER_NAME", "proxy-a"));
+        final ConfigService service = this.service(env("SAKURABANS_SERVER_NAME", "proxy-a"));
 
         service.load();
 
         assertThat(service.settings().server().name()).isEqualTo("proxy-a");
-        assertThat(service.storage().addressHashKey()).isEqualTo(KEY);
         assertThat(service.storage().type()).isEqualTo(StorageType.H2);
-    }
-
-    @Test
-    void freshInstallsWithTheKeyInTheEnvironmentGenerateNoneIntoTheFile() throws Exception {
-        final ConfigService service = this.service(env(
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY));
-
-        service.load();
-
-        final String created = Files.readString(this.dir.resolve(ConfigFiles.STORAGE));
-        assertThat(created).contains("\n" + AddressHashKeys.EMPTY_LINE + "\n")
-                .doesNotContain(KEY);
-        assertThat(service.storage().addressHashKey()).isEqualTo(KEY);
-        assertThat(this.logged()).noneMatch(line -> line.contains("new address-hash-key"));
-
-        // Without it, a fresh install still gets one.
-        final Path other = this.dir.resolve("other");
-        Files.createDirectories(other);
-        new ConfigService(other, this.log.logger(), Map.of()).load();
-        assertThat(Files.readString(other.resolve(ConfigFiles.STORAGE)))
-                .doesNotContain(AddressHashKeys.EMPTY_LINE);
-        assertThat(this.logged()).anyMatch(line -> line.contains("new address-hash-key"));
     }
 
     @Test
     void theJsonObjectIsTheBaseAndTheVariablesWin() throws Exception {
         final ConfigService service = this.service(env(
                 "SAKURABANS_CONFIG", "{\"server.name\": \"from-json\", \"storage.port\": 3310,"
-                        + " \"storage.address-hash-key\": \"" + KEY + "\","
                         + " \"storage\": {\"host\": \"json-host\"}}",
                 "SAKURABANS_STORAGE_HOST", "variable-host"));
 
@@ -141,7 +110,6 @@ class ConfigServiceEnvironmentTest {
         assertThat(service.settings().server().name()).isEqualTo("from-json");
         assertThat(service.storage().port()).isEqualTo(3310);
         assertThat(service.storage().host()).isEqualTo("variable-host");
-        assertThat(service.storage().addressHashKey()).isEqualTo(KEY);
     }
 
     @Test
@@ -166,14 +134,12 @@ class ConfigServiceEnvironmentTest {
                 });
 
         assertThatThrownBy(this.service(env(
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", "too-short",
                 "SAKURABANS_STORAGE_TABLE_PREFIX", "9bad prefix",
                 "SAKURABANS_STORAGE_POOL_MAXIMUM_SIZE", "0"))::load)
                 .isInstanceOfSatisfying(ConfigException.class, e ->
                         assertThat(e.errors()).extracting(ConfigIssue::path)
                                 // minimum-idle is now above the maximum too.
-                                .contains("SAKURABANS_STORAGE_ADDRESS_HASH_KEY",
-                                        "SAKURABANS_STORAGE_TABLE_PREFIX",
+                                .contains("SAKURABANS_STORAGE_TABLE_PREFIX",
                                         "SAKURABANS_STORAGE_POOL_MAXIMUM_SIZE"));
     }
 
@@ -182,7 +148,6 @@ class ConfigServiceEnvironmentTest {
         final String secret = "swordfish-and-more";
         final ConfigService service = this.service(env(
                 "SAKURABANS_STORAGE_PASSWORD", secret,
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", secret,
                 "SAKURABANS_WEB_TOKEN", secret + "-token",
                 "SAKURABANS_STORAGE_PORT", "oops"));
 
@@ -192,24 +157,21 @@ class ConfigServiceEnvironmentTest {
         final RecordingLogger quiet = new RecordingLogger();
         final ConfigService ok = new ConfigService(this.dir.resolve("ok"), quiet.logger(),
                 env("SAKURABANS_STORAGE_PASSWORD", secret,
-                        "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY,
                         "SAKURABANS_WEB_TOKEN", secret + "-token"));
         Files.createDirectories(this.dir.resolve("ok"));
         ok.load();
         assertThat(Stream.of("info", "warn", "error").flatMap(level ->
                 quiet.entries(level).stream()).map(RecordingLogger.Entry::format))
-                .noneMatch(line -> line.contains(secret) || line.contains(KEY))
+                .noneMatch(line -> line.contains(secret))
                 .anyMatch(line -> line.contains("SAKURABANS_STORAGE_PASSWORD")
                         && line.contains("SAKURABANS_WEB_TOKEN"));
-        assertThat(ok.storage().toString()).doesNotContain(secret, KEY);
+        assertThat(ok.storage().toString()).doesNotContain(secret);
         assertThat(ok.settings().toString()).doesNotContain(secret);
     }
 
     @Test
     void keysThatAreNotFileLevelStopTheStartWithHints() throws Exception {
-        final ConfigService service = this.service(env(
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY,
-                "SAKURABANS_REASONS_DEFAULT", "x"));
+        final ConfigService service = this.service(env("SAKURABANS_REASONS_DEFAULT", "x"));
 
         assertThatThrownBy(service::load).isInstanceOfSatisfying(ConfigException.class,
                 e -> assertThat(e.errors()).singleElement().satisfies(issue -> {
@@ -221,14 +183,13 @@ class ConfigServiceEnvironmentTest {
     @Test
     void theStartupNoticeNamesTheVariablesAndNeverTheValues() throws Exception {
         this.service(env(
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY,
                 "SAKURABANS_SERVER_NAME", "visible-name-123",
                 "SAKURABANS_CONFIG", "{\"storage.host\": \"db.internal\"}")).load();
 
         assertThat(this.logged()).anySatisfy(line -> {
             assertThat(line).contains("SAKURABANS_SERVER_NAME",
-                    "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", "SAKURABANS_CONFIG[storage.host]");
-            assertThat(line).doesNotContain("visible-name-123", KEY, "db.internal");
+                    "SAKURABANS_CONFIG[storage.host]");
+            assertThat(line).doesNotContain("visible-name-123", "db.internal");
         });
     }
 
@@ -245,8 +206,7 @@ class ConfigServiceEnvironmentTest {
     @Test
     void reloadingKeepsTheEnvironmentApplied() throws Exception {
         this.write(ConfigFiles.CONFIG, "server:\n  name: from-file\n");
-        final ConfigService service = this.service(env(
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", KEY, "SAKURABANS_SERVER_NAME", "kept"));
+        final ConfigService service = this.service(env("SAKURABANS_SERVER_NAME", "kept"));
         service.load();
         this.write(ConfigFiles.CONFIG, "server:\n  name: edited\n");
 

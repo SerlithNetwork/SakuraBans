@@ -117,7 +117,7 @@ class TemplateResetTest extends CommandTest {
     }
 
     @Test
-    void anAddressCanBeResetAndIsAuditedByItsHash() {
+    void anAddressCanBeResetAndIsAuditedByItsAddress() {
         final AddressVictim address = AddressVictim.of(this.home);
         this.apply("grief", address);
         this.apply("grief", address);
@@ -137,14 +137,9 @@ class TemplateResetTest extends CommandTest {
         Assertions.assertThat(this.next("grief", PlayerVictim.of(STEVE))).as("his own")
                 .isOne();
         Assertions.assertThat(this.next("chat", PlayerVictim.of(ALEX))).isZero();
-        final String hash = this.hasher.hex(this.home);
-        Assertions.assertThat(this.resets(SubjectType.ADDRESS_HASH, hash)).singleElement()
+        Assertions.assertThat(this.resets(SubjectType.ADDRESS, text)).singleElement()
                 .satisfies(entry -> Assertions.assertThat(entry.oldValue())
                         .isEqualTo("template uses of every template: 3 of 2 victims"));
-        final int literal = this.read(dsl -> dsl.fetchCount(SakuraTables.AUDIT_LOG,
-                SakuraTables.AUDIT_LOG.SUBJECT_ID.eq(text)
-                        .or(SakuraTables.AUDIT_LOG.OLD_VALUE.like("%" + text + "%"))));
-        Assertions.assertThat(literal).isZero();
     }
 
     @Test

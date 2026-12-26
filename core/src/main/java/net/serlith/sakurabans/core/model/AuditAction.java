@@ -14,8 +14,6 @@ public enum AuditAction {
     UPDATE,
     DELETE,
     FORGET_ADDRESS,
-    EXPORT,
-    ERASE,
     ALLOW,
     DISALLOW,
     IMPORT,

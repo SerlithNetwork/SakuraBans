@@ -7,7 +7,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.AddressVictim;
-import net.serlith.sakurabans.api.model.KnownAddress;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.alts.AltService;
 import net.serlith.sakurabans.core.command.*;
@@ -180,8 +179,6 @@ public final class AltCommands implements CommandModule {
                                 .map(address -> this.replies.address(actor, address))
                                 .collect(Collectors.joining(", "))),
                         Placeholders.country(alt.sharedAddresses().stream()
-                                .map(KnownAddress::address)
-                                .flatMap(Optional::stream)
                                 .map(this.countries::countryName)
                                 .flatMap(Optional::stream)
                                 .distinct()
@@ -265,15 +262,14 @@ public final class AltCommands implements CommandModule {
                         Placeholder.unparsed("name", name));
             for (final AddressRecord record : addresses) {
                 this.runner.send(actor, MessageKey.IPHISTORY_ENTRY,
-                        Placeholder.unparsed("address", record.address()
-                                .map(address -> this.address(actor, address))
-                                .orElseGet(() -> this.replies.address(actor, record))),
+                        Placeholder.unparsed("address",
+                                this.address(actor, record.address())),
                         Placeholder.unparsed("first_seen", this.formats.instant(
                                 record.firstSeen(), this.runner.locale(actor))),
                         Placeholder.unparsed("last_seen", this.formats.instant(
                                 record.lastSeen(), this.runner.locale(actor))),
                         Placeholder.unparsed("server", record.lastServer().orElse("")),
-                        this.replies.country(record));
+                        this.replies.country(record.address()));
             }
         });
     }

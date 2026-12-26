@@ -1,7 +1,6 @@
 package net.serlith.sakurabans.core.alts;
 
 import net.serlith.sakurabans.api.model.AddressStrictness;
-import net.serlith.sakurabans.api.model.KnownAddress;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
@@ -12,6 +11,7 @@ import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
 import net.serlith.sakurabans.core.util.Futures;
 
+import java.net.InetAddress;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.*;
@@ -87,10 +87,8 @@ public final class AltService implements AltLookup {
             if (hidden.hidesPlayer(alt.account().uuid(), alt.account().name())) {
                 continue;
             }
-            // A redacted address can't be tested against the hidden list: it stays shown.
-            final List<KnownAddress> shared = alt.sharedAddresses().stream()
-                    .filter(address -> address.address()
-                            .map(plain -> !hidden.hidesAddress(plain)).orElse(true))
+            final List<InetAddress> shared = alt.sharedAddresses().stream()
+                    .filter(address -> !hidden.hidesAddress(address))
                     .toList();
             if (shared.isEmpty() && !alt.sharedAddresses().isEmpty()) {
                 continue;

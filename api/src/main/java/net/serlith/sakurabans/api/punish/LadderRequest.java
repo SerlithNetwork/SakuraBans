@@ -2,7 +2,6 @@ package net.serlith.sakurabans.api.punish;
 
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.validation.FieldError;
-import net.serlith.sakurabans.api.validation.FieldError.Code;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.api.validation.Validator;
 import org.jspecify.annotations.Nullable;
@@ -129,15 +128,11 @@ public interface LadderRequest {
         /**
          * Checks the values without building.
          *
-         * @return every problem: {@code ladder} not an identifier, {@code victim} an
-         *         {@link ErasedAddressVictim}, {@code reason} too long
+         * @return every problem: {@code ladder} not an identifier, {@code reason} too long
          */
         public List<FieldError> validate() {
             return Validator.create()
                     .identifier("ladder", this.ladder)
-                    .check(!(this.victim instanceof ErasedAddressVictim), "victim",
-                            Code.NOT_ALLOWED,
-                            "an erased victim has no address; name the address or player instead")
                     .maxLength("reason", this.reason, Lengths.MAX_REASON)
                     .errors();
         }

@@ -122,7 +122,7 @@ class OnlinePlayerRepositoryTest extends DatabaseTest {
     void theAddressesOfTheOtherServersPlayersAreTheirLastRecordedOnes() {
         final InetAddress home = InetAddresses.parseLiteral("203.0.113.7").orElseThrow();
         final InetAddress office = InetAddresses.parseLiteral("2001:db8::9").orElseThrow();
-        final PlayerRepository players = new PlayerRepository(this.storage, this.hasher);
+        final PlayerRepository players = new PlayerRepository(this.storage);
         players.recordConnection(STEVE, "Steve", this.now.get(), home, null).join();
         players.recordConnection(ALEX, "Alex", this.now.get(), office, null).join();
         this.online.add(STEVE, SURVIVAL, this.now.get()).join();

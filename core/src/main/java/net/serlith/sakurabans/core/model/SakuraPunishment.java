@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import org.jspecify.annotations.Nullable;
 
+import java.net.InetAddress;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +27,7 @@ public record SakuraPunishment(
         @Nullable PunishmentEnd endOrNull,
         @Nullable PunishmentVoid voidingOrNull,
         List<Evidence> evidence,
-        @Nullable KnownAddress issuedAddressOrNull) implements Punishment {
+        @Nullable InetAddress issuedAddressOrNull) implements Punishment {
 
     public SakuraPunishment(final long id, final String displayId, final PunishmentType type,
             final boolean shadow, final Victim victim, final Operator operator,
@@ -75,7 +76,7 @@ public record SakuraPunishment(
     }
 
     @Override
-    public Optional<KnownAddress> issuedAddress() {
+    public Optional<InetAddress> issuedAddress() {
         return Optional.ofNullable(this.issuedAddressOrNull);
     }
 

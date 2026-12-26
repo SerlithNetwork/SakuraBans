@@ -26,9 +26,9 @@ class AltQueriesTest extends DatabaseTest {
 
     @BeforeEach
     void fixture() throws Exception {
-        this.punishments = new PunishmentRepository(this.storage, this.hasher,
+        this.punishments = new PunishmentRepository(this.storage,
                 new PunishmentMapper(Long::toString));
-        this.players = new PlayerRepository(this.storage, this.hasher);
+        this.players = new PlayerRepository(this.storage);
         this.shared = InetAddress.getByName("203.0.113.2");
         this.players.recordConnection(STEVE, "Steve", this.now.get(), this.shared, null).join();
         this.players.recordConnection(ALEX, "Alex", this.now.get(), this.shared, null).join();
@@ -50,9 +50,7 @@ class AltQueriesTest extends DatabaseTest {
 
         Assertions.assertThat(links).singleElement().satisfies(link -> {
             Assertions.assertThat(link.account().uuid()).isEqualTo(ALEX);
-            Assertions.assertThat(link.shared())
-                    .extracting(shared -> shared.address().orElseThrow())
-                    .containsExactly(this.shared);
+            Assertions.assertThat(link.shared()).containsExactly(this.shared);
         });
     }
 

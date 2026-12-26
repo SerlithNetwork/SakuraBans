@@ -28,8 +28,6 @@ import java.util.*;
 class AuditCommandsTest extends CommandTest {
 
     private static final UUID AUDITOR = UUID.fromString("5a0e1a7c-0d52-4b6e-8f0a-3f1d7a3a9b11");
-    private static final String HASH =
-            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
     private static final String WEBHOOK = "https://discord.example/api/webhooks/1/s3cr3t-t0ken";
 
     @Override
@@ -90,7 +88,7 @@ class AuditCommandsTest extends CommandTest {
         this.append(200, CONSOLE, AuditAction.UPDATE, SubjectType.SETTINGS, "settings global",
                 "{reasons.default=(file), limits:console-cooldown=(file)}",
                 "{reasons.default=Rules, limits:console-cooldown=5s}");
-        this.append(100, MODERATOR, AuditAction.ERASE, SubjectType.PLAYER, STEVE.toString(),
+        this.append(100, MODERATOR, AuditAction.RESET, SubjectType.PLAYER, STEVE.toString(),
                 null, "names=2");
     }
 
@@ -103,7 +101,7 @@ class AuditCommandsTest extends CommandTest {
 
         final List<String> texts = console.texts();
         Assertions.assertThat(texts.getFirst()).contains("Audit log (6, page 1/1)");
-        Assertions.assertThat(texts.get(1)).contains("erase", "player Steve", "by Mod (in-game)",
+        Assertions.assertThat(texts.get(1)).contains("reset", "player Steve", "by Mod (in-game)",
                 "names=2");
         Assertions.assertThat(texts.get(2)).contains("update", "settings global", "by Console",
                 "{reasons.default=(file), limits:console-cooldown=(file)}"
@@ -125,7 +123,7 @@ class AuditCommandsTest extends CommandTest {
         Assertions.assertThat(this.output(this.console, "sb audit --actor " + MOD))
                 .contains("(3,");
         Assertions.assertThat(this.output(this.console, "sb audit --player Steve"))
-                .contains("(1,", "erase");
+                .contains("(1,", "reset");
         Assertions.assertThat(this.output(this.console, "sb audit --id 7"))
                 .contains("(2,", "create", "edit_reason");
         Assertions.assertThat(this.output(this.console, "sb audit --id #7")).contains("(2,");
@@ -142,7 +140,7 @@ class AuditCommandsTest extends CommandTest {
         Assertions.assertThat(this.output(this.console, "sb audit --since 250s"))
                 .contains("(2,");
         Assertions.assertThat(this.output(this.console, "sb audit --since 250s --actor Mod"))
-                .contains("(1,", "erase");
+                .contains("(1,", "reset");
         Assertions.assertThat(this.output(this.console, "sb audit --actor console --action"
                 + " update --since 450s")).contains("(3,");
         Assertions.assertThat(this.output(this.console, "sb audit --actor Mod --action update"))
@@ -217,9 +215,10 @@ class AuditCommandsTest extends CommandTest {
                 null, "family");
         this.append(20, MODERATOR, AuditAction.FORGET_ADDRESS, SubjectType.PLAYER,
                 STEVE.toString(), "198.51.100.5", null);
-        this.append(10, MODERATOR, AuditAction.APPLY, SubjectType.ADDRESS_HASH, HASH, null,
+        this.append(10, MODERATOR, AuditAction.APPLY, SubjectType.ADDRESS, "198.51.100.6", null,
                 "template spam (no punishment)");
-        this.append(5, MODERATOR, AuditAction.RESET, SubjectType.VICTIM, "42", "uses", null);
+        this.append(5, MODERATOR, AuditAction.RESET, SubjectType.ADDRESS, "198.51.100.0/24",
+                "uses", null);
     }
 
     @Test
@@ -228,13 +227,10 @@ class AuditCommandsTest extends CommandTest {
 
         final String text = this.output(this.auditor(), "sb audit");
 
-        Assertions.assertThat(text).doesNotContain("198.51.100", "2001:db8:0:0", HASH, "9f86d081"
-                + "884c7d65");
+        Assertions.assertThat(text).doesNotContain("198.51.100", "2001:db8:0:0");
         Assertions.assertThat(text).contains("198.51.*.*", "2001:db8:*", "family");
         Assertions.assertThat(text).contains("198.51.*.*/24");
-        // The hash shows as a short label, not as anything like an address.
-        Assertions.assertThat(text).contains("address 9f86d081");
-        Assertions.assertThat(text).contains("victim 42");
+        Assertions.assertThat(text).contains("address 198.51.*.*");
         Assertions.assertThat(text).doesNotContainPattern("\\d+\\.\\d+\\.\\d+\\.\\d+");
         Assertions.assertThat(this.output(this.auditor(), "sb audit --id 9"))
                 .contains("198.51.*.*", "(1,");
@@ -245,8 +241,8 @@ class AuditCommandsTest extends CommandTest {
         this.addresses();
 
         Assertions.assertThat(this.output(this.auditor(Permissions.VIEW_IPS), "sb audit"))
-                .contains("198.51.100.77", "198.51.100.9", "198.51.100.5", "2001:db8:0:0:0:0:0:1")
-                .doesNotContain(HASH);
+                .contains("198.51.100.77", "198.51.100.9", "198.51.100.5", "198.51.100.6",
+                        "2001:db8:0:0:0:0:0:1");
         Assertions.assertThat(this.output(this.console, "sb audit")).contains("198.51.100.77");
     }
 
@@ -301,7 +297,7 @@ class AuditCommandsTest extends CommandTest {
         final JsonArray entries = json.getAsJsonArray("entries");
         Assertions.assertThat(entries).hasSize(3);
         final JsonObject first = entries.get(0).getAsJsonObject();
-        Assertions.assertThat(first.get("action").getAsString()).isEqualTo("erase");
+        Assertions.assertThat(first.get("action").getAsString()).isEqualTo("reset");
         Assertions.assertThat(first.get("subjectType").getAsString()).isEqualTo("player");
         Assertions.assertThat(first.get("subject").getAsString()).isEqualTo(STEVE.toString());
         Assertions.assertThat(first.get("new").getAsString()).isEqualTo("names=2");
@@ -355,14 +351,14 @@ class AuditCommandsTest extends CommandTest {
 
         this.run(this.auditor(), "sb audit export");
         final String masked = Files.readString(this.onlyExport());
-        Assertions.assertThat(masked).doesNotContain("198.51.100", "2001:db8:0:0", HASH)
-                .contains("198.51.*.*", "9f86d081");
+        Assertions.assertThat(masked).doesNotContain("198.51.100", "2001:db8:0:0")
+                .contains("198.51.*.*");
 
         Files.delete(this.onlyExport());
         this.now.set(this.now.get().plusSeconds(1));
         this.run(this.console, "sb audit export");
         Assertions.assertThat(Files.readString(this.onlyExport())).contains("198.51.100.77",
-                "198.51.100.5").doesNotContain(HASH);
+                "198.51.100.5");
     }
 
     private Path onlyExport() throws IOException {

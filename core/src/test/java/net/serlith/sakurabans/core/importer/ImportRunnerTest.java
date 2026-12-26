@@ -107,16 +107,12 @@ class ImportRunnerTest extends ImportTest {
     void badRowsAreCountedAndTheFirstFiftyListed() {
         IntStream.range(0, 60).forEach(i -> this.source.row(reader ->
                 reader.failure("bans", Integer.toString(i), "no victim")));
-        this.add(new ImportedPunishment(PunishmentType.BAN,
-                ErasedAddressVictim.of("ab".repeat(32), null), PlayerOperator.of(MOD, "Mod"),
-                this.ago(Duration.ofDays(1)), null, GlobalScope.INSTANCE, "",
-                false, null, null, "fake:bans:erased"));
         this.add(this.ban(STEVE, this.ago(Duration.ofDays(1)), "good"));
 
         final ImportReport report = this.importFrom(FakeSource.ID);
 
         Assertions.assertThat(report.imported()).isEqualTo(1);
-        Assertions.assertThat(report.failed()).isEqualTo(61);
+        Assertions.assertThat(report.failed()).isEqualTo(60);
         Assertions.assertThat(report.failures()).hasSize(50);
         Assertions.assertThat(report.failures().getFirst().externalId())
                 .isEqualTo("fake:bans:0");
@@ -249,7 +245,7 @@ class ImportRunnerTest extends ImportTest {
         Assertions.assertThat(this.players.names(STEVE).join())
                 .extracting(name -> name.name()).containsExactly("Steve", "OldSteve");
         Assertions.assertThat(this.players.addresses(STEVE).join()).singleElement()
-                .satisfies(known -> Assertions.assertThat(known.address()).contains(address));
+                .satisfies(known -> Assertions.assertThat(known.address()).isEqualTo(address));
         Assertions.assertThat(this.players.profile(ALEX).join()).isEmpty();
     }
 

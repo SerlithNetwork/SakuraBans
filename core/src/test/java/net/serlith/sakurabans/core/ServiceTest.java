@@ -14,7 +14,6 @@ import net.serlith.sakurabans.core.alts.SakuraAllowListService;
 import net.serlith.sakurabans.core.concurrent.Lifecycle;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.configuration.TemplateFiles;
-import net.serlith.sakurabans.core.data.SakuraPlayerDataService;
 import net.serlith.sakurabans.core.enforce.*;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
 import net.serlith.sakurabans.core.fake.FakePlatform;
@@ -110,7 +109,6 @@ public abstract class ServiceTest extends DatabaseTest {
     protected LockdownService lockdowns;
     protected SakuraSettingsService settingsService;
     protected SakuraMessageTemplateService messageTemplates;
-    protected SakuraPlayerDataService playerData;
     protected TemplateRepository templateRepository;
     protected SakuraTemplateService templates;
     protected TemplateActions templateActions;
@@ -144,7 +142,7 @@ public abstract class ServiceTest extends DatabaseTest {
     protected static String[] staffPermissions() {
         final List<String> nodes = new ArrayList<>(List.of(Permissions.PUNISH,
                 Permissions.ADMIN_TEMPLATES,
-                Permissions.ADMIN_SETTINGS, Permissions.ADMIN_MESSAGES, Permissions.ADMIN_PRIVACY,
+                Permissions.ADMIN_SETTINGS, Permissions.ADMIN_MESSAGES,
                 Permissions.ADMIN_STAFFROLLBACK));
         for (final PunishmentType type : PunishmentType.values()) {
             nodes.addAll(List.of(Permissions.punish(type), Permissions.revoke(type),
@@ -168,15 +166,15 @@ public abstract class ServiceTest extends DatabaseTest {
         this.names = new NameCache();
         this.scopes = new SakuraScopeService(this.config, this.platform, this.proxy(),
                 this.log.logger());
-        this.players = new PlayerRepository(this.storage, this.hasher);
+        this.players = new PlayerRepository(this.storage);
         this.displayIds = new DisplayIdCodec(new MetaRepository(this.storage), this.config);
         this.displayIds.load().join();
         this.syncService = new SyncService(this.published::add, this.log.logger());
         this.allowList = new SakuraAllowListService(
-                new AllowListRepository(this.storage, this.hasher), this.hasher, this.syncService,
+                new AllowListRepository(this.storage), this.syncService,
                 this.config, this.clock);
         this.allowList.reload().join();
-        this.punishments = new PunishmentRepository(this.storage, this.hasher,
+        this.punishments = new PunishmentRepository(this.storage,
                 new PunishmentMapper(this.displayIds::display), this.allowList);
         this.counts = new PunishmentCounts(this.punishments, this.totals, this.bus, this.config,
                 this.executors, this.clock, this.log.logger());
@@ -217,7 +215,7 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.notifications, this.log.logger());
         this.limits = new LimitService(this.config, this.permissions, new CooldownTracker(),
                 this.clock);
-        this.templateRepository = new TemplateRepository(this.storage, this.hasher,
+        this.templateRepository = new TemplateRepository(this.storage,
                 this.allowList);
         this.templates = new SakuraTemplateService(this.templateRepository,
                 new MetaRepository(this.storage), new TemplateFiles(this.dir),
@@ -241,12 +239,6 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.limits, this.exemption, this.bus, this.syncService, this.displayIds,
                 this.templates, this.templateRepository, this.templateActions, this.presence,
                 this.log.logger());
-        this.playerData = new SakuraPlayerDataService(new PlayerDataRepository(this.storage,
-                new PunishmentMapper(this.displayIds::display)), this.players,
-                new AuditRepository(this.storage), this.allowList, this.mutes, this.counts,
-                this.names,
-                this.authorization, this.syncService,
-                this.bus, this.clock);
         this.autoBans = new AltAutoBans(this.config, this.altService, this.allowList,
                 this.service, this.exemption, new MetaRepository(this.storage), this.bus,
                 this.notifications, this.syncService, this.clock, this.log.logger());
@@ -262,8 +254,6 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.log.logger());
         this.sweeper = new ExpirySweeper(this.lease,
                 new AuditRetention(new AuditRepository(this.storage), this.config, this.clock,
-                        this.log.logger()),
-                new AddressSweep(new AddressRepository(this.storage), this.clock,
                         this.log.logger()),
                 this.punishments, this.mutes, this.enforcer,
                 this.syncService, this.bus, this.executors, this.platform, this.clock,
@@ -289,13 +279,13 @@ public abstract class ServiceTest extends DatabaseTest {
                 this.scopes,
                 this.platform, this.notifications, this.config, this.clock, this.allowList,
                 this.templates, this.lockdowns, this.settingsService,
-                this.messageTemplates, this.playerData, this.ranges, this.displayIds,
+                this.messageTemplates, this.ranges, this.displayIds,
                 this.log.logger());
     }
 
     /** The import framework wired like {@code CoreComponents} does, with these sources. */
     protected final ImportJobs importJobs(final ImportSources sources) {
-        final ImportRepository repository = new ImportRepository(this.storage, this.hasher);
+        final ImportRepository repository = new ImportRepository(this.storage);
         return new ImportJobs(sources,
                 new ImportRunner(repository, this.clock, this.log.logger()),
                 new SelfImport(repository, this.log.logger()), repository, this.lease,

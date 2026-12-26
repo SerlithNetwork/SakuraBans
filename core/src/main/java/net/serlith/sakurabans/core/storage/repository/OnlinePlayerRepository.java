@@ -2,7 +2,6 @@ package net.serlith.sakurabans.core.storage.repository;
 
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbInstances;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbOnlinePlayers;
 import net.serlith.sakurabans.core.storage.dbo.tables.SbPlayers;
@@ -112,14 +111,12 @@ public final class OnlinePlayerRepository {
             final Instant aliveSince) {
         final SbOnlinePlayers table = SakuraTables.ONLINE_PLAYERS;
         final SbPlayers players = SakuraTables.PLAYERS;
-        final SbAddresses addresses = SakuraTables.ADDRESSES;
-        return this.storage.read(dsl -> dsl.selectDistinct(addresses.ADDRESS)
+        return this.storage.read(dsl -> dsl.selectDistinct(players.LAST_ADDRESS)
                 .from(table)
                 .join(players).on(players.UUID.eq(table.UUID))
-                .join(addresses).on(addresses.HASH.eq(players.LAST_ADDRESS_HASH))
-                .where(addresses.ADDRESS.isNotNull())
+                .where(players.LAST_ADDRESS.isNotNull())
                 .and(elsewhere(self, aliveSince))
-                .fetch(addresses.ADDRESS));
+                .fetch(players.LAST_ADDRESS));
     }
 
     private static Condition elsewhere(final String self, final Instant aliveSince) {

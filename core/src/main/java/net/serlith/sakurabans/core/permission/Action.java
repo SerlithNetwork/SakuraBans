@@ -42,7 +42,6 @@ public sealed interface Action {
             TEMPLATES,
             SETTINGS,
             MESSAGES,
-            PLAYER_DATA,
             ROLLBACK
         }
     }

@@ -222,8 +222,6 @@ screen:
 # squares with an exclamation mark drawn in a second colour (a space is narrower than a square
 # in Minecraft's font, so the mark can't be left blank), and the text to its right.
 victim:
-  # How a punishment names an address removed by /sb privacy erase.
-  erased-address: erased address
   # A banned player on a server that lets banned players in (enforcement.servers-without-login-check
   # on a proxy, enforcement.login-check: false on a backend): when they join, and when a ban is
   # enforced while they are there or sends them there.
@@ -462,7 +460,6 @@ command:
     reset: 'Delete, end or prune punishments in bulk (console only)'
     accept-alts: 'Accept automatic alt bans (alts.auto-ban; console only)'
     addlogin: 'Record a login as if the player had joined'
-    privacy: 'Export or erase a player''s data'
     audit: 'Show or export the audit log'
     import: 'Import punishments from another plugin or database'
   invalid: '<prefix><danger>That doesn''t work: <details></danger>'
@@ -700,8 +697,7 @@ audit:
     player: '<main>player</main> <accent><id></accent>'
     allow-list: '<main>allow list</main> <accent><id></accent>'
     import: '<main>import</main> <accent><id></accent>'
-    address-hash: '<main>address</main> <accent><id></accent>'
-    victim: '<main>victim</main> <accent><id></accent>'
+    address: '<main>address</main> <accent><id></accent>'
   exported: '<prefix><main>Exported <accent><count></accent> audit entries to <file>.</main>'
   unknown-action: '<prefix><danger>There is no audit action <input>. Use one of: <actions>.</danger>'
   invalid-page: '<prefix><danger>''<input>'' is not a page of the audit log: give a number from 1, or a filter like --actor.</danger>'
@@ -842,13 +838,6 @@ editor:
     replayed: '<prefix><highlight>These changes were already applied; save again in the editor to send new ones.</highlight>'
     summary: '<prefix><main>Applied <applied>, unchanged <unchanged>, conflicts <conflicts>.</main>'
     conflict-hint: '<prefix><highlight>Open a new session with /sb editor to see what changed meanwhile.</highlight>'
-privacy:
-  exported: '<prefix><main>Exported the data of <accent><name></accent> to <file>: <received> punishments received, <issued> issued.</main>'
-  erase:
-    confirm: '<prefix><highlight>This erases the names of <name> (<uuid>) and keeps its addresses only as hashes. Its links to its addresses, its alts and its punishments stay and still apply. An address is stored in plain text again when anyone joins from it. It can''t be undone. Run it again with --confirm within 30 seconds.</highlight>'
-  erased: '<prefix><main>Erased <accent><name></accent>: <names> names removed, <addresses> addresses kept only as hashes, <evidence> evidence links removed, <redacted> staff name records redacted. <kept> punishments and the links to its addresses kept; an address returns to plain text when anyone joins from it.</main>'
-  failure:
-    forbidden: '<prefix><danger>You may not do that.</danger>'
 import:
   unknown-source: '<prefix><danger>There is no import source <source>. Use one of: <sources>.</danger>'
   confirm: '<prefix><highlight>The import from <source> reads <rows>. Run it again with --confirm within 30 seconds to import, or with --dry-run to only check it.</highlight>'

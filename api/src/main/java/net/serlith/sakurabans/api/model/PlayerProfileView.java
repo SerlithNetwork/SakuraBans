@@ -19,10 +19,9 @@ public interface PlayerProfileView {
     UUID uuid();
 
     /**
-     * The last name seen. An account whose personal data was erased has no name until it joins
-     * again: this is then the text of its {@link #uuid()}.
+     * The last name seen.
      *
-     * @return the name, at most {@link Lengths#MAX_PLAYER_NAME} characters, or the UUID's text
+     * @return the name, at most {@link Lengths#MAX_PLAYER_NAME} characters
      */
     String name();
 
@@ -43,7 +42,7 @@ public interface PlayerProfileView {
     /**
      * The address of the last join.
      *
-     * @return the address, or empty if addresses aren't recorded or it was redacted
+     * @return the address, or empty if addresses aren't recorded
      */
     Optional<InetAddress> lastAddress();
 }

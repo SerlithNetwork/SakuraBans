@@ -7,11 +7,8 @@ import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.security.SecureRandom;
 import java.time.Duration;
 
 public final class ConfigFiles {
@@ -38,29 +35,11 @@ public final class ConfigFiles {
     }
 
     static Path ensureDefault(final Path directory, final String name) throws IOException {
-        return ensureDefault(directory, name, true);
-    }
-
-    /**
-     * Copies the shipped file if there is none. {@code generateKey} false leaves the
-     * {@code address-hash-key} of a fresh {@code storage.yml} empty, because the environment
-     * supplies it.
-     */
-    static Path ensureDefault(final Path directory, final String name,
-            final boolean generateKey) throws IOException {
         final Path file = directory.resolve(name);
         if (Files.notExists(file)) {
             Files.createDirectories(directory);
             try (InputStream input = defaultResource(name)) {
-                if (name.equals(STORAGE) && generateKey) {
-                    // A fresh install's only key; an existing file is never rewritten.
-                    Files.writeString(file, AddressHashKeys.withGeneratedKey(
-                            new String(input.readAllBytes(), StandardCharsets.UTF_8),
-                            new SecureRandom()), StandardCharsets.UTF_8,
-                            StandardOpenOption.CREATE_NEW);
-                } else {
-                    Files.copy(input, file);
-                }
+                Files.copy(input, file);
             }
         }
         return file;

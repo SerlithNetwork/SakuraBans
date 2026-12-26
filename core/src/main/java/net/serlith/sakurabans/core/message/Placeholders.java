@@ -137,7 +137,6 @@ public final class Placeholders {
             case AddressVictim address -> Optional.of(address.address());
             case CompositeVictim composite -> Optional.of(composite.address());
             case PlayerVictim player -> Optional.empty();
-            case ErasedAddressVictim erased -> Optional.empty();
             case AddressRangeVictim range -> Optional.empty();
         };
     }
@@ -146,7 +145,6 @@ public final class Placeholders {
         return switch (punishment.victim()) {
             case PlayerVictim player -> Optional.of(player.uuid());
             case CompositeVictim composite -> Optional.of(composite.uuid());
-            case ErasedAddressVictim erased -> erased.uuid();
             case AddressVictim address -> Optional.empty();
             case AddressRangeVictim range -> Optional.empty();
         };
@@ -181,12 +179,6 @@ public final class Placeholders {
             case AddressRangeVictim range -> showAddresses
                     ? range.network().getHostAddress() + "/" + range.prefixLength()
                     : InetAddresses.censor(range.network()) + "/" + range.prefixLength();
-            case ErasedAddressVictim erased -> {
-                final String text =
-                        this.messages.renderPlain(MessageKey.VICTIM_ERASED_ADDRESS, locale);
-                yield erased.uuid().map(uuid -> name(uuid, names) + " (" + text + ")")
-                        .orElse(text);
-            }
         };
     }
 

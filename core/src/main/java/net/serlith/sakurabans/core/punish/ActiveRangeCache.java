@@ -83,7 +83,6 @@ public final class ActiveRangeCache {
     private CompletableFuture<List<InetAddress>> addresses(final UUID uuid,
             final @Nullable InetAddress address, final AddressStrictness strictness,
             final Instant now) {
-        final Set<String> allowed = this.policy.allowedAddressHashes();
         final List<InetAddress> found = new ArrayList<>();
         if (address != null && !this.policy.addressAllowed(address)) {
             found.add(address);
@@ -97,9 +96,8 @@ public final class ActiveRangeCache {
                 final boolean recent = expiration
                         .map(limit -> !record.lastSeen().isBefore(now.minus(limit)))
                         .orElse(true);
-                // A redacted address has no plaintext to test a range against: skipped.
-                if (recent && !allowed.contains(record.hash())) {
-                    record.address().ifPresent(found::add);
+                if (recent && !this.policy.addressAllowed(record.address())) {
+                    found.add(record.address());
                 }
             }
             return found;

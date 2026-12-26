@@ -1,5 +1,7 @@
 package net.serlith.sakurabans.core.storage.repository;
 
+import net.serlith.sakurabans.core.util.InetAddresses;
+
 import java.net.InetAddress;
 import java.time.Duration;
 import java.util.Optional;
@@ -15,13 +17,8 @@ public interface AltPolicy {
         }
 
         @Override
-        public Set<String> allowedAddressHashes() {
+        public Set<InetAddress> allowedAddresses() {
             return Set.of();
-        }
-
-        @Override
-        public boolean addressAllowed(final InetAddress address) {
-            return false;
         }
 
         @Override
@@ -32,10 +29,12 @@ public interface AltPolicy {
 
     Set<UUID> allowedAccounts();
 
-    /** The keyed hashes (lower-case hex) of the allow-listed addresses, redacted ones too. */
-    Set<String> allowedAddressHashes();
+    /** Normalized ({@code InetAddresses.normalize}). */
+    Set<InetAddress> allowedAddresses();
 
-    boolean addressAllowed(InetAddress address);
+    default boolean addressAllowed(final InetAddress address) {
+        return this.allowedAddresses().contains(InetAddresses.normalize(address));
+    }
 
     Optional<Duration> recordExpiration();
 

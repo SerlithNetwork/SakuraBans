@@ -6,16 +6,12 @@ import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
-import net.serlith.sakurabans.core.storage.dbo.tables.SbAddresses;
 import net.serlith.sakurabans.core.util.ReleaseChannel;
 import org.jooq.*;
-import org.jooq.Record;
-import org.jooq.impl.DSL;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -43,8 +39,6 @@ public abstract class DatabaseTest {
     protected final AtomicReference<Instant> now =
             new AtomicReference<>(Instant.parse("2026-11-19T12:00:00Z"));
     protected final InstantSource clock = () -> this.now.get();
-    /** Keyed by {@link StorageService#start} with the test's {@code address-hash-key}. */
-    protected final AddressHasher hasher = new AddressHasher();
     protected ConfigService config;
     protected StorageService storage;
 
@@ -76,7 +70,7 @@ public abstract class DatabaseTest {
         this.config = TestConfig.load(this.dir, this.baseConfigYaml() + this.configYaml(),
                 this.log, this.environment());
         this.storage = new StorageService(this.dir, this.config,
-                new SchemaManager(this.log.logger(), ReleaseChannel.current()), this.hasher,
+                new SchemaManager(this.log.logger(), ReleaseChannel.current()),
                 this.executors, this.log.logger());
         this.storage.start();
     }
@@ -124,26 +118,16 @@ public abstract class DatabaseTest {
         return this.read(dsl -> dsl.fetchCount(table, condition));
     }
 
-    /**
-     * A victim row's kind, UUID and address bytes: a range's network, the address of an address
-     * or composite victim from {@code sb_addresses} (null when redacted), null for a player.
-     */
+    /** A victim row's kind, UUID and address bytes (null for a player). */
     protected final Record3<VictimKind, UUID, byte[]> victimRow(final long victimId) {
-        final SbAddresses address = SakuraTables.ADDRESSES;
-        final Record row = this.read(dsl -> dsl.select(SakuraTables.VICTIMS.fields())
-                .select(address.ADDRESS)
+        final Record3<VictimKind, UUID, byte[]> row = this.read(dsl -> dsl.select(
+                        SakuraTables.VICTIMS.KIND, SakuraTables.VICTIMS.UUID,
+                        SakuraTables.VICTIMS.ADDRESS)
                 .from(SakuraTables.VICTIMS)
-                .leftJoin(address).on(address.HASH.eq(SakuraTables.VICTIMS.ADDRESS_HASH))
                 .where(SakuraTables.VICTIMS.ID.eq(victimId)).fetchSingle());
-        final VictimKind kind = row.get(SakuraTables.VICTIMS.KIND);
-        final InetAddress plain = row.get(address.ADDRESS);
-        final byte[] bytes = kind == VictimKind.ADDRESS_RANGE
-                ? row.get(SakuraTables.VICTIMS.NETWORK)
-                : kind == VictimKind.PLAYER || plain == null ? null : plain.getAddress();
-        final Record3<VictimKind, UUID, byte[]> result = DSL.using(SQLDialect.DEFAULT)
-                .newRecord(SakuraTables.VICTIMS.KIND, SakuraTables.VICTIMS.UUID,
-                        SakuraTables.VICTIMS.NETWORK);
-        result.values(kind, row.get(SakuraTables.VICTIMS.UUID), bytes);
-        return result;
+        if (row.value1() == VictimKind.PLAYER) {
+            row.value3(null);
+        }
+        return row;
     }
 }

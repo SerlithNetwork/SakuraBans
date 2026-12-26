@@ -81,8 +81,8 @@ class BanManagerSourceTest extends ImportTest {
         Assertions.assertThat(this.count(SakuraTables.PLAYER_ADDRESSES)).isEqualTo(4);
         Assertions.assertThat(this.count(SakuraTables.PLAYER_ADDRESSES,
                 SakuraTables.PLAYER_ADDRESSES.UUID.eq(ALEX).and(
-                        SakuraTables.PLAYER_ADDRESSES.ADDRESS_HASH.eq(this.hasher.hash(
-                                InetAddress.getByName("2001:db8::1")))))).isEqualTo(1);
+                        SakuraTables.PLAYER_ADDRESSES.ADDRESS.eq(
+                                InetAddress.getByName("2001:db8::1"))))).isEqualTo(1);
 
         final SbPunishmentsRecord steve = this.stored("player_bans:1");
         Assertions.assertThat(steve.type()).isEqualTo(PunishmentType.BAN);

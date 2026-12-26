@@ -43,9 +43,7 @@ class EnvironmentOverridesTest {
                 .containsEntry("SAKURABANS_STORAGE_POOL_MAXIMUM_SIZE",
                         "storage.pool.maximum-size")
                 .containsEntry("SAKURABANS_STORAGE_SYNC_POLL_INTERVAL",
-                        "storage.sync.poll-interval")
-                .containsEntry("SAKURABANS_STORAGE_ADDRESS_HASH_KEY",
-                        "storage.address-hash-key");
+                        "storage.sync.poll-interval");
         assertThat(new HashSet<>(variables.values())).hasSameSizeAs(variables.values());
         // 7 of config.yml (4 of them geoip), and exactly the keys of the storage model.
         assertThat(variables.keySet().stream().filter(name ->
@@ -57,7 +55,7 @@ class EnvironmentOverridesTest {
                         "storage.properties", "storage.pool.maximum-size",
                         "storage.pool.minimum-idle", "storage.pool.connection-timeout",
                         "storage.pool.max-lifetime", "storage.sync.mode",
-                        "storage.sync.poll-interval", "storage.address-hash-key");
+                        "storage.sync.poll-interval");
         assertThat(EnvironmentOverrides.variableFor(ConfigFiles.STORAGE, "pool.max-lifetime"))
                 .contains("SAKURABANS_STORAGE_POOL_MAX_LIFETIME");
     }
@@ -129,7 +127,6 @@ class EnvironmentOverridesTest {
     void appliedNamesWhatIsSetAndNeverTheValueOfSecrets() {
         final EnvironmentOverrides overrides = of(
                 "SAKURABANS_STORAGE_PASSWORD", "hunter2hunter2",
-                "SAKURABANS_STORAGE_ADDRESS_HASH_KEY", "k".repeat(40),
                 "SAKURABANS_WEB_TOKEN", "tokentokentoken",
                 "SAKURABANS_STORAGE_PROPERTIES", "{\"password\": \"p4ssw0rd!\"}",
                 "SAKURABANS_STORAGE_HOST", "db.example.org");
@@ -138,8 +135,8 @@ class EnvironmentOverridesTest {
                 .isSorted();
         assertThat(overrides.applied()).filteredOn(EnvironmentOverrides.Applied::secret)
                 .extracting(EnvironmentOverrides.Applied::key)
-                .containsExactlyInAnyOrder("storage.password", "storage.address-hash-key",
-                        "web.token", "storage.properties")
+                .containsExactlyInAnyOrder("storage.password", "web.token",
+                        "storage.properties")
                 .allSatisfy(key -> assertThat(overrides.applied().stream()
                         .filter(applied -> applied.key().equals(key)).findFirst().orElseThrow()
                         .value()).isNull());
@@ -148,8 +145,6 @@ class EnvironmentOverridesTest {
                         assertThat(applied.value()).isEqualTo("db.example.org"));
         assertThat(overrides.applied().toString()).doesNotContain("hunter2hunter2", "tokentoken",
                 "p4ssw0rd");
-        assertThat(overrides.supplies(ConfigFiles.STORAGE, "address-hash-key")).isTrue();
-        assertThat(overrides.supplies(ConfigFiles.STORAGE, "port")).isFalse();
     }
 
     @Test

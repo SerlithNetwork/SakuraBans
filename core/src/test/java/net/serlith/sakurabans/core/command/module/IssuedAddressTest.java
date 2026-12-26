@@ -15,7 +15,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.util.UUID;
 
-/** The punishment-time address ({@code sb_punishments.issued_address_hash}) and /sb info. */
+/** The punishment-time address ({@code sb_punishments.issued_address}) and /sb info. */
 class IssuedAddressTest extends CommandTest {
 
     private static final UUID VIEWER = UUID.fromString("5b1c3d2e-0000-4000-8000-0000000000aa");
@@ -55,12 +55,7 @@ class IssuedAddressTest extends CommandTest {
 
         final Punishment ban = this.punish(PlayerVictim.of(STEVE));
 
-        Assertions.assertThat(ban.issuedAddress()).hasValueSatisfying(issued -> {
-            Assertions.assertThat(issued.address()).contains(current);
-            Assertions.assertThat(issued.hash()).isEqualTo(this.hasher.hex(current));
-        });
-        Assertions.assertThat(this.count(SakuraTables.ADDRESSES,
-                SakuraTables.ADDRESSES.ADDRESS.eq(current))).as("stored on the way").isOne();
+        Assertions.assertThat(ban.issuedAddress()).contains(current);
     }
 
     @Test
@@ -68,11 +63,10 @@ class IssuedAddressTest extends CommandTest {
         this.connect(STEVE, ip("198.51.100.60"));
         this.connect(STEVE, this.home);
 
-        Assertions.assertThat(this.punish(PlayerVictim.of(STEVE)).issuedAddress()
-                .flatMap(KnownAddress::address)).contains(this.home);
-        Assertions.assertThat(this.punish(CompositeVictim.of(STEVE, ip("203.0.113.99")))
-                .issuedAddress().flatMap(KnownAddress::address)).as("composite")
+        Assertions.assertThat(this.punish(PlayerVictim.of(STEVE)).issuedAddress())
                 .contains(this.home);
+        Assertions.assertThat(this.punish(CompositeVictim.of(STEVE, ip("203.0.113.99")))
+                .issuedAddress()).as("composite").contains(this.home);
     }
 
     @Test
@@ -83,22 +77,6 @@ class IssuedAddressTest extends CommandTest {
         Assertions.assertThat(this.punish(AddressVictim.of(this.home)).issuedAddress()).isEmpty();
         Assertions.assertThat(this.punish(AddressRangeVictim.of(ip("203.0.113.0"), 24))
                 .issuedAddress()).isEmpty();
-    }
-
-    @Test
-    void redactedIssuedAddressKeepsItsHash() {
-        this.connect(STEVE, this.home);
-        final Punishment ban = this.punish(PlayerVictim.of(STEVE));
-        this.read(dsl -> dsl.update(SakuraTables.ADDRESSES)
-                .setNull(SakuraTables.ADDRESSES.ADDRESS).execute());
-
-        Assertions.assertThat(this.reload(ban).issuedAddress()).hasValueSatisfying(issued -> {
-            Assertions.assertThat(issued.redacted()).isTrue();
-            Assertions.assertThat(issued.hash()).isEqualTo(this.hasher.hex(this.home));
-        });
-        this.run(this.console, "sb info " + ban.id());
-        Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains("Address when punished: erased address");
     }
 
     @Test

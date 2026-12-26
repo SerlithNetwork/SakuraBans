@@ -288,9 +288,8 @@ public final class NotificationService {
                 this.throttle.hold(joinKey(composite.uuid()), window);
                 this.throttle.hold(addressKey(composite.address()), window);
             }
-            // A range or an erased address names nobody: only the players it reached here.
+            // A range names nobody: only the players it reached here.
             case AddressRangeVictim range -> {}
-            case ErasedAddressVictim erased -> {}
         }
         players.forEach(uuid -> this.throttle.hold(joinKey(uuid), window));
     }

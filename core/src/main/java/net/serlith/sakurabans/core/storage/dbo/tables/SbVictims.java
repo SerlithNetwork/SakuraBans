@@ -26,15 +26,12 @@ public final class SbVictims extends SbTable<SbVictimsRecord> {
     public final TableField<SbVictimsRecord, UUID> UUID = createField(
             DSL.name("uuid"), SbTypes.UUID.nullable(false), this, "");
 
-    // A range's network; the addresses of address and composite victims are in sb_addresses.
-    public final TableField<SbVictimsRecord, byte[]> NETWORK = createField(
-            DSL.name("network"), SbTypes.varbinary(16).nullable(true), this, "");
+    // Empty for a player; a range's network.
+    public final TableField<SbVictimsRecord, byte[]> ADDRESS = createField(
+            DSL.name("address"), SbTypes.varbinary(16).nullable(false), this, "");
 
     public final TableField<SbVictimsRecord, Short> PREFIX_LENGTH = createField(
             DSL.name("prefix_length"), SQLDataType.SMALLINT.nullable(false), this, "");
-
-    public final TableField<SbVictimsRecord, byte[]> ADDRESS_HASH = createField(
-            DSL.name("address_hash"), SbTypes.binary(32).nullable(false), this, "");
 
     public SbVictims(final String prefix) {
         this(prefix, DSL.name(prefix + "victims"), null);
@@ -64,24 +61,25 @@ public final class SbVictims extends SbTable<SbVictimsRecord> {
     public List<Index> getIndexes() {
         return List.of(
                 Indexes.VICTIMS_UUID_IX,
-                Indexes.VICTIMS_ADDRESS_HASH_IX);
+                Indexes.VICTIMS_ADDRESS_IX);
     }
 
     @Override
     public List<Constraint> checks() {
         return List.of(
                 this.check("shape_ck",
-                        octets(this.ADDRESS_HASH).eq(32).and(
-                        this.KIND.in(VictimKind.PLAYER, VictimKind.ADDRESS, VictimKind.COMPOSITE)
-                                .and(this.NETWORK.isNull())
+                        this.KIND.eq(VictimKind.PLAYER)
+                                .and(octets(this.ADDRESS).eq(0))
                                 .and(this.PREFIX_LENGTH.eq((short) 0))
+                                .or(this.KIND.in(VictimKind.ADDRESS, VictimKind.COMPOSITE)
+                                .and(octets(this.ADDRESS).in(4, 16))
+                                .and(this.PREFIX_LENGTH.eq((short) 0)))
                                 .or(this.KIND.eq(VictimKind.ADDRESS_RANGE)
-                                .and(this.NETWORK.isNotNull())
-                                .and(this.prefixIs(4, 1, 32).or(this.prefixIs(16, 1, 128)))))));
+                                .and(this.prefixIs(4, 1, 32).or(this.prefixIs(16, 1, 128))))));
     }
 
     private Condition prefixIs(final int bytes, final int min, final int max) {
-        return octets(this.NETWORK).eq(bytes)
+        return octets(this.ADDRESS).eq(bytes)
                 .and(this.PREFIX_LENGTH.between((short) min, (short) max));
     }
 

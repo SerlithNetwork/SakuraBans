@@ -5,7 +5,6 @@ import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
 import net.serlith.sakurabans.api.template.*;
 import net.serlith.sakurabans.core.model.*;
-import net.serlith.sakurabans.core.storage.AddressHasher;
 import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.dbo.DurationMode;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
@@ -13,6 +12,7 @@ import net.serlith.sakurabans.core.storage.dbo.ScopeKind;
 import net.serlith.sakurabans.core.storage.dbo.VictimKind;
 import net.serlith.sakurabans.core.storage.dbo.records.SbTemplatesRecord;
 import net.serlith.sakurabans.core.storage.dbo.tables.*;
+import net.serlith.sakurabans.core.util.InetAddresses;
 import net.serlith.sakurabans.core.util.Scopes;
 import org.jooq.*;
 import org.jooq.impl.DSL;
@@ -30,13 +30,11 @@ public final class TemplateRepository {
     private static final String SEPARATOR = "\n";
 
     private final StorageService storage;
-    private final AddressHasher hasher;
     private final AltPolicy policy;
 
-    public TemplateRepository(final StorageService storage, final AddressHasher hasher,
+    public TemplateRepository(final StorageService storage,
             final AltPolicy policy) {
         this.storage = storage;
-        this.hasher = hasher;
         this.policy = policy;
     }
 
@@ -254,17 +252,17 @@ public final class TemplateRepository {
             return CompletableFuture.completedFuture(Map.of());
         }
         return this.storage.read(dsl -> counts(dsl, templates, victim, addressShared, since, now,
-                this.policy, this.hasher));
+                this.policy));
     }
 
     /** The victim's step on a ladder now ({@link LadderCount}). */
     public CompletableFuture<Integer> step(final Victim victim, final LadderCount count) {
-        return this.storage.read(dsl -> countStep(dsl, victim, count, this.policy, this.hasher));
+        return this.storage.read(dsl -> countStep(dsl, victim, count, this.policy));
     }
 
     private static Map<String, Long> counts(final DSLContext dsl, final Set<String> templates,
             final Victim victim, final boolean addressShared, final @Nullable Instant since,
-            final Instant now, final AltPolicy policy, final AddressHasher hasher) {
+            final Instant now, final AltPolicy policy) {
         if (templates.isEmpty()) {
             return Map.of();
         }
@@ -272,7 +270,7 @@ public final class TemplateRepository {
         final SbPunishments p = SakuraTables.PUNISHMENTS;
         final List<Condition> conditions = new ArrayList<>();
         conditions.add(u.TEMPLATE.in(templates));
-        conditions.add(u.VICTIM_ID.in(victims(victim, addressShared, now, policy, hasher)));
+        conditions.add(u.VICTIM_ID.in(victims(victim, addressShared, now, policy)));
         conditions.add(DSL.notExists(DSL.selectOne().from(p)
                 .where(p.ID.eq(u.PUNISHMENT_ID))
                 .and(p.VOIDED_AT.isNotNull())));
@@ -289,10 +287,10 @@ public final class TemplateRepository {
     }
 
     private static int countStep(final DSLContext dsl, final Victim victim,
-            final LadderCount count, final AltPolicy policy, final AddressHasher hasher) {
+            final LadderCount count, final AltPolicy policy) {
         long points = 0;
         for (final Map.Entry<String, Long> used : counts(dsl, count.weights().keySet(), victim,
-                count.addressShared(), count.since(), count.now(), policy, hasher).entrySet()) {
+                count.addressShared(), count.since(), count.now(), policy).entrySet()) {
             points += used.getValue() * count.weights().getOrDefault(used.getKey(), 0);
         }
         return count.stepFor().applyAsInt(points);
@@ -307,9 +305,9 @@ public final class TemplateRepository {
      * the same step.
      */
     static OptionalInt changedStep(final DSLContext dsl, final Victim victim,
-            final ExpectedStep expected, final AltPolicy policy, final AddressHasher hasher) {
-        VictimRepository.lock(dsl, hasher, victim, expected.count().now());
-        final int now = countStep(dsl, victim, expected.count(), policy, hasher);
+            final ExpectedStep expected, final AltPolicy policy) {
+        VictimRepository.lock(dsl, victim);
+        final int now = countStep(dsl, victim, expected.count(), policy);
         return now == expected.step() ? OptionalInt.empty() : OptionalInt.of(now);
     }
 
@@ -336,14 +334,13 @@ public final class TemplateRepository {
             final DSLContext dsl = configuration.dsl();
             if (expected != null) {
                 final OptionalInt changed = changedStep(dsl, use.victim(), expected,
-                        this.policy, this.hasher);
+                        this.policy);
                 if (changed.isPresent()) {
                     return new UseOutcome.StepChanged(changed.getAsInt());
                 }
             }
-            final long id = insertUse(dsl, this.hasher, use, null);
-            final Subject subject = victimSubject(dsl, this.hasher, use.victim(),
-                    use.createdAt());
+            final long id = insertUse(dsl, use, null);
+            final Subject subject = victimSubject(use.victim());
             AuditRepository.append(dsl, use.createdAt(), use.actor(), AuditAction.APPLY,
                     subject.type(), subject.id(), null,
                     "template " + use.template()
@@ -392,7 +389,7 @@ public final class TemplateRepository {
             final int deleted = dsl.deleteFrom(SakuraTables.TEMPLATE_USES).where(which)
                     .execute();
             final ResetCount done = new ResetCount(deleted, found.victims());
-            final Subject subject = victimSubject(dsl, this.hasher, target, at);
+            final Subject subject = victimSubject(target);
             AuditRepository.append(dsl, at, actor, AuditAction.RESET, subject.type(),
                     subject.id(), "template uses of "
                             + (template == null ? "every template" : template) + ": "
@@ -408,7 +405,7 @@ public final class TemplateRepository {
         Condition any = DSL.falseCondition();
         for (final ResetSelection selection : selections) {
             final Condition victims = u.VICTIM_ID.in(victims(target, selection.addressShared(),
-                    now, this.policy, this.hasher));
+                    now, this.policy));
             any = any.or(selection.templates() == null ? victims
                     : victims.and(u.TEMPLATE.in(selection.templates())));
         }
@@ -427,30 +424,22 @@ public final class TemplateRepository {
     }
 
     /**
-     * A victim as an audit subject, never with its address: {@code PLAYER} and the UUID for
-     * a victim with one (player, composite, erased composite); {@code ADDRESS_HASH} and the
-     * address hash {@code sb_victims} stores (hex) for an address; {@code VICTIM} and the
-     * {@code sb_victims} id for a range or an erased address. Erasing a player keeps the hashes
-     * of {@code sb_victims}, so the subject needs no redaction.
+     * A victim as an audit subject: {@code PLAYER} and the UUID for a victim with one (player,
+     * composite); {@code ADDRESS} and the address or range for the others.
      */
-    static Subject victimSubject(final DSLContext dsl, final AddressHasher hasher,
-            final Victim victim, final Instant at) {
+    static Subject victimSubject(final Victim victim) {
         return switch (victim) {
             case PlayerVictim player -> new Subject(SubjectType.PLAYER, player.uuid().toString());
             case CompositeVictim composite -> new Subject(SubjectType.PLAYER,
                     composite.uuid().toString());
-            case ErasedAddressVictim erased when erased.uuid().isPresent() ->
-                    new Subject(SubjectType.PLAYER, erased.uuid().get().toString());
-            case AddressVictim address -> new Subject(SubjectType.ADDRESS_HASH,
-                    hasher.hex(address.address()));
-            case AddressRangeVictim range -> new Subject(SubjectType.VICTIM,
-                    Long.toString(VictimRepository.resolve(dsl, hasher, range, at)));
-            case ErasedAddressVictim erased -> new Subject(SubjectType.VICTIM,
-                    Long.toString(VictimRepository.resolve(dsl, hasher, erased, at)));
+            case AddressVictim address -> new Subject(SubjectType.ADDRESS,
+                    AuditValues.victim(address));
+            case AddressRangeVictim range -> new Subject(SubjectType.ADDRESS,
+                    AuditValues.victim(range));
         };
     }
 
-    static long insertUse(final DSLContext dsl, final AddressHasher hasher,
+    static long insertUse(final DSLContext dsl,
             final NewTemplateUse use, final @Nullable Long punishmentId) {
         final SbTemplateUses u = SakuraTables.TEMPLATE_USES;
         final StoredOperator operator = StoredOperator.of(use.actor().operator());
@@ -459,8 +448,7 @@ public final class TemplateRepository {
                 .set(u.TEMPLATE_VARIANT_SCOPE_ID, use.variant() == null ? null
                         : ScopeRepository.resolve(dsl, use.variant()))
                 .set(u.STEP, use.step() == null ? null : use.step().shortValue())
-                .set(u.VICTIM_ID, VictimRepository.resolve(dsl, hasher, use.victim(),
-                        use.createdAt()))
+                .set(u.VICTIM_ID, VictimRepository.resolve(dsl, use.victim()))
                 .set(u.PUNISHMENT_ID, punishmentId)
                 .set(u.OPERATOR_KIND, operator.kind())
                 .set(u.OPERATOR_UUID, operator.uuid())
@@ -473,8 +461,7 @@ public final class TemplateRepository {
     }
 
     private static Select<Record1<Long>> victims(final Victim victim,
-            final boolean addressShared, final Instant now, final AltPolicy policy,
-            final AddressHasher hasher) {
+            final boolean addressShared, final Instant now, final AltPolicy policy) {
         final SbVictims v = SakuraTables.VICTIMS;
         final UUID uuid = switch (victim) {
             case PlayerVictim player -> player.uuid();
@@ -486,12 +473,12 @@ public final class TemplateRepository {
             case CompositeVictim composite -> composite.address();
             default -> null;
         };
-        if (victim instanceof AddressRangeVictim || victim instanceof ErasedAddressVictim) {
-            return DSL.select(v.ID).from(v).where(StoredVictim.of(victim, hasher).matches(v));
+        if (victim instanceof AddressRangeVictim) {
+            return DSL.select(v.ID).from(v).where(StoredVictim.of(victim).matches(v));
         }
         if (addressShared) {
             return ApplicabilityConditions.victimIds(Applicability.of(uuid, address,
-                    AddressStrictness.STRICT), policy, hasher, now);
+                    AddressStrictness.STRICT), policy, now);
         }
         if (uuid != null) {
             return DSL.select(v.ID).from(v)
@@ -499,7 +486,8 @@ public final class TemplateRepository {
                     .and(v.KIND.in(VictimKind.PLAYER, VictimKind.COMPOSITE));
         }
         return DSL.select(v.ID).from(v)
-                .where(v.ADDRESS_HASH.eq(hasher.hash(address)))
+                .where(v.ADDRESS.eq(
+                        InetAddresses.toBytes(InetAddresses.normalize(address))))
                 .and(v.KIND.in(VictimKind.ADDRESS, VictimKind.COMPOSITE));
     }
 

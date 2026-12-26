@@ -614,17 +614,6 @@ final class SettingsMapper {
         this.check(config.sync().pollInterval().compareTo(MIN_POLL) >= 0
                         && config.sync().pollInterval().compareTo(MAX_POLL) <= 0,
                 "sync.poll-interval", "must be from 250ms to 30s");
-        final String key = config.addressHashKey();
-        if (key.isBlank()) {
-            this.error("address-hash-key", "must be set. Every server on one database needs the"
-                    + " same key: copy address-hash-key from the storage.yml of a server that"
-                    + " already uses this database; for a new database, set it to a random text"
-                    + " of at least " + AddressHashKeys.MIN_LENGTH + " characters (for example"
-                    + " the output of: openssl rand -base64 32)");
-        } else {
-            this.check(key.length() >= AddressHashKeys.MIN_LENGTH, "address-hash-key",
-                    "must be at least " + AddressHashKeys.MIN_LENGTH + " characters");
-        }
         final var pool = config.pool();
         this.check(pool.maximumSize() >= 1, "pool.maximum-size", "must be at least 1");
         this.check(pool.minimumIdle() >= 0 && pool.minimumIdle() <= pool.maximumSize(),
@@ -634,8 +623,7 @@ final class SettingsMapper {
                 schema.orElse(null), config.properties(),
                 new StorageSettings.Pool(pool.maximumSize(), pool.minimumIdle(),
                         pool.connectionTimeout(), pool.maxLifetime()),
-                new StorageSettings.Sync(config.sync().mode(), config.sync().pollInterval()),
-                key);
+                new StorageSettings.Sync(config.sync().mode(), config.sync().pollInterval()));
     }
 
     private Settings.Commands commands(final CommandsSection section) {

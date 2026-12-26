@@ -202,17 +202,16 @@ public final class EditCommands implements CommandModule {
             return CompletableFuture.completedFuture(null);
         }
         return this.audit.about(SubjectType.PUNISHMENT, Long.toString(punishment.id()),
-                AUDIT_LINES).thenCompose(entries -> this.audit.addresses(entries)
-                        .thenAccept(addresses -> {
-                            if (entries.isEmpty()) {
-                                return;
-                            }
-                            this.runner.send(actor, MessageKey.INFO_AUDIT_HEADER);
-                            for (final AuditEntry entry : entries.reversed()) {
-                                this.runner.send(actor, MessageKey.INFO_AUDIT_ENTRY,
-                                        this.lines.values(actor, entry, addresses));
-                            }
-                        }));
+                AUDIT_LINES).thenAccept(entries -> {
+                    if (entries.isEmpty()) {
+                        return;
+                    }
+                    this.runner.send(actor, MessageKey.INFO_AUDIT_HEADER);
+                    for (final AuditEntry entry : entries.reversed()) {
+                        this.runner.send(actor, MessageKey.INFO_AUDIT_ENTRY,
+                                this.lines.values(actor, entry));
+                    }
+                });
     }
 
     private CompletableFuture<?> duration(final CommandContext<CommandActor> context,

@@ -160,7 +160,7 @@ public final class AllowCommands implements CommandModule {
             final String target = switch (entry) {
                 case AllowedPlayer player -> this.names.name(player.uuid())
                         .orElse(player.uuid().toString());
-                case AllowedAddress address -> this.replies.address(actor, address);
+                case AllowedAddress address -> this.replies.address(actor, address.address());
             };
             this.runner.send(actor, MessageKey.ALLOW_LIST_ENTRY,
                     Placeholder.unparsed("target", target), this.entryValues(actor, entry));

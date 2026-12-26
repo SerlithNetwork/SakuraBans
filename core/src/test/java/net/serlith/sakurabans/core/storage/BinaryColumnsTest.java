@@ -36,7 +36,7 @@ class BinaryColumnsTest {
         final List<Field<?>> binary = binaryFields();
 
         Assertions.assertThat(binary).extracting(Field::getName)
-                .contains("uuid", "address", "address_hash", "secret", "payload");
+                .contains("uuid", "address", "last_address", "issued_address", "secret", "payload");
         Assertions.assertThat(binary).allSatisfy(field -> Assertions.assertThat(
                 field.getDataType().getBinding()).as(field.toString())
                 .isInstanceOf(BytesBinding.class));

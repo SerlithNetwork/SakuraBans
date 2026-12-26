@@ -32,5 +32,4 @@ It replaces plugins such as LiteBans and LibertyBans, and can import their data.
 | Discord webhooks | [webhooks.yml](/docs/configuration/webhooks) |
 | Importers for LiteBans, LibertyBans, AdvancedBan, BanManager and Vanilla | [Importing](/docs/guides/importing) |
 | Lockdown, allow list, evidence | [Administration](/docs/commands/administration) |
-| Player data export and erasure | [Privacy](/docs/commands/administration#privacy) |
 | Silent, hidden and quiet punishments | [Who is told what](/docs/commands/punishing#who-is-told-what) |

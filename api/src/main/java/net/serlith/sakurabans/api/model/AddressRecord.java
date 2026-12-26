@@ -1,14 +1,20 @@
 package net.serlith.sakurabans.api.model;
 
+import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Optional;
 
 /**
- * An address an account has joined from. {@link #address()} is empty when the address was
- * redacted; the record and its {@link #hash()} stay. Implemented by SakuraBans; don't implement
- * it.
+ * An address an account has joined from. Implemented by SakuraBans; don't implement it.
  */
-public interface AddressRecord extends KnownAddress {
+public interface AddressRecord {
+
+    /**
+     * The address.
+     *
+     * @return the address, without host name or IPv6 scope id
+     */
+    InetAddress address();
 
     /**
      * When the account first joined from this address.

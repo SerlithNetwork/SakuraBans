@@ -3,7 +3,7 @@ plugin: '<gradient:#F591FF:#FFFFFF:#F591FF>SakuraBans</gradient>'
 prefix: '<plugin> <accent>...🖉</accent> '
 
 palette:
-  main: '#F591FF'
+  main: '#FED6FF'
   accent: '#B891FF'
   highlight: '#FF91BF'
   danger: red

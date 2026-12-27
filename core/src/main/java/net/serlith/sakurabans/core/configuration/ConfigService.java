@@ -120,7 +120,7 @@ public final class ConfigService {
     }
 
     public void load() throws ConfigException {
-        this.apply(this.read(this.overrides.get()));
+        this.apply(this.read(this.overrides.get(), true));
     }
 
     /**
@@ -128,10 +128,10 @@ public final class ConfigService {
      * the defaults ({@link #replaceBrokenConfig}); errors anywhere else are thrown.
      */
     public void loadForStart() throws ConfigException {
-        Loaded loaded = this.read(this.overrides.get());
+        Loaded loaded = this.read(this.overrides.get(), true);
         if (loaded.errors().stream().anyMatch(issue -> issue.file().equals(ConfigFiles.CONFIG))
                 && this.replaceBrokenConfig()) {
-            loaded = this.read(this.overrides.get());
+            loaded = this.read(this.overrides.get(), true);
         }
         this.apply(loaded);
     }
@@ -160,7 +160,7 @@ public final class ConfigService {
     private boolean replaceBrokenConfig() {
         // The file on its own: without the environment's values over it.
         final List<ConfigIssue> errors = new ConfigService(this.dataDirectory, this.logger,
-                this.clock, Map.of()).read(Map.of()).errors().stream()
+                this.clock, Map.of()).read(Map.of(), true).errors().stream()
                 .filter(issue -> issue.file().equals(ConfigFiles.CONFIG)).toList();
         if (errors.isEmpty()) {
             return false;
@@ -210,9 +210,12 @@ public final class ConfigService {
         return this.reloadWith(copy(next));
     }
 
-    /** A dry run: the errors this server's configuration would have with these overrides. */
+    /**
+     * A dry run: the errors this server's configuration would have with these overrides. It
+     * writes no file; one that is missing or lacks keys is read with its defaults.
+     */
     public List<ConfigIssue> checkOverrides(final Map<Scope, Map<String, String>> next) {
-        return this.read(copy(next)).errors();
+        return this.read(copy(next), false).errors();
     }
 
     public Map<Scope, Map<String, String>> overrides() {
@@ -334,7 +337,7 @@ public final class ConfigService {
     }
 
     private ReloadResult reloadWith(final Map<Scope, Map<String, String>> next) {
-        final Loaded loaded = this.read(next);
+        final Loaded loaded = this.read(next, true);
         if (!loaded.errors().isEmpty()) {
             return new ReloadResult.Failed(loaded.errors());
         }
@@ -410,7 +413,7 @@ public final class ConfigService {
         }
     }
 
-    private Loaded read(final Map<Scope, Map<String, String>> overrides) {
+    private Loaded read(final Map<Scope, Map<String, String>> overrides, final boolean save) {
         final List<ConfigIssue> errors = new ArrayList<>(this.environment.errors());
         final List<ConfigIssue> warnings = new ArrayList<>();
         final Map<String, ConfigurationNode> files = new HashMap<>();
@@ -419,7 +422,7 @@ public final class ConfigService {
         final AtomicReference<List<Scope>> scopes =
                 new AtomicReference<>(List.of(GlobalScope.INSTANCE));
         final MainConfig main = this.readFile(ConfigFiles.CONFIG, MainConfig.class, errors,
-                warnings, node -> {
+                warnings, save, node -> {
                     // First: the scopes and everything after read this server's name from it.
                     this.environment.apply(ConfigFiles.CONFIG, node);
                     files.put(ConfigFiles.CONFIG, node.copy());
@@ -429,10 +432,10 @@ public final class ConfigService {
                     effective.put(ConfigFiles.CONFIG, node.copy());
                 });
         final StorageConfig storageConfig = this.readFile(ConfigFiles.STORAGE,
-                StorageConfig.class, errors, warnings,
+                StorageConfig.class, errors, warnings, save,
                 node -> this.environment.apply(ConfigFiles.STORAGE, node));
         final LimitsConfig limitsConfig = this.readFile(ConfigFiles.LIMITS, LimitsConfig.class,
-                errors, warnings, node -> {
+                errors, warnings, save, node -> {
                     files.put(ConfigFiles.LIMITS, node.copy());
                     this.layer(node, ConfigFiles.LIMITS, overrides, scopes.get(), sources,
                             errors);
@@ -459,7 +462,7 @@ public final class ConfigService {
             limitSettings = mapped.value();
         }
         final WebhooksConfig webhooksConfig = this.readFile(ConfigFiles.WEBHOOKS,
-                WebhooksConfig.class, errors, warnings, node -> {
+                WebhooksConfig.class, errors, warnings, save, node -> {
                     files.put(ConfigFiles.WEBHOOKS, node.copy());
                     this.layer(node, ConfigFiles.WEBHOOKS, overrides, scopes.get(), sources,
                             errors);
@@ -557,17 +560,20 @@ public final class ConfigService {
 
     private <T> @Nullable T readFile(final String name, final Class<T> model,
             final List<ConfigIssue> errors, final List<ConfigIssue> warnings) {
-        return this.readFile(name, model, errors, warnings, node -> { });
+        return this.readFile(name, model, errors, warnings, true, node -> { });
     }
 
     private <T> @Nullable T readFile(final String name, final Class<T> model,
             final List<ConfigIssue> errors, final List<ConfigIssue> warnings,
-            final Consumer<ConfigurationNode> prepare) {
+            final boolean save, final Consumer<ConfigurationNode> prepare) {
         final ConfigurationNode node;
         try {
             final Path file = this.dataDirectory.resolve(name);
-            ModelFiles.writeIfMissing(file, model);
-            node = this.complete(name, file, model, ConfigFiles.loader(file).load());
+            if (save) {
+                ModelFiles.writeIfMissing(file, model);
+            }
+            // A file that isn't there loads as an empty one, which then gets every default.
+            node = this.complete(name, file, model, ConfigFiles.loader(file).load(), save);
         } catch (final IOException e) {
             errors.add(ConfigIssue.error(name, "", describe(e)));
             return null;
@@ -599,11 +605,11 @@ public final class ConfigService {
     }
 
     /**
-     * Saves a file that lacks keys of its model with them added; a file with errors is left as
-     * it is, and they are reported with the rest.
+     * Adds the keys of its model that a file lacks and, unless told not to, saves it with them;
+     * a file with errors is left as it is, and they are reported with the rest.
      */
     private CommentedConfigurationNode complete(final String name, final Path file,
-            final Class<?> model, final CommentedConfigurationNode node)
+            final Class<?> model, final CommentedConfigurationNode node, final boolean save)
             throws SerializationException {
         if (ModelFiles.missing(node, model).isEmpty()
                 || ConfigValidator.validate(name, node, model).hasErrors()) {
@@ -611,6 +617,9 @@ public final class ConfigService {
         }
         final CommentedConfigurationNode completed = node.copy();
         final List<String> added = ModelFiles.complete(completed, model);
+        if (!save) {
+            return completed;
+        }
         try {
             ConfigFiles.loader(file).save(completed);
         } catch (final ConfigurateException e) {

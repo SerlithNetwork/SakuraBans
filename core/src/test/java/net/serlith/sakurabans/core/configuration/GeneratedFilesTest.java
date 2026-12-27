@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.configuration;
 
 import io.leangen.geantyref.GenericTypeReflector;
+import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.configuration.file.*;
 import org.assertj.core.api.Assertions;
@@ -180,6 +181,30 @@ class GeneratedFilesTest {
             }
         }
         Assertions.assertThat(this.added()).isEmpty();
+    }
+
+    @Test
+    void dryRunsOfOverridesWriteNoFile() throws Exception {
+        final ConfigService service = this.service(Map.of());
+        service.load();
+        // Since the load, one file lost a key and another was deleted.
+        final String partial = "reduce-to-limit: true\ngroups: {}\n";
+        this.write(ConfigFiles.LIMITS, partial);
+        Files.delete(this.dir.resolve(ConfigFiles.WEBHOOKS));
+
+        Assertions.assertThat(service.checkOverrides(Map.of())).isEmpty();
+        Assertions.assertThat(service.checkOverrides(Map.of(GlobalScope.INSTANCE,
+                Map.of("notifications.attempt-throttle", "soon"))))
+                .extracting(ConfigIssue::path).containsExactly("notifications.attempt-throttle");
+
+        Assertions.assertThat(this.read(ConfigFiles.LIMITS)).isEqualTo(partial);
+        Assertions.assertThat(this.dir.resolve(ConfigFiles.WEBHOOKS)).doesNotExist();
+        Assertions.assertThat(this.added()).isEmpty();
+
+        // A reload is what completes them.
+        Assertions.assertThat(service.reload()).isInstanceOf(ReloadResult.Reloaded.class);
+        Assertions.assertThat(this.added()).hasSize(1);
+        Assertions.assertThat(this.dir.resolve(ConfigFiles.WEBHOOKS)).exists();
     }
 
     @Test

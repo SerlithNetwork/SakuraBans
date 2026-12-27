@@ -11,10 +11,10 @@ import net.serlith.sakurabans.core.model.TemplateKind;
 import net.serlith.sakurabans.core.model.TemplateSteps;
 import net.serlith.sakurabans.core.util.Durations;
 import net.serlith.sakurabans.core.util.Scopes;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 import java.io.IOException;
 import java.nio.file.Files;

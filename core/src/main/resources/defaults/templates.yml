@@ -1,125 +1,3 @@
-# SakuraBans templates.
-#
-# Templates live in the database and are shared by every server on it. This file only seeds
-# them: it is imported once, on the first start with an empty template table. After that, change
-# templates in game or through the API, or edit this file and run /sb templates import, which
-# creates or updates every template listed here and keeps the others. /sb templates export
-# writes the current templates to exports/templates-<time>.yml in this format. Both take a
-# scope (/sb templates import server:lobby: only that scope's variants) or --all (every
-# section); with neither they mean the global templates.
-#
-# A template has a type, and there are two shapes:
-#
-#   Presets (type: ban, ipban, mute, ipmute, warn or kick) fill in one punishment: its reason,
-#   duration, message, actions and options. Use them with -t on the command of their type:
-#     /ban Steve -t hacking
-#     /mute Steve -t spam -r flooding the chat
-#     /ipban Steve -t ban-evasion
-#
-#   A ban and an IP ban are different types (and so are a mute and an IP mute): an ipban or
-#   ipmute preset punishes the player together with their address, as /ipban and /ipmute do,
-#   and its message is the one every account on that address sees. It is used with /ipban or
-#   /ipmute (or /ban, /tempban, /mute, /tempmute with --ip, or without it where
-#   enforcement.composite-by-default is on) and is refused elsewhere; a ban or mute preset is
-#   refused with /ipban, /ipmute, --ip, and on an address or a range. Where
-#   composite-by-default is on, a ban or mute preset still punishes the account only.
-#
-#   Ladders (type: ladder) escalate: each use goes one step further, and each step names its
-#   own type, or none (no punishment, only actions). Every step may have its own reason,
-#   message and actions. Apply them with /punish and the ladder's name:
-#     /punish Steve misconduct
-#     /punish Steve misconduct -s -r spamming in chat
-#   An ipban or ipmute step punishes the player together with their address; the use still
-#   counts for the player. A ladder may mix both kinds. A ban or mute step is refused for an
-#   address, a range or with --ip (nothing is applied and the step isn't used up); warn, kick
-#   and none steps take any target.
-#   /punish needs sakurabans.punish (its flags sakurabans.punish.<flag>), not the permission of
-#   the type the step results in. Duration limits (limits.yml) don't cut a ladder's step;
-#   cooldowns and exemption apply by the step's type.
-#   /sb templates reset <player|address> [template] makes the ladders start over for a player
-#   or an address: it deletes the uses each ladder counts for it (with an address-shared ladder,
-#   the alts' and addresses' uses too). The confirmation says how many uses of how many
-#   victims go.
-#
-# Tab completion offers the presets of the command's type with -t (on /tempban and /tempmute
-# only those that leave the duration open), and ladders after /punish <player>.
-#
-# A reason given with -r (always last) replaces the template's reason. Names are unique across
-# both shapes.
-#
-# Keys of every template (type and reason are required):
-#   type                 ban, ipban, mute, ipmute, warn, kick (a preset) or ladder
-#   reason               the reason when the command gives none
-#   shadow               true: its mutes are shadow mutes; the muted player's messages are
-#                        shown to them only (a mute or ipmute preset, or a ladder with such a
-#                        step)
-#   scope                where it applies when the command names no scope: global,
-#                        server:<name> or category:<name>. Left out: scopes.default in
-#                        config.yml. A scope given with the command (-g, --server, ...) wins
-#   permission-required  true: using it needs sakurabans.template.<name>, and so does
-#                        revoking, editing, voiding, deleting or overriding a punishment made
-#                        from it (the console always may; a deleted template guards nothing)
-#   actions              console commands run every time the template is used
-#   groups               group: weight. Templates in a group share progress: every use of a
-#                        template, a preset's too, counts as its weight on the ladders of its
-#                        group mates (uses whose punishment was voided never count)
-#   message              what the punished player is shown instead of the network's message for
-#                        the type (ban and kick screens, the mute notice, the warning):
-#                        MiniMessage with the same placeholders, one text for every language.
-#                        An ipban's message replaces screen.ipban, which every account on the
-#                        address sees: <victim> there names the banned account and its
-#                        (censored) address
-#   display              chat (the default) or dialog: how the mute notice and the warning
-#                        reach a player who is online (a mute or warn preset, or a ladder with
-#                        a mute or warn step; not a shadow mute). A dialog has the message, a
-#                        title (dialog.* in the language file) and a close button. Where none
-#                        can be shown (a client before 1.21.6, a Velocity proxy without the
-#                        packetevents plugin) it is sent as chat. Refused chat and commands of
-#                        a muted player, and warnings shown at the next join, stay chat
-#   silent               true: its punishments are silent, as with -s: only staff who may
-#                        see silent punishments are told. false: they are public, whatever
-#                        notifications.silent-by-default says. Left out: that setting decides.
-#                        A command's own flag (-s, -p, --hide, --quiet) wins over it;
-#                        revoking them is not affected
-#
-# Presets only:
-#   duration             7d, 30m, 1mo, ... or permanent. Left out: the command decides (its -d,
-#                        else permanent; a warning gets warnings.expire-after). A kick has none.
-#                        Durations in templates (here, in steps, expiry) are whole seconds
-#
-# Ladders only:
-#   steps                the steps. The first use is the first step, the next use the second,
-#                        and so on; after the last step it repeats. A step is
-#                          none                   no punishment, only actions
-#                          kick                   a kick
-#                          warn                   a warning (warnings.expire-after)
-#                          warn 30d, mute 1h, ban 7d, ban permanent
-#                          ipmute 1h, ipban 7d, ipban permanent
-#                        or a map with that text as 'step' and its own reason, message (wins
-#                        over the template's) and actions (run after the template's):
-#                          - {step: ban 7d, message: "<red>Last chance.</red>"}
-#                          - {step: none, actions: ["say {victim} is on probation"]}
-#                        A step without a punishment needs an action and has no message.
-#   expiry               earlier uses older than this don't count (none = all count)
-#   address-shared       true: uses on the player's alts and addresses count too
-#
-# Variants (the 'variants' section at the end): a template may be defined differently for a
-# server or a category, for example a harsher spam mute on a minigame. A variant is a whole
-# definition of a template that exists under 'templates', of the same type, without groups (it
-# counts in the global template's groups). It is in force where it is used, not where it
-# applies: a use gets the variant of the scope the command names (--server, --category,
-# --scope; -g means the global definition); else, on a backend, of this server; on a proxy,
-# of the server the staff member is on; else (the proxy console) the global definition. From
-# a server: its own variant, else its categories' in the order scopes.categories declares
-# them, else the global one. A variant's 'scope' key is still where its punishments apply.
-# Every server shows a punishment's message from the variant it came from; ladder progress is
-# shared by name across all of a template's definitions.
-#
-# Actions may use {victim}, {uuid}, {address}, {id}, {operator}, {reason}, {template},
-# {step} and {duration} ({id} and {duration} are empty on a step without a punishment, {step}
-# on a preset). Quote them, because YAML reads {...} as a section:
-#   actions: ["say {victim} was banned for {duration}"]
-
 templates:
   hacking:
     type: ban
@@ -127,32 +5,25 @@ templates:
     duration: 30d
     groups:
       cheating: 2
-
   xray:
     type: ban
     reason: X-ray
     duration: 14d
     groups:
       cheating: 1
-
   spam:
     type: mute
     reason: Spamming
     duration: 1h
-
   advertising:
     type: mute
     reason: Advertising
-
   language:
     type: warn
     reason: Inappropriate language
-
   inappropriate-name:
     type: kick
     reason: Please change your name
-
-  # A ladder for repeated misbehaviour: a warning, a kick, a mute, then bans.
   misconduct:
     type: ladder
     reason: Repeated misconduct
@@ -163,42 +34,3 @@ templates:
       - ban 7d
       - {step: ban permanent, message: "<red>Permanently banned for repeated misconduct.</red>"}
     expiry: 90d
-
-  # A ladder with a step that punishes nothing: the second use only tells the staff.
-  # cheating:
-  #   type: ladder
-  #   reason: Cheating
-  #   steps:
-  #     - ban 7d
-  #     - {step: none, actions: ["say {victim} is on probation"]}
-  #     - ban permanent
-  #   expiry: 1y
-  #   address-shared: true
-  #   groups:
-  #     cheating: 1
-
-  # An IP ban: the account together with its address. Used with /ipban Steve -t ban-evasion.
-  # ban-evasion:
-  #   type: ipban
-  #   reason: Ban evasion
-  #   duration: 30d
-
-  # A ban for one game mode only. It is in no group, so it never counts towards another
-  # template's ladder (and theirs don't count towards it).
-  # lifesteal-elimination:
-  #   type: ban
-  #   reason: Out of hearts
-  #   duration: 3d
-  #   scope: category:lifesteal
-
-# variants:
-#   server:skywars:
-#     spam:
-#       type: mute
-#       reason: Spamming in Skywars
-#       duration: 1d
-#   category:lifesteal:
-#     misconduct:
-#       type: ladder
-#       reason: Repeated misconduct
-#       steps: [warn, mute 1d, ban 3d]

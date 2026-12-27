@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.configuration.file;
 
 import lombok.Getter;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+import org.spongepowered.configurate.objectmapping.meta.Comment;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,11 +11,30 @@ import java.util.Map;
 @ConfigSerializable
 public final class WebhooksConfig {
 
+    @Comment("Whether webhooks are sent at all.")
     private boolean enabled;
+
+    @Comment("The webhook URL that routes use unless they name their own. Keep it secret.\n"
+            + "- In Discord: Server settings > Integrations > Webhooks.")
     private String url = "";
+
+    @Comment("The name the messages show.")
     private String username = "SakuraBans";
+
+    @Comment("The avatar the messages show, as an http(s) URL. Empty uses the webhook's own avatar.")
     private String avatarUrl = "";
+
+    @Comment("Whether punishments and revocations made with -s are posted.\n"
+            + "- Those made with --hide or --quiet never are.")
     private boolean includeSilent;
+
+    @Comment("One route per event: ban, mute, warn, kick, unban, unmute, unwarn, void, delete, edit\n"
+            + "and rollback.\n"
+            + "- An event without a route, or with enabled: false, is not posted.\n"
+            + "- A route has enabled, url (empty uses the one above), title, color (#rrggbb), description\n"
+            + "  and fields (up to 25 name: text pairs; a field whose text is empty is left out).\n"
+            + "- Placeholders: {victim} {uuid} {address} {id} {display_id} {operator} {reason} {duration}\n"
+            + "  {expires} {type} {scope} {server} {revoker} {revoke_reason} {edit} {count}")
     private Map<String, RouteSection> routes = defaultRoutes();
 
     @Getter

@@ -79,6 +79,7 @@ public final class MessageService {
                         + " like light_purple); the built-in one is used");
             }
         }));
+        loaded.notes().forEach(note -> this.logger.info("Messages: {}", note));
         problems.forEach(problem -> this.logger.warn("Messages: {}", problem));
         return List.copyOf(problems);
     }

@@ -13,7 +13,8 @@ dependencies {
     testImplementation(libs.brigadier)
 }
 
-val shadedOnFidorial = setOf("com.google.guava", "com.google.code.gson", "org.spongepowered")
+val shadedOnFidorial = setOf("com.google.guava", "com.google.code.gson", "org.geysermc.configurate")
+
 
 val generateFidorialLibraries =
     tasks.register<GenerateFidorialLibraries>("generateFidorialLibraries") {
@@ -53,6 +54,7 @@ tasks {
         relocate("com.google.thirdparty", "$libs.guava.thirdparty")
         relocate("com.google.gson", "$libs.gson")
         relocate("org.spongepowered.configurate", "$libs.configurate")
+        relocate("org.geysermc.configurate", "$libs.configurate.geysermc")
     }
 
     processResources {

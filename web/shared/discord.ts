@@ -104,7 +104,7 @@ export function fillPlaceholders(text: string, values: Readonly<Record<string, s
   return text.replace(/\{([a-z_]+)\}/g, (whole, name: string) => values[name] ?? whole)
 }
 
-/** Webhook placeholders (header of core/resources/defaults/webhooks.yml). */
+/** Webhook placeholders (the routes comment of WebhooksConfig in the plugin). */
 export const WEBHOOK_PLACEHOLDERS = ['victim', 'uuid', 'address', 'id', 'display_id', 'operator',
   'reason', 'duration', 'expires', 'type', 'scope', 'server', 'revoker', 'revoke_reason', 'edit',
   'count'] as const

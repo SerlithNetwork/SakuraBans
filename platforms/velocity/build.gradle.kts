@@ -22,7 +22,7 @@ tasks {
         }
         mergeServiceFiles()
 
-        // Provided by Velocity 4.4: never shade them.
+        // Provided by Velocity 4.4: never shade them. net.kyori:option (Configurate's) is one of them.
         dependencies {
             exclude(dependency("net.kyori:.*"))
             exclude(dependency("org.slf4j:.*"))
@@ -46,6 +46,7 @@ tasks {
         relocate("com.zaxxer.hikari", "$libs.hikari")
         relocate("com.github.benmanes.caffeine", "$libs.caffeine")
         relocate("org.spongepowered.configurate", "$libs.configurate")
+        relocate("org.geysermc.configurate", "$libs.configurate.geysermc")
         relocate("org.incendo.cloud", "$libs.cloud")
         relocate("io.leangen.geantyref", "$libs.geantyref")
         relocate("org.h2", "$libs.h2")

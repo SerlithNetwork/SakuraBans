@@ -15,7 +15,7 @@ dependencies {
     }
 }
 
-val shadedOnPaper = setOf("com.google.guava", "com.google.code.gson")
+val shadedOnPaper = setOf("com.google.guava", "com.google.code.gson", "org.geysermc.configurate")
 
 val generatePaperLibraries = tasks.register<GeneratePaperLibraries>("generatePaperLibraries") {
     libraries = configurations.runtimeClasspath
@@ -35,14 +35,24 @@ val ownGroup = project.group.toString()
 
 tasks {
     shadowJar {
-        // Our own classes, Guava and Gson; every other library is resolved by SakuraBansPaperLoader.
+        // Our own classes, Guava, Gson and Configurate; every other library is resolved by
+        // SakuraBansPaperLoader.
         dependencies {
             exclude { it.moduleGroup != ownGroup && it.moduleGroup !in shadedOnPaper }
         }
+        // Configurate's service file, under its relocated name.
+        filesMatching("META-INF/services/**") {
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+        mergeServiceFiles()
         val libs = "net.serlith.sakurabans.libs"
         relocate("com.google.common", "$libs.guava")
         relocate("com.google.thirdparty", "$libs.guava.thirdparty")
         relocate("com.google.gson", "$libs.gson")
+        relocate("org.spongepowered.configurate", "$libs.configurate")
+        relocate("org.geysermc.configurate", "$libs.configurate.geysermc")
+        // geantyref stays a library: our command code hands its TypeTokens to Cloud, which is a
+        // library too. net.kyori:option comes from the server (Paper 26.4.1 ships 1.1.0).
     }
 
     runServer {

@@ -12,8 +12,6 @@ import net.serlith.sakurabans.core.configuration.settings.WebhookSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -46,32 +44,19 @@ class ConfigServiceTest {
     }
 
     @Test
-    void theShippedDefaultsAreCopiedAsTheyAreAndMatchTheModels() throws Exception {
+    void theGeneratedDefaultsMatchTheModels() throws Exception {
         final ConfigService service = this.service();
 
         service.load();
 
-        for (final String name : List.of(ConfigFiles.CONFIG, ConfigFiles.STORAGE,
-                ConfigFiles.LIMITS, ConfigFiles.WEBHOOKS)) {
-            try (InputStream shipped = ConfigFiles.defaultResource(name)) {
-                assertThat(Files.readString(this.dir.resolve(name)))
-                        .isEqualTo(new String(shipped.readAllBytes(), StandardCharsets.UTF_8));
-            }
-        }
         assertThat(this.log.entries("warn")).as("no unknown or missing keys").isEmpty();
         assertThat(service.settings())
                 .isEqualTo(SettingsMapper.settings(new MainConfig()).value());
-        assertThat(service.storage())
-                .isEqualTo(SettingsMapper.storage(new StorageConfig()).value());
-        assertThat(service.limits())
-                .isEqualTo(SettingsMapper.limits(new LimitsConfig()).value());
-        assertThat(service.webhooks())
-                .isEqualTo(SettingsMapper.webhooks(new WebhooksConfig()).value());
         assertThat(service.webhooks().routes()).containsOnlyKeys(WebhookSettings.ROUTES);
     }
 
     @Test
-    void anEditedFileIsAppliedAndNeverRewritten() throws Exception {
+    void anEditedFileIsAppliedAndCompletedWithTheKeysItLacks() throws Exception {
         final String yaml =
                 """
                 # my own comment
@@ -106,9 +91,13 @@ class ConfigServiceTest {
                 .containsOnly("msg", "tell");
         assertThat(settings.reasons().requiredFor()).containsExactly(PunishmentType.BAN);
         assertThat(settings.warnings().expireAfter()).isNull();
-        assertThat(Files.readString(this.dir.resolve(ConfigFiles.CONFIG))).isEqualTo(yaml);
-        assertThat(this.log.entries("warn")).singleElement()
-                .satisfies(entry -> assertThat(entry.format()).contains("missing keys"));
+        final String saved = Files.readString(this.dir.resolve(ConfigFiles.CONFIG));
+        assertThat(saved).startsWith("# my own comment\nserver:\n");
+        assertThat(GeneratedFilesTest.inOrder(saved, yaml)).as(saved).isTrue();
+        assertThat(this.log.entries("warn")).isEmpty();
+        assertThat(this.log.entries("info")).extracting(RecordingLogger.Entry::format)
+                .anyMatch(line -> line.startsWith("Added to config.yml: ")
+                        && line.contains("lockdown") && !line.contains("server.name"));
     }
 
     @Test
@@ -407,10 +396,7 @@ class ConfigServiceTest {
 
         final ImportSettings imports = service.imports();
 
-        try (InputStream shipped = ConfigFiles.defaultResource(ConfigFiles.IMPORT)) {
-            assertThat(Files.readAllBytes(this.dir.resolve(ConfigFiles.IMPORT)))
-                    .isEqualTo(shipped.readAllBytes());
-        }
+        assertThat(this.dir.resolve(ConfigFiles.IMPORT)).exists();
         assertThat(this.log.entries("warn")).as("no unknown or missing keys").isEmpty();
         assertThat(imports).isEqualTo(SettingsMapper.imports(new ImportConfig()).value());
         assertThat(imports.databases().keySet()).isEqualTo(ImportSettings.DATABASES);
@@ -556,11 +542,13 @@ class ConfigServiceTest {
 
         assertThat(service.limits().groups()).singleElement()
                 .satisfies(group -> assertThat(group.requireTemplate()).isFalse());
-        // A key of the file itself still is.
-        assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
-                .singleElement().asString()
-                .contains("limits.yml", "missing keys use their defaults: console-cooldown")
-                .doesNotContain("groups.");
+        // A key of the file itself is added; the group gets nothing.
+        assertThat(this.log.entries("warn")).isEmpty();
+        assertThat(this.log.entries("info")).extracting(RecordingLogger.Entry::format)
+                .filteredOn(line -> line.startsWith("Added"))
+                .containsExactly("Added to limits.yml: console-cooldown");
+        assertThat(Files.readString(this.dir.resolve(ConfigFiles.LIMITS)))
+                .doesNotContain("    require-template:", "    cooldown-redo:");
         assertThat(service.reload()).isInstanceOfSatisfying(ReloadResult.Reloaded.class,
                 reloaded -> assertThat(reloaded.warnings()).extracting(ConfigIssue::toString)
                         .noneMatch(warning -> warning.contains("groups.")));
@@ -578,10 +566,10 @@ class ConfigServiceTest {
 
         final Path aside = this.dir.resolve("config.yml.broken-20261204-101530");
         assertThat(aside).hasContent(broken);
-        try (InputStream shipped = ConfigFiles.defaultResource(ConfigFiles.CONFIG)) {
-            assertThat(this.dir.resolve(ConfigFiles.CONFIG)).hasBinaryContent(
-                    shipped.readAllBytes());
-        }
+        final Path fresh = this.dir.resolve("fresh");
+        ModelFiles.writeIfMissing(fresh.resolve(ConfigFiles.CONFIG), MainConfig.class);
+        assertThat(this.dir.resolve(ConfigFiles.CONFIG))
+                .hasSameTextualContentAs(fresh.resolve(ConfigFiles.CONFIG));
         assertThat(service.settings().server().name()).as("the defaults").isNull();
         final List<String> errors = this.log.entries("error").stream()
                 .map(RecordingLogger.Entry::format).toList();

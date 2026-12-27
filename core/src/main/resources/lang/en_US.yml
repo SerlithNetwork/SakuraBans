@@ -1,54 +1,5 @@
-# SakuraBans messages, in MiniMessage (https://docs.advntr.dev/minimessage/format.html).
-#
-# SakuraBans never rewrites this file. Keys missing here fall back to the built-in English text,
-# and are listed in the log at startup. To translate, copy this file to lang/<locale>.yml (for
-# example de_DE.yml); missing keys there fall back to en_US.
-#
-# <prefix> inserts the prefix below into any message. Values that come from players or staff
-# (names, reasons) are always shown as plain text.
-#
-# Style tags, usable in every message (and in templates' messages):
-#   <plugin>   the plugin's name as defined by "plugin" below (a gradient by default).
-#   <prefix>   "prefix" below: <plugin> and a separator, put before the plugin's own replies.
-#   <main>...</main>, <accent>...</accent>, <highlight>...</highlight>, <danger>...</danger>
-#              the palette: colours defined once under "palette" (#rrggbb or a colour name).
-# The palette is for the plugin's own replies (command results, errors, lists, help, status):
-#   main       running text and labels
-#   accent     values: names, ids, counts, keys; and the prefix's separator
-#   highlight  warnings and confirmations ("Run it again with --confirm")
-#   danger     errors and refusals
-# What a punished player sees and the staff notices of punishments (screen.*, victim.*,
-# dialog.*, chat.*, notify.*) use named colours instead (light_purple, red, blue, white, gray),
-# so they can be changed one by one without touching the palette. The help menu takes the
-# palette when the plugin starts (a reload doesn't recolour it).
-#
-# --- Punishment counts ------------------------------------------------------------------------
-# Usable in every message (and in templates' messages), none used by the texts below:
-#   <total_bans> <total_mutes> <total_warns> <total_kicks>  every punishment of the type on the
-#              network that wasn't voided, revoked and expired ones included
-#   <active_bans> <active_mutes> <active_warns>  the ones in force now
-#   They are read again every placeholders.refresh (config.yml) and are empty until the first
-#   read after a start.
-# Usable where a message shows a punishment of a player (screen.*, victim.*, dialog.*, chat.*,
-# notify.*, check.detail, list.entry, the punish/void/delete replies), for its victim:
-#   <player_bans> <player_mutes> <player_warns> <player_kicks>  what they received, in every
-#              scope, voided ones left out
-#   <player_active_warns>  their warnings in force
-#   Empty when unknown: for an address victim, or for a player who isn't online on this server,
-#   except in staff notices, /check #id and /sb info, which read them first when the text uses
-#   them. In what the punished player is shown, <player_mutes> leaves out shadow mutes.
-#
-# --- Country ----------------------------------------------------------------------------------
-#   <country>  the English name of the country of an address, from the GeoIP database (geoip in
-#              config.yml); empty while GeoIP is off on this server or the country isn't known,
-#              except in screen.geoip and notify.attempt-geoip, which show geoip.unknown-country.
-#   Usable, besides the GeoIP texts, in: notify.attempt-join and notify.alts.join (the joining
-#   player's address), alts.entry (the shared addresses), iphistory.entry (that address) and
-#   check.detail (an address punishment's address; empty for a player's). The texts below use it
-#   only in the GeoIP texts.
-# ----------------------------------------------------------------------------------------------
-
 plugin: '<gradient:#F591FF:#FFFFFF:#F591FF>SakuraBans</gradient>'
+
 prefix: '<plugin> <accent>...🖉</accent> '
 
 palette:
@@ -66,7 +17,6 @@ error:
 operator:
   console: Console
 
-# How the audit log names where an action came from; any other source shows as it is stored.
 source:
   rcon: remote console
 
@@ -75,8 +25,6 @@ type:
   mute: mute
   warn: warning
   kick: kick
-  # Template types only (templates.yml: "type: ipban", "type: ipmute"); the punishment such a
-  # template creates is a ban or a mute.
   ipban: IP ban
   ipmute: IP mute
 
@@ -101,9 +49,6 @@ time:
   year: '<count> year'
   years: '<count> years'
 
-# Disconnect screens. Placeholders: <victim> <created> <reason> <operator> <duration> <remaining>
-# <expires> <id> <display_id> <scope> <type> <server>. <st>  </st> (struck-through spaces) draws
-# the rules. A permanent ban shows "never" for <expires> and "permanent" for <remaining>.
 screen:
   ban: |-
     <plugin>
@@ -135,11 +80,6 @@ screen:
     <light_purple><st>          </st></light_purple>
 
     <blue>ID:</blue> <white><display_id></white>
-  # A ban of an address: /ipban, /ban --ip, a ban of an address or a range. Every account the
-  # ban reaches sees this screen, so by default it names neither the banned account nor the
-  # address. The placeholders of screen.ban work here too; <victim> is the account's name
-  # followed by its censored address in brackets (the censored address or range alone when the
-  # ban names no account).
   ipban: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
@@ -180,8 +120,6 @@ screen:
     <light_purple><st>          </st></light_purple>
 
     <blue>ID:</blue> <white><display_id></white>
-  # A kick that leaves no record (--no-record, enforcement.kick-ignored-reasons): only the
-  # player's name and the reason are known. Placeholders: <victim> <reason>.
   kick-unrecorded: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
@@ -207,8 +145,6 @@ screen:
     <white>Please try again later.</white>
 
     <light_purple><st>          </st></light_purple>
-  # A login turned away by geoip.blacklist, geoip.whitelist or geoip.allow-unknown (config.yml).
-  # Placeholders: <country> (geoip.unknown-country when the country isn't known).
   geoip: |-
     <plugin>
     <light_purple><st>          </st></light_purple>
@@ -218,13 +154,7 @@ screen:
 
     <light_purple><st>          </st></light_purple>
 
-# Sent to the punished player. The mute notice and the warnings are a banner: a 7x7 block of
-# squares with an exclamation mark drawn in a second colour (a space is narrower than a square
-# in Minecraft's font, so the mark can't be left blank), and the text to its right.
 victim:
-  # A banned player on a server that lets banned players in (enforcement.servers-without-login-check
-  # on a proxy, enforcement.login-check: false on a backend): when they join, and when a ban is
-  # enforced while they are there or sends them there.
   banned-admitted: '<prefix><red>You are banned from this network by <white><operator></white>: <white><reason></white>. You can only play on the servers that let banned players in.</red>'
   banned-admitted-temporary: '<prefix><red>You are banned from this network by <white><operator></white> for <white><remaining></white>: <white><reason></white>. You can only play on the servers that let banned players in.</red>'
   muted: |-
@@ -259,24 +189,14 @@ victim:
     <light_purple>■■■■■■■</light_purple>  <light_purple>Expiration:</light_purple> <white><remaining></white>
     <light_purple>■■■<white>■</white>■■■</light_purple>  <light_purple>Reason:</light_purple> <white><reason></white>
     <light_purple>■■■■■■■</light_purple>
-  # When staff lift a mute or a warning of a player who is online and the public line
-  # (broadcast.unmute, broadcast.unwarn) doesn't tell them: a silent or hidden revocation, or
-  # a type that isn't in notifications.public. Not when it expires or is replaced, and not for a
-  # quiet revocation. Always a chat line, never a dialog.
-  # <revoke_reason_suffix> is revoke_reason_suffix below when a reason was given, else empty.
   unmuted: '<prefix><light_purple>Your mute was lifted by <white><revoker></white><revoke_reason_suffix>.</light_purple>'
   unwarned: '<prefix><light_purple>A warning of yours was removed by <white><revoker></white><revoke_reason_suffix>.</light_purple>'
   revoke-reason-suffix: ': <white><revoke_reason></white>'
 
-# A template with "display: dialog" shows the mute notice or the warning in a dialog with this
-# title, the text below (or the template's own message) and this button. Where a dialog can't be
-# shown, the chat text above is sent.
 dialog:
   muted-title: '<red>You were muted</red>'
   warned-title: '<light_purple>You were warned</light_purple>'
   close: 'Close'
-  # The dialog's text when the template has no message of its own (with one, the dialog shows
-  # that message, as chat would). Placeholders: those of victim.muted and victim.warned.
   muted: |-
     <red>■■■■■■■</red>
     <red>■■■<white>■</white>■■■</red>
@@ -317,52 +237,33 @@ dialog:
     <light_purple>Expiration:</light_purple> <white><remaining></white>
     <light_purple>Reason:</light_purple> <white><reason></white>
 
-# When a muted player chats or runs a blocked command.
 chat:
   muted: '<prefix><red>You are muted: <white><reason></white></red>'
   muted-temporary: '<prefix><red>You are muted for <white><remaining></white>: <white><reason></white></red>'
   command-muted: '<prefix><red>You can''t use this command while you are muted.</red>'
   loading: '<prefix><light_purple>Your chat is still being checked. Try again in a moment.</light_purple>'
-  # Velocity only: a shadow-muted player's chat is dropped on the proxy and this line is shown to
-  # them alone, so they think it was sent. The proxy can't know the backends' chat format: make
-  # this look like your servers' chat. Default: vanilla's "<Name> message".
   shadow-echo: '\<<player>> <message>'
 
-# Staff notices. <silent> is the silent tag below when the command was silent (-s) and the
-# hidden tag when it was hidden (--hide; only the console hears about those), else empty. The
-# flags belong to that one command: the attempt notices further down are sent for every ban and
-# mute, however it was given.
 notify:
   silent-tag: '<gray>[Silent]</gray> '
   hidden-tag: '<dark_gray>[Hidden]</dark_gray> '
   ban: '<prefix><silent><white><operator></white> <red>banned</red> <white><victim></white> <gray>(<duration>, <scope>):</gray> <light_purple><reason></light_purple>'
-  # alts.auto-ban: the linked accounts banned along with a ban, in one notice. Sent like the
-  # notice of a normal ban, whatever flag the first ban was given with; it has no <silent>.
   alts-auto-banned: '<prefix><gray>Along with</gray> <blue>#<display_id></blue><gray>, <white><operator></white> also banned <white><count></white> linked accounts of</gray> <white><victim></white><gray>:</gray> <names>'
   mute: '<prefix><silent><white><operator></white> <red>muted</red> <white><victim></white> <gray>(<duration>, <scope>):</gray> <light_purple><reason></light_purple>'
   warn: '<prefix><silent><white><operator></white> <light_purple>warned</light_purple> <white><victim></white><gray>:</gray> <light_purple><reason></light_purple>'
   kick: '<prefix><silent><white><operator></white> <light_purple>kicked</light_purple> <white><victim></white><gray>:</gray> <light_purple><reason></light_purple>'
-  # Revocations. <revoke_reason_suffix> is revoke_reason_suffix below when the revocation has a
-  # reason, else empty.
   unban: '<prefix><silent><white><revoker></white> <blue>unbanned</blue> <white><victim></white><revoke_reason_suffix>'
   unmute: '<prefix><silent><white><revoker></white> <blue>unmuted</blue> <white><victim></white><revoke_reason_suffix>'
   unwarn: '<prefix><silent><white><revoker></white> <blue>removed a warning of</blue> <white><victim></white><revoke_reason_suffix>'
   revoke-reason-suffix: '<gray>:</gray> <light_purple><revoke_reason></light_purple>'
   attempt-join: '<prefix><gray><white><name></white> tried to join but is banned (<duration>, by <white><operator></white>):</gray> <light_purple><reason></light_purple>'
-  # <message> is what they wrote, or for a blocked command its name only (/msg), never its
-  # arguments.
   attempt-chat: '<prefix><gray><white><name></white> tried to chat but is muted:</gray> <light_purple><message></light_purple>'
-  # A login turned away by the GeoIP country lists; <country> is geoip.unknown-country when it
-  # isn't known.
   attempt-geoip: '<prefix><gray><white><name></white> tried to join from a country that isn''t allowed:</gray> <light_purple><country></light_purple>'
   alts:
     join: '<prefix><white><name></white> <gray>joined with <white><count></white> known alts:</gray> <alts>'
     name: '<white><name></white>'
     punished-name: '<red><name></red>'
 
-# The line players without the staff notify permission see when a punishment or revocation with
-# normal visibility is announced (notifications.public), on every server whatever the scope. It
-# never names the scope, the id or an address (<victim> of an address is censored).
 broadcast:
   ban: '<prefix><white><victim></white> was <red>banned</red> by <white><operator></white> <gray>(<duration>):</gray> <light_purple><reason></light_purple>'
   mute: '<prefix><white><victim></white> was <red>muted</red> by <white><operator></white> <gray>(<duration>):</gray> <light_purple><reason></light_purple>'
@@ -372,8 +273,6 @@ broadcast:
   unmute: '<prefix><white><victim></white> was <blue>unmuted</blue> by <white><revoker></white><revoke_reason_suffix>'
   unwarn: '<prefix><blue>A warning of</blue> <white><victim></white> <blue>was removed by</blue> <white><revoker></white><revoke_reason_suffix>'
 
-# Commands. Captions (command.caption.*) are the errors of the command framework; their
-# placeholders are the framework's variables.
 command:
   caption:
     argument:
@@ -480,12 +379,12 @@ command:
   players-only: '<prefix><danger>Only players can use this without naming someone.</danger>'
   player-required: '<prefix><danger><input> is not a player.</danger>'
   not-an-id: '<prefix><danger>''<input>'' is not a punishment id (like 12 or K7Q2M9XA).</danger>'
+
 punish:
   ban: '<prefix><main>Banned <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced><shortened></main>'
   mute: '<prefix><main>Muted <accent><victim></accent> (<duration>, <scope>): <accent><reason></accent> <main>#<display_id></main><replaced><shortened></main>'
   warn: '<prefix><main>Warned <accent><victim></accent>: <accent><reason></accent> <main>#<display_id></main><replaced></main>'
   replaced: ' <dark_gray>(replaced #<display_id>)</dark_gray>'
-  # After a ban or a mute that limits.yml shortened (reduce-to-limit): <asked> is what was typed.
   shortened: ' <highlight>(you asked for <asked>; your limit shortened it to <duration>)</highlight>'
   kick: '<prefix><main>Kicked <accent><victim></accent>: <accent><reason></accent> #<display_id></main>'
   kick-unrecorded: '<prefix><main>Kicked <accent><target></accent> without recording it.</main>'
@@ -495,8 +394,6 @@ punish:
     not-longer: '<prefix><danger><victim> already has an active <type> in <scope> (#<display_id>, <duration>) that lasts as long or longer; the new one isn''t longer, so nothing changed.</danger>'
     already-punished-generic: '<prefix><danger>The victim already has an active punishment of that type there. Use -o to replace it.</danger>'
     exempt: '<prefix><danger>That player can''t be punished by you.</danger>'
-    # A kick (also --no-record, and a kick from a template or a ladder step) of somebody who is
-    # on no server of the network. <target> is what was typed, or the player's name.
     not-online: '<prefix><danger><target> isn''t online.</danger>'
     cancelled: '<prefix><danger>Another plugin cancelled this punishment.</danger>'
     limit-exceeded: '<prefix><danger>That is longer than your limit allows.</danger>'
@@ -505,8 +402,6 @@ punish:
     template-required: '<prefix><danger>Use a template (--template).</danger>'
     unknown-template: '<prefix><danger>There is no such template.</danger>'
     template-type-mismatch: '<prefix><danger>That template doesn''t fit this command.</danger>'
-    # A ban and an IP ban (a mute and an IP mute) are different template types. <type> is the
-    # template's type (type.* above); <command> the command of that type.
     template-victim-mismatch: '<prefix><danger>That template''s type doesn''t fit the target: a ban or mute template punishes an account, an IP ban or IP mute template an address.</danger>'
     template-address: '<prefix><danger><name> is a template of type <type>: it punishes an address. Use it with /<command> or with --ip.</danger>'
     template-account: '<prefix><danger><name> is a template of type <type>: it punishes an account, not an address. Use it with /<command> on a player, without --ip.</danger>'
@@ -522,9 +417,8 @@ punish:
     template-protected: '<prefix><danger>The active punishment there was made from a template that needs its permission: you may not replace it.</danger>'
     unrecorded-options: '<prefix><danger>A kick that leaves no record (--no-record, or a reason from enforcement.kick-ignored-reasons) can''t take a scope, evidence or a template.</danger>'
     unrecorded-player: '<prefix><danger>A kick that leaves no record needs a player name or UUID.</danger>'
+
 revoke:
-  # <count>: how many punishments were lifted. <revoke_reason_suffix> is reason_suffix below when
-  # a reason was given, else empty.
   ban: '<prefix><main>Unbanned <accent><target></accent> (<count>)<revoke_reason_suffix>.</main>'
   mute: '<prefix><main>Unmuted <accent><target></accent> (<count>)<revoke_reason_suffix>.</main>'
   warn: '<prefix><main>Removed a warning of <accent><target></accent><revoke_reason_suffix>.</main>'
@@ -540,6 +434,7 @@ revoke:
     wrong-type: '<prefix><danger>#<display_id> is a <type>.</danger>'
     scope-no-permission: '<prefix><danger>You can''t lift punishments in <scopes>.</danger>'
   skipped-scopes: '<prefix><highlight>Not lifted in <scopes>, which you can''t use.</highlight>'
+
 check:
   none: '<prefix><main><name> has nothing active.</main>'
   header: '<prefix><accent><name></accent><main>: <total> active (page <page>/<pages>)</main>'
@@ -547,19 +442,22 @@ check:
     <prefix><accent>#<display_id></accent> <main><type> of</main> <accent><victim></accent> <main>by</main> <accent><operator></accent><main>, <created></main><decayed>
     <main>Reason:</main> <accent><reason></accent>
     <main>Scope:</main> <accent><scope></accent> <main>Length:</main> <accent><duration></accent> <main>Expires:</main> <accent><expires></accent>
+
 history:
   header: '<prefix><main>History of</main> <accent><name></accent> <main>(<total>, page <page>/<pages>)</main>'
+
 staffhistory:
   header: '<prefix><main>Issued by</main> <accent><name></accent> <main>(<total>, page <page>/<pages>)</main>'
+
 warns:
   header: '<prefix><main>Warnings of</main> <accent><name></accent> <main>(<total>, page <page>/<pages>)</main>'
+
 list:
   header:
     banlist: '<prefix><main>Active bans (<total>, page <page>/<pages>)</main>'
     mutelist: '<prefix><main>Active mutes (<total>, page <page>/<pages>)</main>'
     warnlist: '<prefix><main>Active warnings (<total>, page <page>/<pages>)</main>'
   entry: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<duration>, <created>):</main> <accent><reason></accent><decayed>'
-  # A kick: over the moment it was issued, so it has no length.
   entry-instant: '<dark_gray>#<display_id></dark_gray> <status> <accent><type></accent> <accent><victim></accent> <main>by</main> <accent><operator></accent> <main>(<created>):</main> <accent><reason></accent>'
   empty: '<prefix><main>Nothing to show.</main>'
   no-such-page: '<prefix><danger>There are only <pages> pages.</danger>'
@@ -572,9 +470,9 @@ list:
     expired: '<dark_gray>○</dark_gray>'
     ended: '<accent>○</accent>'
     instant: '<highlight>○</highlight>'
+
 alts:
   none: '<prefix><main>No alts are known for <name>.</main>'
-  # alts.auto-ban: /sb accept alts, the reminder while it is pending, and /ban's check.
   auto-ban:
     accepted: '<prefix><main>Automatic alt bans are accepted: alts.auto-ban (<mode>) now bans linked accounts. Revoking a ban does not lift the bans it made; undo them with /staffrollback or by their source "auto".</main>'
     already: '<prefix><main>Automatic alt bans were already accepted.</main>'
@@ -583,28 +481,29 @@ alts:
   header: '<prefix><accent><name></accent><main> has <count> known alts (<strictness>, page <page>/<pages>):</main>'
   entry: '<main> - </main><accent><name></accent> <main>(last seen <last_seen>; via <addresses>)</main><punished>'
   punished: ' <danger>[<types>]</danger>'
+
 iphistory:
   none: '<prefix><main>No addresses are known for <name>.</main>'
   header: '<prefix><main>Addresses of</main> <accent><name></accent><main>:</main>'
   entry: '<main> - </main><accent><address></accent> <main>(<first_seen> to <last_seen>, <server>)</main>'
+
 namehistory:
   none: '<prefix><main>No names are known for <name>.</main>'
   header: '<prefix><main>Names of</main> <accent><name></accent><main>:</main>'
   entry: '<main> - </main><accent><name></accent> <main>(<first_seen> to <last_seen>)</main>'
+
 lastuuid:
   result: '<prefix><accent><name></accent><main> was last used by</main> <accent><uuid></accent>'
   none: '<prefix><main>Nobody has used the name <name> here.</main>'
-# /geoip. <target> is the player with their last known address, or the address (shown in full
-# only with sakurabans.viewips); <country> the country's name, <code> its ISO code.
+
 geoip:
   result: '<prefix><accent><target></accent> <main>is in</main> <accent><country></accent> <main>(<code>).</main>'
   unknown: '<prefix><main>No country is known for</main> <accent><target></accent><main>.</main>'
   disabled: '<prefix><highlight>GeoIP is off on this server (geoip.enabled in config.yml).</highlight>'
-  # A range: /geoip takes one address.
   target: '<prefix><danger>Name a player or an address.</danger>'
-  # Plain text: <country> in screen.geoip and notify.attempt-geoip when the country isn't known.
   unknown-country: unknown
   no-database: '<prefix><highlight>GeoIP has no database yet: give it your MaxMind account in config.yml (geoip), or place GeoLite2-Country.mmdb in the geoip folder.</highlight>'
+
 allow:
   added: '<prefix><main>Allow-listed <accent><target></accent>: address punishments no longer reach it.</main>'
   already: '<prefix><highlight><target> is already allow-listed.</highlight>'
@@ -617,14 +516,17 @@ allow:
     empty: '<prefix><main>The allow list is empty.</main>'
     header: '<prefix><accent>Allow list</accent> <main>(<count>)</main>'
     entry: '<main>-</main> <accent><target></accent> <main>by <operator>, <added>: <note></main>'
+
 unlink:
   done: '<prefix><main>Forgot <count> address(es) of <accent><name></accent>.</main>'
   none: '<prefix><highlight>No such address is recorded for <name>.</highlight>'
   not-address: '<prefix><danger>''<input>'' is not an address.</danger>'
+
 ipreport:
   none: '<prefix><main>No two online players share an address.</main>'
   header: '<prefix><main>Online players sharing an address (<count>):</main>'
   entry: '<main> - </main><accent><address></accent><main>:</main> <names>'
+
 templates:
   list:
     empty: '<prefix><main>There are no templates.</main>'
@@ -645,6 +547,7 @@ templates:
     done: '<prefix><main>Forgot <count> uses of <what> on <victims> victims for <target>.</main>'
     all: 'every template'
     target: '<prefix><danger>Name a player or an address to reset, not <input>.</danger>'
+
 edit:
   done: '<prefix><main>Changed #<display_id>: <accent><what></accent>.</main>'
   permanent: '<prefix><danger>#<display_id> is permanent; set a duration instead.</danger>'
@@ -667,25 +570,25 @@ edit:
     scope: 'now <scope>'
     evidence-added: 'evidence added'
     evidence-removed: 'evidence removed'
+
 void:
   done: '<prefix><main>Voided #<display_id> (<type> of <accent><victim></accent>).</main>'
+
 delete:
   confirm: '<prefix><highlight>This deletes #<display_id> (<type> of <victim>) for good. Run it again with --confirm within 30 seconds.</highlight>'
   done: '<prefix><main>Deleted #<display_id> (<type> of <accent><victim></accent>).</main>'
+
 info:
-  # The address the punished account had when punished (censored like any address).
   issued-address: '<main>Address when punished:</main> <accent><address></accent>'
-  # After enforcement.ip-ban-decay, in /checkban, /sb info and the lists: the address part of a
-  # ban of a player and an address no longer counts.
   address-decayed: ' <dark_gray>(address part decayed: bans the player only)</dark_gray>'
   evidence: '<main>Evidence:</main> <accent><uri></accent> <dark_gray>(<added_by>, <added>)</dark_gray>'
   ended: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>, <revoker>)</dark_gray> <accent><revoke_reason></accent>'
-  # Ended by nobody: it expired or was replaced.
   ended-unattributed: '<main>Ended:</main> <accent><end></accent> <dark_gray>(<at>)</dark_gray>'
   voided: '<danger>Voided</danger> <dark_gray>(<at>, <actor>)</dark_gray> <accent><reason></accent>'
   audit:
     header: '<main>Changes:</main>'
     entry: '<dark_gray><at></dark_gray> <accent><action></accent> <main>by <actor> (<source>)</main> <old><new>'
+
 audit:
   header: '<prefix><main>Audit log (<total>, page <page>/<pages>)</main>'
   entry: '<dark_gray><at></dark_gray> <accent><action></accent> <subject> <main>by <actor> (<source>)</main> <old><new>'
@@ -701,6 +604,7 @@ audit:
   exported: '<prefix><main>Exported <accent><count></accent> audit entries to <file>.</main>'
   unknown-action: '<prefix><danger>There is no audit action <input>. Use one of: <actions>.</danger>'
   invalid-page: '<prefix><danger>''<input>'' is not a page of the audit log: give a number from 1, or a filter like --actor.</danger>'
+
 lockdown:
   started: '<prefix><main>Locked down <accent><scope></accent> (ends: <ends>): only players with sakurabans.lockdown.bypass may join (players who are online stay).</main>'
   ended: '<prefix><main>Ended the lockdown of <accent><scope></accent>.</main>'
@@ -709,6 +613,7 @@ lockdown:
     none: '<prefix><main>Nothing is locked down.</main>'
     header: '<prefix><accent>Lockdowns</accent> <main>(<count>)</main>'
     entry: '<main> - </main><accent><scope></accent> <main>by <actor>, <since>, until <ends>:</main> <reason>'
+
 rollback:
   confirm: '<prefix><highlight>This lifts <count> active punishments <name> issued since <since>. Run it again with --confirm within 30 seconds.</highlight>'
   done: '<prefix><main>Lifted <count> punishments issued by <accent><name></accent>.</main>'
@@ -716,11 +621,11 @@ rollback:
   failure:
     reason-required: '<prefix><danger>Give a reason.</danger>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
+
 reset:
   confirm: '<prefix><highlight>This will <action> <count> punishments (<active> active, <ended> ended) in <scope>, types: <types>. Run it again with --confirm within 30 seconds.</highlight>'
   none: '<prefix><main>Nothing matches: no punishments would be touched.</main>'
   no-mode: '<prefix><danger>Choose a mode with --mode delete, deactivate or prune.</danger>'
-  # Also /iphistory, with alts.iphistory-console-only.
   console-only: '<prefix><danger>Only the console may run this.</danger>'
   action:
     delete: 'delete (with their history)'
@@ -730,14 +635,17 @@ reset:
     delete: '<prefix><main>Deleted <count> punishments.</main>'
     deactivate: '<prefix><main>Ended <count> active punishments.</main>'
     prune: '<prefix><main>Deleted <count> ended punishments.</main>'
+
 addlogin:
   done: '<prefix><main>Recorded a login of <accent><name></accent> (<uuid>).</main>'
   invalid-name: '<prefix><danger>''<input>'' is not a player name (1-16 characters, none of them a space or outside ASCII).</danger>'
   invalid-address: '<prefix><danger>''<input>'' is not an IP address.</danger>'
+
 prune:
   confirm: '<prefix><highlight>This deletes <count> ended punishments of <name> for good. Run it again with --confirm within 30 seconds.</highlight>'
   done: '<prefix><main>Deleted <count> of <total> ended punishments of <accent><name></accent>.</main>'
   none: '<prefix><main><name> has no ended punishments to delete.</main>'
+
 status:
   body: |-
     <prefix><plugin> <accent><version></accent> <main>(<commit>)</main>
@@ -747,6 +655,7 @@ status:
     <main>Active punishments:</main> <accent><active></accent> <main>Lockdowns:</main> <accent><lockdowns></accent>
   instances: '<prefix><main>Servers on this database: <accent><count></accent></main>'
   instance: '<prefix><main>- <accent><name></accent> (<platform>, <version>), last seen <seen></main>'
+
 reload:
   done: '<prefix><main>Reloaded the configuration and messages.</main>'
   messages-problem: '<prefix><highlight>Messages: <problem></highlight>'
@@ -754,6 +663,7 @@ reload:
   error: '<prefix><danger><error></danger>'
   failed: '<prefix><danger>The configuration has errors; the old settings stay active.</danger>'
   overrides: '<prefix><highlight><settings> settings (<scopes>) and <messages> messages (<message_scopes>) are overridden in the database for this server; see /sb settings list and /sb messages list.</highlight>'
+
 settings:
   list:
     empty: '<prefix><main>No setting is overridden in <scope>.</main>'
@@ -780,6 +690,7 @@ settings:
     set: '<italic>(set, hidden)</italic>'
     empty: '<italic>(empty)</italic>'
   not-overridden: '<prefix><highlight><key> isn''t overridden in <scope>.</highlight>'
+
 messages:
   list:
     empty: '<prefix><main>No message is overridden in <scope>.</main>'
@@ -790,10 +701,12 @@ messages:
     all-done: '<prefix><main>Removed every message override of <locale> in <scope> (<count>).</main>'
     confirm: '<prefix><highlight>This removes every message override of <locale> in <scope> (<count>), for every server it reaches. Run it again with --confirm within 30 seconds.</highlight>'
   not-overridden: '<prefix><highlight>Nothing of <locale> matching <key> is overridden in <scope>.</highlight>'
+
 overrides:
   invalid: '<prefix><danger>Couldn''t remove it: <details></danger>'
   forbidden: '<prefix><danger>You don''t have permission to do that.</danger>'
   conflict: '<prefix><danger>Someone else changed the overrides meanwhile; try again.</danger>'
+
 editor:
   not-set-up: '<prefix><highlight>The web editor isn''t set up: set web.url in config.yml. Until then, edit config.yml, the lang files and templates.yml, and see the overrides with /sb settings list and /sb messages list.</highlight>'
   no-sections: '<prefix><danger>You may not edit settings, messages or templates.</danger>'
@@ -838,6 +751,7 @@ editor:
     replayed: '<prefix><highlight>These changes were already applied; save again in the editor to send new ones.</highlight>'
     summary: '<prefix><main>Applied <applied>, unchanged <unchanged>, conflicts <conflicts>.</main>'
     conflict-hint: '<prefix><highlight>Open a new session with /sb editor to see what changed meanwhile.</highlight>'
+
 import:
   unknown-source: '<prefix><danger>There is no import source <source>. Use one of: <sources>.</danger>'
   confirm: '<prefix><highlight>The import from <source> reads <rows>. Run it again with --confirm within 30 seconds to import, or with --dry-run to only check it.</highlight>'

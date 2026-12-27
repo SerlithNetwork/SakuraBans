@@ -29,6 +29,12 @@ dependencyResolutionManagement {
                 includeGroup("fr.fidorial")
             }
         }
+        maven("https://repo.opencollab.dev/main") {
+            name = "opencollab"
+            content {
+                includeGroup("org.geysermc.configurate")
+            }
+        }
         maven("https://repo.opencollab.dev/maven-releases") {
             name = "opencollab-releases"
             content {

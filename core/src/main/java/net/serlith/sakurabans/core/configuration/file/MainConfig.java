@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.configuration.file;
 
 import lombok.Getter;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+import org.spongepowered.configurate.objectmapping.meta.Comment;
 
 @Getter
 @ConfigSerializable
@@ -9,7 +10,10 @@ public final class MainConfig {
 
     private ServerSection server = new ServerSection();
     private ScopesSection scopes = new ScopesSection();
+
+    @Comment("The web editor of /sb editor.")
     private WebSection web = new WebSection();
+
     private EnforcementSection enforcement = new EnforcementSection();
     private AltsSection alts = new AltsSection();
     private ReasonsSection reasons = new ReasonsSection();

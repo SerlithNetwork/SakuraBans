@@ -6,10 +6,12 @@ import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.core.configuration.file.*;
 import net.serlith.sakurabans.core.configuration.settings.*;
 import net.serlith.sakurabans.core.util.Scopes;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import org.jspecify.annotations.Nullable;
+import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.ConfigurationNode;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
+import org.spongepowered.configurate.serialize.SerializationException;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -173,7 +175,7 @@ public final class ConfigService {
         errors.forEach(error -> this.logger.error("  {}", error));
         try {
             Files.move(file, broken);
-            ConfigFiles.ensureDefault(this.dataDirectory, ConfigFiles.CONFIG);
+            ModelFiles.writeIfMissing(file, MainConfig.class);
         } catch (final IOException e) {
             this.logger.error("{} couldn't be replaced by the default file: {}",
                     ConfigFiles.CONFIG, describe(e));
@@ -563,12 +565,14 @@ public final class ConfigService {
             final Consumer<ConfigurationNode> prepare) {
         final ConfigurationNode node;
         try {
-            final Path file = ConfigFiles.ensureDefault(this.dataDirectory, name);
-            node = ConfigFiles.loader(file).load();
+            final Path file = this.dataDirectory.resolve(name);
+            ModelFiles.writeIfMissing(file, model);
+            node = this.complete(name, file, model, ConfigFiles.loader(file).load());
         } catch (final IOException e) {
             errors.add(ConfigIssue.error(name, "", describe(e)));
             return null;
         }
+        // The environment and the database come after the save: they never reach the file.
         prepare.accept(node);
         final ConfigValidator.Result result = ConfigValidator.validate(name, node, (Type) model);
         for (final ConfigIssue issue : result.issues()) {
@@ -592,6 +596,30 @@ public final class ConfigService {
             errors.add(ConfigIssue.error(name, "", describe(e)));
             return null;
         }
+    }
+
+    /**
+     * Saves a file that lacks keys of its model with them added; a file with errors is left as
+     * it is, and they are reported with the rest.
+     */
+    private CommentedConfigurationNode complete(final String name, final Path file,
+            final Class<?> model, final CommentedConfigurationNode node)
+            throws SerializationException {
+        if (ModelFiles.missing(node, model).isEmpty()
+                || ConfigValidator.validate(name, node, model).hasErrors()) {
+            return node;
+        }
+        final CommentedConfigurationNode completed = node.copy();
+        final List<String> added = ModelFiles.complete(completed, model);
+        try {
+            ConfigFiles.loader(file).save(completed);
+        } catch (final ConfigurateException e) {
+            this.logger.warn("{} lacks keys and couldn't be saved with them: {}", name,
+                    describe(e));
+            return node;
+        }
+        this.logger.info("Added to {}: {}", name, String.join(", ", added));
+        return completed;
     }
 
     private void logWarnings(final List<ConfigIssue> warnings) {

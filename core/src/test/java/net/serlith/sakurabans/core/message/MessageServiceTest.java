@@ -267,20 +267,33 @@ class MessageServiceTest {
     }
 
     @Test
-    void theEnglishFileIsCopiedOnceAndNeverRewritten() throws Exception {
+    void theEnglishFileGetsTheMessagesItLacksAndIsOtherwiseNeverWritten() throws Exception {
         final Path english = this.dir.resolve("lang/en_US.yml");
         assertThat(english).exists();
-        final String edited = "# mine\noperator:\n  console: The Server\n";
+        final String edited = "# mine\noperator:\n  console: The Server\n\n# kept\nsource:\n"
+                + "  rcon: \"RCON\"\n";
         Files.writeString(english, edited);
 
         this.messages.load();
 
-        assertThat(Files.readString(english)).isEqualTo(edited);
+        final String saved = Files.readString(english);
+        assertThat(saved).startsWith(edited).contains("time:", "  never: never");
         assertThat(this.messages.renderPlain(MessageKey.OPERATOR_CONSOLE, Locale.US))
                 .isEqualTo("The Server");
         assertThat(this.messages.renderPlain(MessageKey.TIME_NEVER, Locale.US)).isEqualTo("never");
         assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
-                .anyMatch(text -> text.contains("missing keys") && text.contains("time.never"));
+                .noneMatch(text -> text.contains("missing keys"));
+        // A section the file lacks as a whole is added as one.
+        assertThat(this.log.entries("info")).extracting(RecordingLogger.Entry::format)
+                .anyMatch(text -> text.startsWith("Messages: Added to lang/en_US.yml: plugin, ")
+                        && text.contains(", time, ") && !text.contains("operator"));
+
+        // Complete now, and other languages are never completed.
+        final Path spanish = this.dir.resolve("lang/es_ES.yml");
+        Files.writeString(spanish, "operator:\n  console: Consola\n");
+        this.messages.load();
+        assertThat(english).hasContent(saved);
+        assertThat(spanish).hasContent("operator:\n  console: Consola\n");
     }
 
     @Test

@@ -48,7 +48,7 @@ class ConfigServiceEnvironmentTest {
     }
 
     @Test
-    void theEnvironmentWinsOverTheFilesAndTheFilesAreNeverRewritten() throws Exception {
+    void theEnvironmentWinsOverTheFilesAndNeverReachesThem() throws Exception {
         final String config = "# mine\nserver:\n  name: from-file\n  categories: [old]\n"
                 + "web:\n  token: file-token\n";
         final String storage = "# mine too\ntype: H2\nhost: file-host\npool:\n  maximum-size: 3\n";
@@ -82,8 +82,24 @@ class ConfigServiceEnvironmentTest {
         assertThat(service.storage().sync().mode()).isEqualTo(SyncMode.SQL);
         assertThat(service.storage().sync().pollInterval()).isEqualTo(Duration.ofMillis(500));
         assertThat(service.storage().properties()).containsEntry("useSSL", "true");
-        assertThat(Files.readString(this.dir.resolve(ConfigFiles.CONFIG))).isEqualTo(config);
-        assertThat(Files.readString(this.dir.resolve(ConfigFiles.STORAGE))).isEqualTo(storage);
+        // The files got their missing keys, with the files' own values, never the environment's.
+        final String configFile = Files.readString(this.dir.resolve(ConfigFiles.CONFIG));
+        final String storageFile = Files.readString(this.dir.resolve(ConfigFiles.STORAGE));
+        assertThat(this.log.entries("info")).extracting(RecordingLogger.Entry::format)
+                .anyMatch(line -> line.contains("Added to config.yml"))
+                .anyMatch(line -> line.contains("Added to storage.yml"));
+        assertThat(GeneratedFilesTest.inOrder(configFile, config)).isTrue();
+        assertThat(GeneratedFilesTest.inOrder(storageFile, storage)).isTrue();
+        assertThat(configFile).contains("lockdown:")
+                .doesNotContain("Lobby-2", "lobby-2", "survival", "env-token");
+        assertThat(storageFile).contains("password: ''", "sync:")
+                .contains("type: H2", "  mode: NONE", "properties: {}")
+                .doesNotContain("s3cret-pass", "db.example.org", "3307", "mariadb", "500ms",
+                        "8s");
+        // A file with every key is left alone.
+        this.service(env("SAKURABANS_STORAGE_PASSWORD", "s3cret-pass")).load();
+        assertThat(this.dir.resolve(ConfigFiles.CONFIG)).hasContent(configFile);
+        assertThat(this.dir.resolve(ConfigFiles.STORAGE)).hasContent(storageFile);
         // A key the environment doesn't set keeps the file's value.
         assertThat(service.storage().h2File()).isEqualTo("sakurabans");
     }

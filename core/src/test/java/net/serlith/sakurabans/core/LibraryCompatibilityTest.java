@@ -2,6 +2,9 @@ package net.serlith.sakurabans.core;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import org.geysermc.configurate.yaml.BlankLineStyle;
+import org.geysermc.configurate.yaml.NodeStyle;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import org.jooq.SQLDialect;
 import org.jooq.conf.ParamType;
 import org.jooq.impl.DSL;
@@ -12,8 +15,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 import org.spongepowered.configurate.objectmapping.meta.Comment;
-import org.spongepowered.configurate.yaml.NodeStyle;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -71,28 +72,32 @@ class LibraryCompatibilityTest {
     }
 
     @Test
-    void configurateRoundTripsWithoutComments(@TempDir final Path directory) throws Exception {
+    void configurateWritesCommentsAndKeepsTheUsersOnes(@TempDir final Path directory)
+            throws Exception {
         final Path file = directory.resolve("check.yml");
+        Files.writeString(file, "# mine\nother: 1\n\nlast: 2\n");
         final YamlConfigurationLoader loader = YamlConfigurationLoader.builder()
                 .path(file)
                 .nodeStyle(NodeStyle.BLOCK)
+                .indent(2)
+                .blankLineStyle(BlankLineStyle.KEEP)
                 .build();
-        final CommentedConfigurationNode node = loader.createNode();
-        node.set(CheckConfig.class, new CheckConfig());
+        final CommentedConfigurationNode node = loader.load();
+        node.node("greeting").set(CheckConfig.class, new CheckConfig());
 
         loader.save(node);
 
-        // Configurate 4.2.0 doesn't write @Comment in YAML, which is why defaults
-        // ship as commented resources. If this starts failing, comments are written now.
-        assertThat(Files.readString(file)).contains("greeting: hello")
-                .doesNotContain("This comment is not written.");
-        assertThat(loader.load().get(CheckConfig.class).greeting).isEqualTo("hello");
+        // GeyserMC's fork writes @Comment in YAML and keeps the file's comments and blank lines.
+        assertThat(Files.readString(file)).isEqualTo("# mine\nother: 1\n\nlast: 2\ngreeting:\n"
+                + "  # This comment is written.\n  greeting: hello\n");
+        assertThat(loader.load().node("greeting").get(CheckConfig.class).greeting)
+                .isEqualTo("hello");
     }
 
     @ConfigSerializable
     static final class CheckConfig {
 
-        @Comment("This comment is not written.")
+        @Comment("This comment is written.")
         private String greeting = "hello";
     }
 }

@@ -149,7 +149,7 @@ export function settingGroup(key: string): string {
   return dot < 0 ? key : key.slice(0, dot)
 }
 
-/** limits.yml: the types max-duration and cooldown know (core/resources/defaults/limits.yml). */
+/** limits.yml: the types max-duration and cooldown know (LimitsConfig in the plugin). */
 export const LIMIT_DURATION_TYPES = ['ban', 'mute', 'warn'] as const
 export const LIMIT_COOLDOWN_TYPES = ['ban', 'mute', 'warn', 'kick'] as const
 const LIMIT_GROUP_KEYS = new Set(['permission', 'max-duration', 'cooldown', 'require-template'])

@@ -15,7 +15,8 @@ hsqldb = "2.7.4"
 caffeine = "3.3.1"
 # Shaded and relocated on every platform, never the server's copy.
 guava = "33.8.0-jre"
-configurate = "4.2.0"
+# GeyserMC's fork (the one Paper uses): writes comments in YAML. Shaded and relocated on every platform.
+configurate = "4.3.0"
 # Shaded and relocated on every platform like Guava: Paper and Velocity ship their own copy.
 gson = "2.15.0"
 cloud-core = "2.1.0"
@@ -58,7 +59,7 @@ mysql = { module = "com.mysql:mysql-connector-j", version.ref = "mysql" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 hsqldb = { module = "org.hsqldb:hsqldb", version.ref = "hsqldb" }
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
-configurate-yaml = { module = "org.spongepowered:configurate-yaml", version.ref = "configurate" }
+configurate-yaml = { module = "org.geysermc.configurate:configurate-yaml", version.ref = "configurate" }
 cloud-core = { module = "org.incendo:cloud-core", version.ref = "cloud-core" }
 cloud-minecraft-extras = { module = "org.incendo:cloud-minecraft-extras", version.ref = "cloud-minecraft" }
 cloud-brigadier = { module = "org.incendo:cloud-brigadier", version.ref = "cloud-minecraft" }

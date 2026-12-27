@@ -38,7 +38,7 @@ class ScopedSettingsCommandsTest extends CommandTest {
         Assertions.assertThat(this.lines("sb settings list --effective")).contains(
                 "This server's settings (layers: server:lobby, global, then config.yml)",
                 " - reasons.default: Lobby (server:lobby)",
-                " - lockdown.persist: true (default)");
+                " - lockdown.persist: true (file)");
         Assertions.assertThat(this.lines("sb settings list local")).singleElement().asString()
                 .contains("is not a scope");
 

@@ -72,7 +72,7 @@ class OverridesTest extends ServiceTest {
         Assertions.assertThat(before.version()).isEqualTo(1);
         Assertions.assertThat(before.values()).containsEntry("reasons.default", "From the file");
         Assertions.assertThat(before.origins()).containsEntry("reasons.default", ValueOrigin.FILE)
-                .containsEntry("display.id-style", ValueOrigin.DEFAULT);
+                .containsEntry("display.id-style", ValueOrigin.FILE);
 
         final SettingsSnapshot after = ok(this.settingsService.update(Map.of(
                 "reasons.default", "From the network",

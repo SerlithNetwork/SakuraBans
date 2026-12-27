@@ -525,7 +525,7 @@ unlink:
 ipreport:
   none: '<prefix><main>No two online players share an address.</main>'
   header: '<prefix><main>Online players sharing an address (<count>):</main>'
-  entry: '<main> - </main><accent><address></accent><main>:</main> <names>'
+  entry: '<main> - </main><accent><address></accent><main>:</main> <accent><names></accent>'
 
 templates:
   list:
@@ -587,11 +587,11 @@ info:
   voided: '<danger>Voided</danger> <dark_gray>(<at>, <actor>)</dark_gray> <accent><reason></accent>'
   audit:
     header: '<main>Changes:</main>'
-    entry: '<dark_gray><at></dark_gray> <accent><action></accent> <main>by <actor> (<source>)</main> <old><new>'
+    entry: '<dark_gray><at></dark_gray> <accent><action></accent> <main>by <actor> (<source>)</main> <accent><old><new></accent>'
 
 audit:
   header: '<prefix><main>Audit log (<total>, page <page>/<pages>)</main>'
-  entry: '<dark_gray><at></dark_gray> <accent><action></accent> <subject> <main>by <actor> (<source>)</main> <old><new>'
+  entry: '<dark_gray><at></dark_gray> <accent><action></accent> <subject> <main>by <actor> (<source>)</main> <accent><old><new></accent>'
   subject:
     punishment: '<highlight>#<id></highlight>'
     template: '<main>template</main> <accent><id></accent>'
@@ -612,7 +612,7 @@ lockdown:
   status:
     none: '<prefix><main>Nothing is locked down.</main>'
     header: '<prefix><accent>Lockdowns</accent> <main>(<count>)</main>'
-    entry: '<main> - </main><accent><scope></accent> <main>by <actor>, <since>, until <ends>:</main> <reason>'
+    entry: '<main> - </main><accent><scope></accent> <main>by <actor>, <since>, until <ends>:</main> <accent><reason></accent>'
 
 rollback:
   confirm: '<prefix><highlight>This lifts <count> active punishments <name> issued since <since>. Run it again with --confirm within 30 seconds.</highlight>'

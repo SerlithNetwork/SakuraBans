@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AdminResult;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class ScopedMessagesTest extends CommandTest {
     private List<String> lines(final String command) {
         this.console.clear();
         this.run(this.console, command);
-        return EditorTest.lines(this.console);
+        return this.lines(this.console);
     }
 
     @Test
@@ -68,18 +69,21 @@ class ScopedMessagesTest extends CommandTest {
         this.set(LOBBY, Locale.US, "Lobby");
 
         Assertions.assertThat(this.lines("sb messages list")).containsExactly(
-                "No message is overridden in global.");
+                this.line(MessageKey.MESSAGES_LIST_EMPTY, "scope", "global"));
         Assertions.assertThat(this.lines("sb messages list server:lobby")).containsExactly(
-                "Messages of en-US overridden in server:lobby (1; they win over the layers"
-                        + " below and the language file)", " - chat.muted");
+                this.line(MessageKey.MESSAGES_LIST_HEADER, "locale", "en-US", "scope",
+                        "server:lobby", "count", 1),
+                this.line(MessageKey.MESSAGES_LIST_ENTRY, "key", "chat.muted"));
         Assertions.assertThat(this.lines("sb messages list en_US server:lobby")).hasSize(2);
         Assertions.assertThat(this.lines("sb messages reset en_US chat.muted")).containsExactly(
-                "Nothing of en-US matching chat.muted is overridden in global.");
+                this.line(MessageKey.MESSAGES_NOT_OVERRIDDEN, "locale", "en-US", "key",
+                        "chat.muted", "scope", "global"));
         Assertions.assertThat(this.lines("sb messages reset en_US all server:lobby"))
-                .singleElement().asString().contains("--confirm");
+                .containsExactly(this.line(MessageKey.MESSAGES_RESET_CONFIRM, "locale", "en-US",
+                        "scope", "server:lobby", "count", 1));
         Assertions.assertThat(this.lines("sb messages reset en_US all server:lobby --confirm"))
-                .containsExactly("Removed every message override of en-US in server:lobby"
-                        + " (1).");
+                .containsExactly(this.line(MessageKey.MESSAGES_RESET_ALL_DONE, "locale",
+                        "en-US", "scope", "server:lobby", "count", 1));
         Assertions.assertThat(this.messageTemplates.allOverrides().getOrDefault(LOBBY,
                 Map.of()).getOrDefault(Locale.US, Map.of())).isEmpty();
     }

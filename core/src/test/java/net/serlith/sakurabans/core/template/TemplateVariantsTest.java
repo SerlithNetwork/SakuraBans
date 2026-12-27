@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.api.validation.FieldError;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.StoredTemplate;
@@ -18,7 +19,6 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -112,7 +112,7 @@ class TemplateVariantsTest extends ServiceTest {
 
     @Test
     void categoriesCountInTheOrderScopesCategoriesDeclaresThem() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 """
                 server:
                   name: lobby
@@ -130,7 +130,7 @@ class TemplateVariantsTest extends ServiceTest {
     void punishmentShowsItsVariantsMessageOnEveryServer() throws Exception {
         final Punishment issued = this.issue(ServerScope.of("skywars"));
         // Read back as another server would, with another server name.
-        Files.writeString(this.dir.resolve("config.yml"), "server:\n  name: survival\n");
+        TestConfig.write(this.dir, "server:\n  name: survival\n");
         Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
         final Punishment stored = this.service.byId(issued.id()).join().orElseThrow();
         Assertions.assertThat(stored.template().orElseThrow().variant())
@@ -159,7 +159,7 @@ class TemplateVariantsTest extends ServiceTest {
         final Punishment ban = ((PunishResult.Success) result).punishment();
         Assertions.assertThat(ban.scope()).isEqualTo(GlobalScope.INSTANCE);
 
-        Files.writeString(this.dir.resolve("config.yml"), "server:\n  name: skywars\n");
+        TestConfig.write(this.dir, "server:\n  name: skywars\n");
         Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
         Assertions.assertThat(this.templates.resolve("hacking", null, MODERATOR).orElseThrow()
                 .template().message()).as("skywars itself would use the global one")

@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
@@ -51,16 +52,18 @@ class LadderCommandsTest extends CommandTest {
     @Test
     void punishAppliesTheNextStepAndSaysWhatHappened() {
         this.run(this.console, "punish Steve misconduct");
-        Assertions.assertThat(this.console.last()).contains("Warned Steve", "Misconduct");
+        this.saidLast(this.console, MessageKey.PUNISH_WARN, "victim", "Steve", "reason",
+                "Misconduct");
 
         this.run(this.console, "punish Steve misconduct -r swearing");
-        Assertions.assertThat(this.console.last())
-                .contains("Applied step 2 of misconduct to Steve", "only its actions");
+        this.saidLast(this.console, MessageKey.PUNISH_ACTIONS_ONLY, "step", 2, "name",
+                "misconduct", "victim", "Steve");
         Assertions.assertThat(this.platform.consoleCommands())
                 .containsExactly("say Steve is on probation");
 
         this.run(this.console, "punish Steve misconduct -s --server lobby -r spamming");
-        Assertions.assertThat(this.console.last()).contains("Muted Steve", "spamming");
+        this.saidLast(this.console, MessageKey.PUNISH_MUTE, "victim", "Steve", "reason",
+                "spamming");
         Assertions.assertThat(this.all()).extracting(Punishment::type)
                 .containsExactlyInAnyOrder(PunishmentType.WARN, PunishmentType.MUTE);
         Assertions.assertThat(this.all()).filteredOn(p -> p.type() == PunishmentType.MUTE)
@@ -74,28 +77,31 @@ class LadderCommandsTest extends CommandTest {
     @Test
     void punishTakesLaddersOnlyWithItsOwnPermissions() {
         this.run(this.console, "punish Steve nothing");
-        Assertions.assertThat(this.console.last()).contains("no ladder called nothing");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NO_LADDER, "name", "nothing");
         this.run(this.console, "punish Steve spam");
-        Assertions.assertThat(this.console.last())
-                .contains("spam is a template of type mute, not a ladder", "/mute Steve -t spam");
+        final String mute = this.rendered(MessageKey.TYPE_MUTE);
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_A_LADDER, "name", "spam",
+                "type", mute, "command", "mute");
 
         // Only sakurabans.punish: no ban, warn or mute permission is needed.
         final FakeCommandActor helper = FakeCommandActor.player(MOD, "Helper",
                 Permissions.PUNISH);
         this.platform.join(MOD, "Helper", this.home).grant(Permissions.PUNISH);
         this.run(helper, "punish Steve misconduct");
-        Assertions.assertThat(helper.last()).contains("Warned Steve");
+        this.saidLast(helper, MessageKey.PUNISH_WARN, "victim", "Steve");
         this.run(helper, "punish Steve secret");
-        Assertions.assertThat(helper.last()).contains("can't use the template secret");
+        this.saidLast(helper, MessageKey.PUNISH_FAILURE_TEMPLATE_NO_PERMISSION, "name", "secret");
         this.run(helper, "punish Steve misconduct -s");
-        Assertions.assertThat(helper.last()).contains("You can't use the flag");
+        Assertions.assertThat(helper.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         this.run(helper, "punish Steve misconduct -I");
-        Assertions.assertThat(helper.last()).contains("You can't use the flag");
+        Assertions.assertThat(helper.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
 
         final FakeCommandActor banner = FakeCommandActor.player(UUID.randomUUID(), "Banner",
                 Permissions.punish(PunishmentType.BAN));
         this.run(banner, "punish Steve misconduct");
-        Assertions.assertThat(banner.last()).contains("You don't have permission");
+        this.saidLast(banner, MessageKey.ERROR_NO_PERMISSION);
         Assertions.assertThat(this.all()).hasSize(1);
     }
 
@@ -111,20 +117,20 @@ class LadderCommandsTest extends CommandTest {
     @Test
     void templateFlagsTakePresetsOfTheirCommandsType() {
         this.run(this.console, "ban Steve -t misconduct");
-        Assertions.assertThat(this.console.last())
-                .contains("misconduct is a ladder", "/punish Steve misconduct");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_LADDER, "name",
+                "misconduct", "command", "punish");
         this.run(this.console, "ban Steve -t spam");
-        Assertions.assertThat(this.console.last())
-                .contains("spam is a template of type mute", "use it with /mute");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_TYPE, "name", "spam",
+                "type", this.rendered(MessageKey.TYPE_MUTE), "command", "mute");
         this.run(this.console, "ban Steve -t hacking -d 1h");
-        Assertions.assertThat(this.console.last())
-                .contains("hacking has its own duration", "/ban Steve -t hacking");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_DURATION, "name",
+                "hacking", "command", "ban");
         this.run(this.console, "tempban Steve 1h -t hacking");
-        Assertions.assertThat(this.console.last()).contains("hacking has its own duration");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_DURATION, "name", "hacking");
         Assertions.assertThat(this.all()).isEmpty();
 
         this.run(this.console, "tempmute Steve 2h -t spam");
-        Assertions.assertThat(this.console.last()).contains("Muted Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_MUTE, "victim", "Steve");
         this.run(this.console, "ban Steve -t hacking");
         Assertions.assertThat(this.all()).extracting(Punishment::type)
                 .containsExactlyInAnyOrder(PunishmentType.MUTE, PunishmentType.BAN);
@@ -139,13 +145,13 @@ class LadderCommandsTest extends CommandTest {
                 PlayerVictim.of(STEVE)).join()).hasValue(2);
 
         this.run(this.console, "sakurabans templates reset Steve misconduct");
-        Assertions.assertThat(this.console.last())
-                .contains("forgets 2 uses of misconduct on 1 victims", "--confirm");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_CONFIRM, "count", 2, "what",
+                "misconduct", "victims", 1);
         Assertions.assertThat(this.templates.nextStep("misconduct",
                 PlayerVictim.of(STEVE)).join()).hasValue(2);
         this.run(this.console, "sakurabans templates reset Steve misconduct --confirm");
-        Assertions.assertThat(this.console.last())
-                .contains("Forgot 2 uses of misconduct on 1 victims for Steve");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_DONE, "count", 2, "what",
+                "misconduct", "victims", 1, "target", "Steve");
         Assertions.assertThat(this.templates.nextStep("misconduct",
                 PlayerVictim.of(STEVE)).join()).hasValue(0);
         // Punishments stay; only the progress goes.
@@ -153,8 +159,8 @@ class LadderCommandsTest extends CommandTest {
 
         this.run(this.console, "sakurabans templates reset Steve");
         this.run(this.console, "sakurabans templates reset Steve --confirm");
-        Assertions.assertThat(this.console.last())
-                .contains("Forgot 1 uses of every template on 1 victims for Steve");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_DONE, "count", 1, "victims", 1,
+                "target", "Steve");
         Assertions.assertThat(new AuditRepository(this.storage).about(SubjectType.PLAYER,
                         STEVE.toString(), 10).join())
                 .extracting(entry -> entry.action())
@@ -163,21 +169,21 @@ class LadderCommandsTest extends CommandTest {
 
         final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", Permissions.PUNISH);
         this.run(mod, "sakurabans templates reset Steve --confirm");
-        Assertions.assertThat(mod.last()).contains("You don't have permission");
+        this.saidLast(mod, MessageKey.ERROR_NO_PERMISSION);
     }
 
     @Test
     void punishRefusesAnUnknownScopeAndBothOverrideFlags() {
         this.run(this.console, "punish Steve misconduct --server nowhere");
-        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER, "input", "nowhere");
         this.run(this.console, "punish Steve misconduct --scope category:nothing");
-        Assertions.assertThat(this.console.last()).contains("No category is called nothing");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_CATEGORY, "input", "nothing");
         this.run(this.console, "punish Steve misconduct --server \"a:b\"");
-        Assertions.assertThat(this.console.last()).contains("is not a server or category name");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_INVALID_NAME);
         this.run(this.console, "punish Steve misconduct -o -N");
-        Assertions.assertThat(this.console.last()).contains("Give only one of -o");
+        this.saidLast(this.console, MessageKey.COMMAND_OVERRIDE_CONFLICT);
         this.run(this.console, "punish 203.0.113.9/32 misconduct");
-        Assertions.assertThat(this.console.last()).contains("is a single address");
+        this.saidLast(this.console, MessageKey.COMMAND_RANGE_SINGLE_ADDRESS);
         Assertions.assertThat(this.all()).isEmpty();
     }
 }

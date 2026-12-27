@@ -7,6 +7,7 @@ import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.enforce.AltAutoBans;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.sync.SyncPacket;
@@ -88,8 +89,7 @@ class AltAutoBanTest extends CommandTest {
     void nothingHappensUntilTheConsoleAccepts() {
         Assertions.assertThat(this.autoBans.pending().join()).isTrue();
         this.run(this.console, "sb status");
-        Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains("does nothing until the console runs /sb accept alts");
+        this.said(this.console, MessageKey.ALTS_AUTO_BAN_PENDING);
 
         this.ban(STEVE, "griefing", ServerScope.of("lobby"));
         Assertions.assertThat(this.bansOf(ALEX)).isEmpty();
@@ -98,9 +98,9 @@ class AltAutoBanTest extends CommandTest {
         this.run(mod, "sb accept alts");
         Assertions.assertThat(this.autoBans.pending().join()).as("console only").isTrue();
         this.run(this.console, "sb accept alts");
-        Assertions.assertThat(this.console.last()).contains("Automatic alt bans are accepted");
+        this.saidLast(this.console, MessageKey.ALTS_AUTO_BAN_ACCEPTED);
         this.run(this.console, "sb accept alts");
-        Assertions.assertThat(this.console.last()).contains("already accepted");
+        this.saidLast(this.console, MessageKey.ALTS_AUTO_BAN_ALREADY);
         Assertions.assertThat(this.autoBans.pending().join()).isFalse();
     }
 
@@ -128,7 +128,7 @@ class AltAutoBanTest extends CommandTest {
         Assertions.assertThat(this.bansOf(FRAN)).as("never recursive").isEmpty();
 
         eventually(() -> staff.messages().stream().anyMatch(message ->
-                plain(message).contains("also banned 1 linked accounts")));
+                this.showing(MessageKey.NOTIFY_ALTS_AUTO_BANNED, "count", 1).test(message)));
         Assertions.assertThat(staff.messages()).as("Steve's ban and one summary").hasSize(2);
         Assertions.assertThat(this.published).anySatisfy(packet ->
                 Assertions.assertThat(packet).isEqualTo(
@@ -161,14 +161,16 @@ class AltAutoBanTest extends CommandTest {
         // of it, and hear of the automatic ban once, untagged.
         Assertions.assertThat(staff.messages()).singleElement().satisfies(message ->
                 Assertions.assertThat(plain(message))
-                        .contains("also banned 1 linked accounts", "Alex")
-                        .doesNotContain("[Silent]", "[Hidden]"));
+                        .matches(this.saying(MessageKey.NOTIFY_ALTS_AUTO_BANNED, "count", 1,
+                                "names", "Alex"))
+                        .doesNotMatch(this.holding(MessageKey.NOTIFY_SILENT_TAG))
+                        .doesNotMatch(this.holding(MessageKey.NOTIFY_HIDDEN_TAG)));
         // No public line for it, and none of its own besides the summary.
         Assertions.assertThat(bystander.messages()).isEmpty();
         Assertions.assertThat(this.platform.consoleMessages().stream()
                 .map(CommandTest::plain).filter(line -> line.contains("Alex"))).singleElement()
                 .satisfies(line -> Assertions.assertThat(line)
-                        .contains("also banned 1 linked accounts"));
+                        .matches(this.saying(MessageKey.NOTIFY_ALTS_AUTO_BANNED, "count", 1)));
         Assertions.assertThat(this.announced(ban)).isEqualTo(visibility);
         Assertions.assertThat(this.announced(alex)).isEqualTo(Visibility.NORMAL);
         Assertions.assertThat(this.published).contains(
@@ -185,7 +187,7 @@ class AltAutoBanTest extends CommandTest {
         }
 
         this.run(this.console, "ban Steve -r raid");
-        Assertions.assertThat(this.console.last()).contains("would also ban", "--confirm");
+        this.saidLast(this.console, MessageKey.ALTS_AUTO_BAN_CONFIRM);
         Assertions.assertThat(this.bansOf(STEVE)).isEmpty();
 
         this.run(this.console, "ban Steve --confirm -r raid");

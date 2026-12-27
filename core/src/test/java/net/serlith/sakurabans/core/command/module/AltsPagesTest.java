@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.command.module;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,11 +45,12 @@ class AltsPagesTest extends CommandTest {
         this.run(this.console, "alts Steve");
 
         final List<String> texts = this.console.texts();
-        Assertions.assertThat(texts.getFirst())
-                .contains("Steve has 12 known alts (normal, page 1/2)");
+        Assertions.assertThat(texts.getFirst()).matches(this.saying(MessageKey.ALTS_HEADER,
+                "name", "Steve", "count", 12, "strictness", "normal", "page", 1, "pages", 2));
         Assertions.assertThat(texts).hasSize(12);
         Assertions.assertThat(texts.subList(1, 11)).allMatch(text -> text.contains("Alt"));
-        Assertions.assertThat(texts.getLast()).contains("Page 1 of 2");
+        Assertions.assertThat(texts.getLast())
+                .matches(this.saying(MessageKey.LIST_FOOTER, "page", 1, "pages", 2));
         Assertions.assertThat(clicks(this.console.components().getLast()))
                 .containsExactly("/alts Steve 2");
     }
@@ -58,7 +60,8 @@ class AltsPagesTest extends CommandTest {
         this.run(this.console, "alts Steve 2");
 
         final List<String> texts = this.console.texts();
-        Assertions.assertThat(texts.getFirst()).contains("12 known alts (normal, page 2/2)");
+        Assertions.assertThat(texts.getFirst()).matches(this.saying(MessageKey.ALTS_HEADER,
+                "count", 12, "strictness", "normal", "page", 2, "pages", 2));
         Assertions.assertThat(texts).hasSize(4);
         Assertions.assertThat(clicks(this.console.components().getLast()))
                 .containsExactly("/alts Steve 1");
@@ -75,8 +78,9 @@ class AltsPagesTest extends CommandTest {
     void pageFollowsStrictnessAndArrowsKeepIt() {
         this.run(this.console, "alts Steve stern 2");
 
-        Assertions.assertThat(this.console.texts().getFirst())
-                .contains("12 known alts (stern, page 2/2)");
+        Assertions.assertThat(this.console.texts().getFirst()).matches(this.saying(
+                MessageKey.ALTS_HEADER, "count", 12, "strictness", "stern", "page", 2,
+                "pages", 2));
         Assertions.assertThat(clicks(this.console.components().getLast()))
                 .containsExactly("/alts Steve stern 1");
     }
@@ -86,6 +90,6 @@ class AltsPagesTest extends CommandTest {
         this.run(this.console, "alts Steve 9");
 
         Assertions.assertThat(this.console.texts()).hasSize(1);
-        Assertions.assertThat(this.console.last()).contains("only 2 pages");
+        this.saidLast(this.console, MessageKey.LIST_NO_SUCH_PAGE, "pages", 2);
     }
 }

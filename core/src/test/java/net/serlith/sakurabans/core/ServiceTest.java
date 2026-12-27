@@ -25,10 +25,7 @@ import net.serlith.sakurabans.core.importer.ImportSources;
 import net.serlith.sakurabans.core.importer.SelfImport;
 import net.serlith.sakurabans.core.limit.CooldownTracker;
 import net.serlith.sakurabans.core.limit.LimitService;
-import net.serlith.sakurabans.core.message.Formats;
-import net.serlith.sakurabans.core.message.MessageService;
-import net.serlith.sakurabans.core.message.NetworkTotals;
-import net.serlith.sakurabans.core.message.Placeholders;
+import net.serlith.sakurabans.core.message.*;
 import net.serlith.sakurabans.core.model.StoredTemplate;
 import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.notify.Throttle;
@@ -54,6 +51,7 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
 /**
  * The core services wired like {@code CoreComponents} does, on a fresh database, with a
@@ -125,6 +123,12 @@ public abstract class ServiceTest extends DatabaseTest {
     @Override
     protected String baseConfigYaml() {
         return this.proxy() ? "" : "server:\n  name: lobby\n";
+    }
+
+    /** What a setting is until a file or an override says otherwise, as the commands show it. */
+    protected final String builtIn(final String key) {
+        return this.settingsService.schema().stream().filter(field -> field.key().equals(key))
+                .findFirst().orElseThrow().defaultValue().toString();
     }
 
     protected ServiceTest() {
@@ -295,6 +299,43 @@ public abstract class ServiceTest extends DatabaseTest {
 
     protected static String plain(final Component component) {
         return PlainTextComponentSerializer.plainText().serialize(component);
+    }
+
+    /** A plain text that is this message, whole; a placeholder without a value is any text. */
+    protected final Predicate<String> saying(final MessageKey key,
+            final Object... namesAndValues) {
+        return new MessageTexts(this.messages).of(key, namesAndValues);
+    }
+
+    protected final String prefix() {
+        return plain(this.messages.render(MessageKey.PREFIX, this.messages.defaultLocale()));
+    }
+
+    /** A plain text that holds this message, as the value of a placeholder or behind a prefix. */
+    protected final Predicate<String> holding(final MessageKey key,
+            final Object... namesAndValues) {
+        return new MessageTexts(this.messages).part(key, namesAndValues);
+    }
+
+    /** A duration as the messages word it. */
+    protected final String lasting(final Duration duration) {
+        return new Formats(this.messages, this.config).duration(duration,
+                this.messages.defaultLocale());
+    }
+
+    /** The console as the messages name it. */
+    protected final String consoleName() {
+        return this.rendered(MessageKey.OPERATOR_CONSOLE);
+    }
+
+    /** The message as plain text, with every placeholder it has. */
+    protected final String rendered(final MessageKey key, final Object... namesAndValues) {
+        return new MessageTexts(this.messages).text(key, namesAndValues);
+    }
+
+    protected final Predicate<Component> showing(final MessageKey key,
+            final Object... namesAndValues) {
+        return new MessageTexts(this.messages).component(key, namesAndValues);
     }
 
     /** How it was announced: the visibility its created event carried (it isn't stored). */

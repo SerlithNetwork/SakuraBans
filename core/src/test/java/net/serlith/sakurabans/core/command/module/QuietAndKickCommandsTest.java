@@ -14,6 +14,7 @@ import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.sync.SyncPacket;
@@ -28,6 +29,11 @@ import java.util.List;
 class QuietAndKickCommandsTest extends CommandTest {
 
     private FakeOnlinePlayer staff;
+
+    @Override
+    protected String configYaml() {
+        return "enforcement:\n  kick-ignored-reasons: [restarting]\n";
+    }
 
     @BeforeEach
     void staffAndSteve() {
@@ -86,12 +92,16 @@ class QuietAndKickCommandsTest extends CommandTest {
         Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.HIDDEN);
         Assertions.assertThat(this.staff.messages()).isEmpty();
         Assertions.assertThat(this.platform.consoleMessages()).singleElement()
-                .satisfies(line -> Assertions.assertThat(plain(line))
-                        .startsWith("SakuraBans ...🖉 [Hidden] Mod banned Steve"));
+                .satisfies(line -> Assertions.assertThat(plain(line)).startsWith(this.prefix())
+                        .matches(this.holding(MessageKey.NOTIFY_HIDDEN_TAG))
+                        .matches(this.holding(MessageKey.NOTIFY_BAN, "operator", "Mod",
+                                "victim", "Steve")));
         this.run(mod, "unban Steve --hide");
         Assertions.assertThat(this.platform.consoleMessages()).hasSize(2).last()
                 .satisfies(line -> Assertions.assertThat(plain(line))
-                        .contains("[Hidden] Mod unbanned Steve"));
+                        .matches(this.holding(MessageKey.NOTIFY_HIDDEN_TAG))
+                        .matches(this.holding(MessageKey.NOTIFY_UNBAN, "revoker", "Mod",
+                                "victim", "Steve")));
         this.run(mod, "ban Steve -r b");
         Assertions.assertThat(this.staff.messages()).hasSize(1);
     }
@@ -115,7 +125,8 @@ class QuietAndKickCommandsTest extends CommandTest {
                 Permissions.flag(PunishmentType.MUTE, "quiet"));
 
         this.run(mod, "ban Steve --quiet -r spam");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         this.run(mod, "mute Steve --quiet -r spam");
 
         Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.QUIET);
@@ -141,7 +152,8 @@ class QuietAndKickCommandsTest extends CommandTest {
                 Permissions.punish(PunishmentType.BAN));
 
         this.run(mod, "ban Steve --server-origin Hub -r a");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         this.run(this.console, "ban Steve --server-origin Hub -r a");
 
         Assertions.assertThat(this.only().originServer()).contains("hub");
@@ -171,9 +183,10 @@ class QuietAndKickCommandsTest extends CommandTest {
 
         Assertions.assertThat(steve.disconnectReason()).isPresent();
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .contains("Username: Steve", "Reason: Server shutting down");
+                .matches(this.saying(MessageKey.SCREEN_KICK_UNRECORDED, "victim", "Steve",
+                        "reason", "Server shutting down"));
         Assertions.assertThat(this.all()).isEmpty();
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve without recording it");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK_UNRECORDED, "target", "Steve");
         Assertions.assertThat(this.staff.messages()).isEmpty();
         Assertions.assertThat(this.platform.consoleMessages()).isEmpty();
         Assertions.assertThat(this.published).anySatisfy(packet ->
@@ -187,9 +200,11 @@ class QuietAndKickCommandsTest extends CommandTest {
                 Permissions.punish(PunishmentType.KICK), Permissions.punish(PunishmentType.BAN));
 
         this.run(mod, "kick Steve --no-record -r x");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         this.run(mod, "ban Steve --no-record -r x");
-        Assertions.assertThat(mod.last()).contains("Unknown flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_UNKNOWN));
         mod.grant("sakurabans.kick.norecord");
         final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", this.home);
         this.run(mod, "kick Steve --no-record -r x");
@@ -219,9 +234,9 @@ class QuietAndKickCommandsTest extends CommandTest {
     @Test
     void anUnrecordedKickRefusesWhatItCouldNotKeep() {
         this.run(this.console, "kick Steve --no-record --server lobby -r x");
-        Assertions.assertThat(this.console.last()).contains("can't take a scope");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_UNRECORDED_OPTIONS);
         this.run(this.console, "kick 203.0.113.9 --no-record -r x");
-        Assertions.assertThat(this.console.last()).contains("needs a player name or UUID");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_UNRECORDED_PLAYER);
         Assertions.assertThat(this.all()).isEmpty();
     }
 

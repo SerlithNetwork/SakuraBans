@@ -77,19 +77,6 @@ class TemplateFilesTest {
         final TemplateFiles.Read read = new TemplateFiles(this.dir).read();
 
         Assertions.assertThat(read.errors()).isEmpty();
-        Assertions.assertThat(read.templates()).extracting(TemplateInfo::name)
-                .contains("hacking", "spam", "language", "inappropriate-name", "misconduct");
-        Assertions.assertThat(read.templates()).extracting(TemplateKind::of)
-                .contains(TemplateKind.BAN, TemplateKind.MUTE, TemplateKind.WARN,
-                        TemplateKind.KICK, TemplateKind.LADDER);
-        final TemplateInfo misconduct = read.templates().stream()
-                .filter(template -> template.name().equals("misconduct")).findFirst()
-                .orElseThrow();
-        Assertions.assertThat(((LadderTemplate) misconduct).steps())
-                .extracting(step -> step.type().orElseThrow())
-                .containsExactly(TemplateType.WARN, TemplateType.KICK, TemplateType.MUTE,
-                        TemplateType.BAN, TemplateType.BAN);
-        Assertions.assertThat(this.dir.resolve(TemplateFiles.FILE)).exists();
     }
 
     @Test

@@ -31,6 +31,43 @@ class MessageServiceTest {
 
     private static final Instant CREATED = Instant.parse("2026-11-18T12:00:00Z");
     private static final UUID STEVE = UUID.fromString("8667ba71-b85a-4004-af54-457a9734eed7");
+    private static final TextColor MAIN = TextColor.color(0x102030);
+    private static final TextColor ACCENT = TextColor.color(0x405060);
+    private static final TextColor HIGHLIGHT = TextColor.color(0x708090);
+    /** What these tests read: the shipped file is free to say anything else. */
+    private static final String ENGLISH =
+            """
+            plugin: '<gradient:#102030:#FFFFFF:#102030>Blossom</gradient>'
+            prefix: '<plugin> » '
+            palette:
+              main: '#102030'
+              accent: '#405060'
+              highlight: '#708090'
+              danger: red
+            error:
+              not-ready: '<prefix><danger>Still starting.</danger>'
+            operator:
+              console: Console
+            type:
+              ban: ban
+            scope:
+              server: 'server <name>'
+            time:
+              permanent: permanent
+              never: never
+              separator: ', '
+              last-separator: ' and '
+              second: '<count> second'
+              seconds: '<count> seconds'
+              minute: '<count> minute'
+              minutes: '<count> minutes'
+              hour: '<count> hour'
+              hours: '<count> hours'
+              day: '<count> day'
+              days: '<count> days'
+              year: '<count> year'
+              years: '<count> years'
+            """;
 
     @TempDir
     private Path dir;
@@ -42,7 +79,10 @@ class MessageServiceTest {
 
     @BeforeEach
     void prepare() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"), "display:\n  timezone: UTC\n");
+        Files.writeString(this.dir.resolve("config.yml"),
+                "display:\n  timezone: UTC\n  date-format: dd MMM yyyy HH:mm\n");
+        Files.createDirectories(this.dir.resolve("lang"));
+        Files.writeString(this.dir.resolve("lang/en_US.yml"), ENGLISH);
         final ConfigService config = new ConfigService(this.dir, this.log.logger());
         config.load();
         this.messages = new MessageService(this.dir, config, this.log.logger(),
@@ -50,6 +90,17 @@ class MessageServiceTest {
         this.messages.load();
         this.formats = new Formats(this.messages, config);
         this.placeholders = new Placeholders(this.messages, this.formats);
+    }
+
+    /** The messages as shipped: a service on a folder without language files. */
+    private MessageService shipped() throws Exception {
+        final Path fresh = Files.createDirectory(this.dir.resolve("fresh"));
+        final ConfigService config = new ConfigService(fresh, this.log.logger());
+        config.load();
+        final MessageService service = new MessageService(fresh, config, this.log.logger(),
+                new NetworkTotals());
+        service.load();
+        return service;
     }
 
     private static List<Component> leaves(final Component component) {
@@ -77,21 +128,21 @@ class MessageServiceTest {
     @Test
     void thePrefixIsAvailableEverywhere() {
         assertThat(plain(this.messages.render(MessageKey.ERROR_NOT_READY, Locale.US)))
-                .startsWith("SakuraBans ...🖉 ").contains("still starting");
+                .isEqualTo("Blossom » Still starting.");
     }
 
     @Test
     void theNameAndThePaletteAreDefinedOnceInTheLanguageFile() throws Exception {
         final Component name = this.messages.renderText("<plugin>", Locale.US);
-        assertThat(plain(name)).isEqualTo("SakuraBans");
+        assertThat(plain(name)).isEqualTo("Blossom");
         final List<Component> letters = leaves(name);
-        assertThat(letters.getFirst().color()).isEqualTo(TextColor.color(0xF591FF));
-        assertThat(letters.get(5).color()).isNotEqualTo(TextColor.color(0xF591FF));
-        assertThat(letters.getLast().color()).isEqualTo(TextColor.color(0xF591FF));
+        assertThat(letters.getFirst().color()).isEqualTo(MAIN);
+        assertThat(letters.get(3).color()).isNotEqualTo(MAIN);
+        assertThat(letters.getLast().color()).isEqualTo(MAIN);
         assertThat(leaves(this.messages.renderText("<main>a</main><accent>b</accent>"
                 + "<highlight>c</highlight><danger>d</danger>", Locale.US)))
-                .extracting(Component::color).containsExactly(TextColor.color(0xF591FF),
-                        TextColor.color(0xB891FF), TextColor.color(0xFF91BF), NamedTextColor.RED);
+                .extracting(Component::color)
+                .containsExactly(MAIN, ACCENT, HIGHLIGHT, NamedTextColor.RED);
 
         Files.writeString(this.dir.resolve("lang/de_DE.yml"),
                 """
@@ -109,7 +160,8 @@ class MessageServiceTest {
         assertThat(this.messages.color(MessageKey.PALETTE_MAIN, Locale.GERMANY))
                 .isEqualTo(NamedTextColor.DARK_AQUA);
         assertThat(this.messages.color(MessageKey.PALETTE_ACCENT, Locale.GERMANY))
-                .as("not a colour: the built-in one").isEqualTo(TextColor.color(0xB891FF));
+                .as("not a colour: the built-in one")
+                .isEqualTo(this.shipped().color(MessageKey.PALETTE_ACCENT, Locale.US));
         assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
                 .anyMatch(text -> text.contains("palette.accent") && text.contains("de_DE"));
         assertThat(MessageService.STYLE_TAGS).allSatisfy(tag ->
@@ -120,10 +172,10 @@ class MessageServiceTest {
     void stylesFollowReloadsAndOverrides() throws Exception {
         // Built (and kept) for German before there is a German file.
         assertThat(plain(this.messages.renderText("<prefix>", Locale.GERMANY)))
-                .isEqualTo("SakuraBans ...🖉 ");
+                .isEqualTo("Blossom » ");
         final Component caption = MiniMessage.miniMessage().deserialize("<main>x</main>",
                 this.messages.currentStyles());
-        assertThat(leaves(caption).getFirst().color()).isEqualTo(TextColor.color(0xF591FF));
+        assertThat(leaves(caption).getFirst().color()).isEqualTo(MAIN);
 
         Files.writeString(this.dir.resolve("lang/de_DE.yml"),
                 "plugin: Sakura\nprefix: '[<plugin>] '\npalette:\n  main: dark_aqua\n");
@@ -131,7 +183,7 @@ class MessageServiceTest {
         assertThat(plain(this.messages.renderText("<prefix>", Locale.GERMANY)))
                 .isEqualTo("[Sakura] ");
         assertThat(plain(this.messages.renderText("<prefix>", Locale.US)))
-                .isEqualTo("SakuraBans ...🖉 ");
+                .isEqualTo("Blossom » ");
 
         this.messages.overrides(Map.of(GlobalScope.INSTANCE,
                 Map.of(Locale.GERMANY, Map.of("plugin", "Kirsche"))));
@@ -277,10 +329,10 @@ class MessageServiceTest {
         this.messages.load();
 
         final String saved = Files.readString(english);
-        assertThat(saved).startsWith(edited).contains("time:", "  never: never");
+        assertThat(saved).startsWith(edited).contains("\ntime:\n", "\n  never: ");
         assertThat(this.messages.renderPlain(MessageKey.OPERATOR_CONSOLE, Locale.US))
                 .isEqualTo("The Server");
-        assertThat(this.messages.renderPlain(MessageKey.TIME_NEVER, Locale.US)).isEqualTo("never");
+        assertThat(this.messages.renderPlain(MessageKey.TIME_NEVER, Locale.US)).isNotBlank();
         assertThat(this.log.entries("warn")).extracting(RecordingLogger.Entry::format)
                 .noneMatch(text -> text.contains("missing keys"));
         // A section the file lacks as a whole is added as one.

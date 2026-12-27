@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.model.Actor;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.permission.Permissions;
@@ -23,6 +24,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Predicate;
 
 /** /sb audit and /sb audit export. */
 class AuditCommandsTest extends CommandTest {
@@ -67,6 +69,20 @@ class AuditCommandsTest extends CommandTest {
         return String.join("\n", actor.texts());
     }
 
+    private List<String> lines(final FakeCommandActor actor, final String line) {
+        actor.clear();
+        this.run(actor, line);
+        return actor.texts();
+    }
+
+    private Predicate<String> total(final int total) {
+        return this.saying(MessageKey.AUDIT_HEADER, "total", total);
+    }
+
+    private Predicate<String> entry(final Object... namesAndValues) {
+        return this.saying(MessageKey.AUDIT_ENTRY, namesAndValues);
+    }
+
     private static List<String> clicks(final Component component) {
         final List<String> commands = new ArrayList<>();
         final ClickEvent<?> click = component.clickEvent();
@@ -100,13 +116,19 @@ class AuditCommandsTest extends CommandTest {
         this.run(console, "sb audit");
 
         final List<String> texts = console.texts();
-        Assertions.assertThat(texts.getFirst()).contains("Audit log (6, page 1/1)");
-        Assertions.assertThat(texts.get(1)).contains("reset", "player Steve", "by Mod (in-game)",
-                "names=2");
-        Assertions.assertThat(texts.get(2)).contains("update", "settings global", "by Console",
-                "{reasons.default=(file), limits:console-cooldown=(file)}"
-                        + " → {reasons.default=Rules");
-        Assertions.assertThat(texts.getLast()).contains("create", "#7", "by Mod", "BAN");
+        Assertions.assertThat(texts.getFirst()).matches(this.saying(MessageKey.AUDIT_HEADER,
+                "total", 6, "page", 1, "pages", 1));
+        Assertions.assertThat(texts.get(1)).matches(this.entry("action", "reset", "subject",
+                this.rendered(MessageKey.AUDIT_SUBJECT_PLAYER, "id", "Steve"), "actor", "Mod",
+                "source", "in-game")).contains("names=2");
+        Assertions.assertThat(texts.get(2)).matches(this.entry("action", "update", "subject",
+                this.rendered(MessageKey.AUDIT_SUBJECT_SETTINGS, "id", "settings global"),
+                "actor", this.consoleName())).containsSubsequence(
+                "{reasons.default=(file), limits:console-cooldown=(file)}",
+                "{reasons.default=Rules");
+        Assertions.assertThat(texts.getLast()).matches(this.entry("action", "create", "subject",
+                this.rendered(MessageKey.AUDIT_SUBJECT_PUNISHMENT, "id", "7"), "actor", "Mod"))
+                .contains("BAN");
         Assertions.assertThat(clicks(console.components().getLast()))
                 .containsExactly("/sakurabans info 7");
         Assertions.assertThat(clicks(console.components().get(1))).isEmpty();
@@ -116,53 +138,60 @@ class AuditCommandsTest extends CommandTest {
     void filtersNarrowAndCombine() {
         this.seed();
 
-        Assertions.assertThat(this.output(this.console, "sb audit --actor console"))
-                .contains("(3,").doesNotContain("by Mod");
-        Assertions.assertThat(this.output(this.console, "sb audit --actor Mod"))
-                .contains("(3,").doesNotContain("by Console");
-        Assertions.assertThat(this.output(this.console, "sb audit --actor " + MOD))
-                .contains("(3,");
-        Assertions.assertThat(this.output(this.console, "sb audit --player Steve"))
-                .contains("(1,", "reset");
-        Assertions.assertThat(this.output(this.console, "sb audit --id 7"))
-                .contains("(2,", "create", "edit_reason");
-        Assertions.assertThat(this.output(this.console, "sb audit --id #7")).contains("(2,");
-        Assertions.assertThat(this.output(this.console, "sb audit --template hacking"))
-                .contains("(2,", "skywars hacking");
-        Assertions.assertThat(this.output(this.console, "sb audit --setting"
-                + " limits:console-cooldown")).contains("(1,", "settings global");
-        Assertions.assertThat(this.output(this.console, "sb audit --setting reasons.defaul"))
-                .as("a key, not a prefix").contains("Nothing to show");
-        Assertions.assertThat(this.output(this.console, "sb audit --action update"))
-                .contains("(3,");
-        Assertions.assertThat(this.output(this.console, "sb audit --action UPDATE"))
-                .contains("(3,");
-        Assertions.assertThat(this.output(this.console, "sb audit --since 250s"))
-                .contains("(2,");
-        Assertions.assertThat(this.output(this.console, "sb audit --since 250s --actor Mod"))
-                .contains("(1,", "reset");
-        Assertions.assertThat(this.output(this.console, "sb audit --actor console --action"
-                + " update --since 450s")).contains("(3,");
-        Assertions.assertThat(this.output(this.console, "sb audit --actor Mod --action update"))
-                .contains("Nothing to show");
-        Assertions.assertThat(this.output(this.console, "sb audit --player Steve --id 7"))
-                .as("subjects differ: nothing is both").contains("Nothing to show");
+        final Predicate<String> nothing = this.saying(MessageKey.LIST_EMPTY);
+        Assertions.assertThat(this.lines(this.console, "sb audit --actor console"))
+                .anyMatch(this.total(3)).noneMatch(this.entry("actor", "Mod"));
+        Assertions.assertThat(this.lines(this.console, "sb audit --actor Mod"))
+                .anyMatch(this.total(3)).noneMatch(this.entry("actor", this.consoleName()));
+        Assertions.assertThat(this.lines(this.console, "sb audit --actor " + MOD))
+                .anyMatch(this.total(3));
+        Assertions.assertThat(this.lines(this.console, "sb audit --player Steve"))
+                .anyMatch(this.total(1)).anyMatch(this.entry("action", "reset"));
+        Assertions.assertThat(this.lines(this.console, "sb audit --id 7"))
+                .anyMatch(this.total(2)).anyMatch(this.entry("action", "create"))
+                .anyMatch(this.entry("action", "edit_reason"));
+        Assertions.assertThat(this.lines(this.console, "sb audit --id #7"))
+                .anyMatch(this.total(2));
+        Assertions.assertThat(this.lines(this.console, "sb audit --template hacking"))
+                .anyMatch(this.total(2)).anyMatch(this.entry("subject", this.rendered(
+                        MessageKey.AUDIT_SUBJECT_TEMPLATE, "id", "server:skywars hacking")));
+        Assertions.assertThat(this.lines(this.console, "sb audit --setting"
+                + " limits:console-cooldown")).anyMatch(this.total(1))
+                .anyMatch(this.entry("subject", this.rendered(
+                        MessageKey.AUDIT_SUBJECT_SETTINGS, "id", "settings global")));
+        Assertions.assertThat(this.lines(this.console, "sb audit --setting reasons.defaul"))
+                .as("a key, not a prefix").anyMatch(nothing);
+        Assertions.assertThat(this.lines(this.console, "sb audit --action update"))
+                .anyMatch(this.total(3));
+        Assertions.assertThat(this.lines(this.console, "sb audit --action UPDATE"))
+                .anyMatch(this.total(3));
+        Assertions.assertThat(this.lines(this.console, "sb audit --since 250s"))
+                .anyMatch(this.total(2));
+        Assertions.assertThat(this.lines(this.console, "sb audit --since 250s --actor Mod"))
+                .anyMatch(this.total(1)).anyMatch(this.entry("action", "reset"));
+        Assertions.assertThat(this.lines(this.console, "sb audit --actor console --action"
+                + " update --since 450s")).anyMatch(this.total(3));
+        Assertions.assertThat(this.lines(this.console, "sb audit --actor Mod --action update"))
+                .anyMatch(nothing);
+        Assertions.assertThat(this.lines(this.console, "sb audit --player Steve --id 7"))
+                .as("subjects differ: nothing is both").anyMatch(nothing);
     }
 
     @Test
     void badFiltersSayWhatIsWrongAndShowNothing() {
         this.seed();
 
-        Assertions.assertThat(this.output(this.console, "sb audit --action smash"))
-                .contains("There is no audit action smash", "create", "update");
+        Assertions.assertThat(this.lines(this.console, "sb audit --action smash")).singleElement()
+                .matches(this.saying(MessageKey.AUDIT_UNKNOWN_ACTION, "input", "smash"))
+                .asString().contains("create", "update");
         Assertions.assertThat(this.output(this.console, "sb audit --since soon"))
                 .contains("soon");
-        Assertions.assertThat(this.output(this.console, "sb audit --id zzz"))
-                .contains("not a punishment id");
-        Assertions.assertThat(this.output(this.console, "sb audit --player Nobody"))
-                .contains("Nobody is known as Nobody");
-        Assertions.assertThat(this.output(this.console, "sb audit --actor Nobody"))
-                .contains("Nobody is known as Nobody");
+        Assertions.assertThat(this.lines(this.console, "sb audit --id zzz"))
+                .containsExactly(this.rendered(MessageKey.COMMAND_NOT_AN_ID, "input", "zzz"));
+        Assertions.assertThat(this.lines(this.console, "sb audit --player Nobody")).containsExactly(
+                this.rendered(MessageKey.COMMAND_UNKNOWN_TARGET, "input", "Nobody"));
+        Assertions.assertThat(this.lines(this.console, "sb audit --actor Nobody")).containsExactly(
+                this.rendered(MessageKey.COMMAND_UNKNOWN_TARGET, "input", "Nobody"));
     }
 
     @Test
@@ -176,19 +205,24 @@ class AuditCommandsTest extends CommandTest {
         this.run(this.console, "sb audit 2 --action update");
 
         final List<String> texts = this.console.texts();
-        Assertions.assertThat(texts.getFirst()).contains("(25, page 2/3)");
+        Assertions.assertThat(texts.getFirst()).matches(this.saying(MessageKey.AUDIT_HEADER,
+                "total", 25, "page", 2, "pages", 3));
         Assertions.assertThat(texts).hasSize(12);
-        Assertions.assertThat(texts.get(1)).contains("template t14");
-        Assertions.assertThat(texts.getLast()).contains("Page 2 of 3");
+        Assertions.assertThat(texts.get(1)).matches(this.entry("subject",
+                this.rendered(MessageKey.AUDIT_SUBJECT_TEMPLATE, "id", "t14")));
+        Assertions.assertThat(texts.getLast())
+                .matches(this.saying(MessageKey.LIST_FOOTER, "page", 2, "pages", 3));
         Assertions.assertThat(clicks(this.console.components().getLast())).containsExactly(
                 "/sakurabans audit 1 --action update", "/sakurabans audit 3 --action update");
 
-        Assertions.assertThat(this.output(this.console, "sb audit 9")).contains("only 3 pages");
-        Assertions.assertThat(this.output(this.console, "sb audit 3")).contains("page 3/3");
+        Assertions.assertThat(this.lines(this.console, "sb audit 9"))
+                .containsExactly(this.rendered(MessageKey.LIST_NO_SUCH_PAGE, "pages", 3));
+        Assertions.assertThat(this.lines(this.console, "sb audit 3")).anyMatch(
+                this.saying(MessageKey.AUDIT_HEADER, "page", 3, "pages", 3));
         for (final String page : new String[] {"0", "abc", "2147483648"}) {
-            Assertions.assertThat(this.output(this.console, "sb audit " + page)).as(page)
-                    .contains("'" + page + "' is not a page of the audit log")
-                    .doesNotContain("That doesn't work");
+            Assertions.assertThat(this.lines(this.console, "sb audit " + page)).as(page)
+                    .containsExactly(
+                            this.rendered(MessageKey.AUDIT_INVALID_PAGE, "input", page));
         }
     }
 
@@ -197,9 +231,12 @@ class AuditCommandsTest extends CommandTest {
         this.seed();
         final FakeCommandActor nobody = FakeCommandActor.player(UUID.randomUUID(), "Nobody");
 
-        Assertions.assertThat(this.output(nobody, "sb audit")).doesNotContain("Audit log");
-        Assertions.assertThat(this.output(nobody, "sb audit export")).doesNotContain("Exported");
-        Assertions.assertThat(this.output(this.auditor(), "sb audit")).contains("Audit log");
+        Assertions.assertThat(this.lines(nobody, "sb audit"))
+                .noneMatch(this.saying(MessageKey.AUDIT_HEADER));
+        Assertions.assertThat(this.lines(nobody, "sb audit export"))
+                .noneMatch(this.saying(MessageKey.AUDIT_EXPORTED));
+        Assertions.assertThat(this.lines(this.auditor(), "sb audit"))
+                .anyMatch(this.saying(MessageKey.AUDIT_HEADER));
     }
 
     // Masking
@@ -230,10 +267,11 @@ class AuditCommandsTest extends CommandTest {
         Assertions.assertThat(text).doesNotContain("198.51.100", "2001:db8:0:0");
         Assertions.assertThat(text).contains("198.*.*.*", "2001:*", "family");
         Assertions.assertThat(text).contains("198.*.*.*/24");
-        Assertions.assertThat(text).contains("address 198.*.*.*");
+        Assertions.assertThat(text)
+                .contains(this.rendered(MessageKey.AUDIT_SUBJECT_ADDRESS, "id", "198.*.*.*"));
         Assertions.assertThat(text).doesNotContainPattern("\\d+\\.\\d+\\.\\d+\\.\\d+");
-        Assertions.assertThat(this.output(this.auditor(), "sb audit --id 9"))
-                .contains("198.*.*.*", "(1,");
+        Assertions.assertThat(this.lines(this.auditor(), "sb audit --id 9"))
+                .anyMatch(this.total(1)).anyMatch(line -> line.contains("198.*.*.*"));
     }
 
     @Test
@@ -256,7 +294,8 @@ class AuditCommandsTest extends CommandTest {
 
         final String masked = this.output(this.auditor(Permissions.INFO), "sb info 1");
 
-        Assertions.assertThat(masked).contains("Changes:").doesNotContain("198.51.100.77");
+        Assertions.assertThat(masked).contains(this.rendered(MessageKey.INFO_AUDIT_HEADER))
+                .doesNotContain("198.51.100.77");
     }
 
     @Test
@@ -268,8 +307,8 @@ class AuditCommandsTest extends CommandTest {
 
         Assertions.assertThat(text).contains("webhooks:url=(secret)", "reasons.default=Rules")
                 .doesNotContain(WEBHOOK, "s3cr3t");
-        Assertions.assertThat(this.output(this.console, "sb audit --setting webhooks:url"))
-                .contains("(1,").doesNotContain("s3cr3t");
+        Assertions.assertThat(this.lines(this.console, "sb audit --setting webhooks:url"))
+                .anyMatch(this.total(1)).noneMatch(line -> line.contains("s3cr3t"));
     }
 
     // Export
@@ -290,8 +329,8 @@ class AuditCommandsTest extends CommandTest {
 
         this.run(this.console, "sb audit export --actor Mod");
 
-        Assertions.assertThat(this.console.last()).contains("Exported 3 audit entries to"
-                + " exports/audit-20261119-120000.json");
+        this.saidLast(this.console, MessageKey.AUDIT_EXPORTED, "count", 3, "file",
+                "exports/audit-20261119-120000.json");
         final JsonObject json = this.exported();
         Assertions.assertThat(json.get("count").getAsLong()).isEqualTo(3);
         final JsonArray entries = json.getAsJsonArray("entries");
@@ -316,7 +355,7 @@ class AuditCommandsTest extends CommandTest {
     void exportWithoutMatchesWritesAnEmptyList() throws IOException {
         this.run(this.console, "sb audit export --action import");
 
-        Assertions.assertThat(this.console.last()).contains("Exported 0 audit entries");
+        this.saidLast(this.console, MessageKey.AUDIT_EXPORTED, "count", 0);
         Assertions.assertThat(this.exported().getAsJsonArray("entries")).isEmpty();
     }
 
@@ -383,8 +422,9 @@ class AuditCommandsTest extends CommandTest {
         this.seed();
         this.now.set(this.now.get().plus(Duration.ofHours(1)));
 
-        Assertions.assertThat(this.output(this.console, "sb audit --since 30m"))
-                .contains("Nothing to show");
-        Assertions.assertThat(this.output(this.console, "sb audit --since 2h")).contains("(6,");
+        Assertions.assertThat(this.lines(this.console, "sb audit --since 30m"))
+                .anyMatch(this.saying(MessageKey.LIST_EMPTY));
+        Assertions.assertThat(this.lines(this.console, "sb audit --since 2h"))
+                .anyMatch(this.total(6));
     }
 }

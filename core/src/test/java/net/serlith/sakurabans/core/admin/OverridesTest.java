@@ -54,7 +54,6 @@ class OverridesTest extends ServiceTest {
                     Assertions.assertThat(field.options()).contains("STERN");
                     Assertions.assertThat(field.editable()).isTrue();
                     Assertions.assertThat(field.networkWide()).isTrue();
-                    Assertions.assertThat(field.defaultValue()).isEqualTo("NORMAL");
                 });
         Assertions.assertThat(schema).filteredOn(field -> field.key().equals("server.name"))
                 .singleElement().satisfies(field -> {
@@ -155,6 +154,7 @@ class OverridesTest extends ServiceTest {
                 Assertions.assertThat(field.placeholders()).contains("victim", "duration",
                         "scope", "reason", "display_id").doesNotContain("green", "prefix"));
 
+        final String shipped = plain(this.messages.render(MessageKey.VICTIM_WARNED, Locale.US));
         // Each locale counts its own versions, from 0 while it has no overrides.
         Assertions.assertThat(this.messageTemplates.messages(Locale.FRANCE).version()).isZero();
         final MessageSnapshot texts = ok(this.messageTemplates.update(Locale.US,
@@ -180,7 +180,7 @@ class OverridesTest extends ServiceTest {
         Assertions.assertThat(this.messageTemplates.messages(Locale.US).version()).isEqualTo(3);
         Assertions.assertThat(this.messageTemplates.messages(Locale.FRANCE).version()).isZero();
         Assertions.assertThat(plain(this.messages.render(MessageKey.VICTIM_WARNED, Locale.US)))
-                .contains("Warned", "Staff:");
+                .as("the file's text again").isEqualTo(shipped);
         Assertions.assertThat(plain(this.messageTemplates.preview("<prefix><b>Hi <name>",
                 Map.of("name", "<red>Steve")))).endsWith("Hi <red>Steve");
     }
@@ -195,10 +195,11 @@ class OverridesTest extends ServiceTest {
                 this.enforcementMessages, new Formats(this.messages, this.config));
 
         Assertions.assertThat(plain(formatter.disconnectScreen(ban, Locale.US)))
-                .contains("Expires on:", "From the file");
+                .matches(this.saying(MessageKey.SCREEN_BAN_TEMPORARY, "reason",
+                        "From the file"));
         Assertions.assertThat(plain(formatter.summary(ban, Locale.US)))
                 .contains("#" + ban.displayId());
         Assertions.assertThat(formatter.formatDuration(Duration.ofHours(25), Locale.US))
-                .isEqualTo("1 day and 1 hour");
+                .isEqualTo(this.lasting(Duration.ofHours(25)));
     }
 }

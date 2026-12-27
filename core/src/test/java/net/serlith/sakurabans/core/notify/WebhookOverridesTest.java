@@ -8,6 +8,7 @@ import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.message.Formats;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
@@ -123,7 +124,8 @@ class WebhookOverridesTest extends CommandTest {
             said.addAll(this.console.texts());
         }
         Assertions.assertThat(said).anySatisfy(line -> Assertions.assertThat(line)
-                .contains("webhooks:routes.ban.url", "(set, hidden)"));
+                .contains("webhooks:routes.ban.url",
+                        this.rendered(MessageKey.SETTINGS_SECRET_SET)));
         final List<String> audit = this.read(dsl -> dsl.select(SakuraTables.AUDIT_LOG.OLD_VALUE,
                 SakuraTables.AUDIT_LOG.NEW_VALUE).from(SakuraTables.AUDIT_LOG).fetch(
                         row -> row.value1() + " " + row.value2()));

@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.permission;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
@@ -10,7 +11,6 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -199,7 +199,7 @@ class AuthorizationServiceTest extends ServiceTest {
 
     @Test
     void scopesNeedPermissionsWhenConfigured() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 "scopes:\n  require-permissions: true\n");
         this.config.reload();
         this.mod.grant(Permissions.punish(PunishmentType.BAN));
@@ -215,7 +215,7 @@ class AuthorizationServiceTest extends ServiceTest {
 
     @Test
     void templateScopesNeedTheirPermission() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 "scopes:\n  require-permissions: true\n");
         this.config.reload();
         this.templates.create(TemplateBuilder.preset("elimination", PunishmentType.BAN)
@@ -275,7 +275,7 @@ class AuthorizationServiceTest extends ServiceTest {
 
     @Test
     void weightsProtectHigherStaffAndTheirPunishments() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 "exemption:\n  provider: LUCKPERMS_WEIGHT\n  permit-same-weight: false\n");
         this.config.reload();
         this.offline = this.luckPerms;

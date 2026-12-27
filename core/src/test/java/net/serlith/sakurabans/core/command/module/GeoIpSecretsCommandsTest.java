@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.command.module;
 
 import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,9 @@ class GeoIpSecretsCommandsTest extends EditorTest {
         this.run(this.console, "sb settings list --effective");
         Assertions.assertThat(String.join("\n", this.console.texts()))
                 .doesNotContain(ACCOUNT, KEY, ENVIRONMENT_KEY)
-                .contains("SAKURABANS_GEOIP_LICENSE_KEY sets geoip.license-key: (set, hidden)");
+                .contains(this.rendered(MessageKey.SETTINGS_EFFECTIVE_ENVIRONMENT_ENTRY,
+                        "source", "SAKURABANS_GEOIP_LICENSE_KEY", "key", "geoip.license-key",
+                        "value", this.rendered(MessageKey.SETTINGS_SECRET_SET)));
         Assertions.assertThat(Stream.of("trace", "debug", "info", "warn", "error")
                 .flatMap(level -> this.log.entries(level).stream())
                 .map(RecordingLogger.Entry::format))

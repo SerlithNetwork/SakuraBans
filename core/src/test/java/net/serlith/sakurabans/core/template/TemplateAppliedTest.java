@@ -9,13 +9,13 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,7 +94,7 @@ class TemplateAppliedTest extends ServiceTest {
 
     @Test
     void nextStepAtScopeUsesTheDefinitionInForceThere() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 """
                 server:
                   name: lobby

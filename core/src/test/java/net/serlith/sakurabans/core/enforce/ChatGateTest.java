@@ -10,7 +10,9 @@ import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.sync.SyncPacket;
@@ -68,12 +70,13 @@ class ChatGateTest extends ServiceTest {
 
         Assertions.assertThat(staff.messages()).hasSize(before + 1);
         Assertions.assertThat(plain(staff.messages().getLast()))
-                .contains("Steve", "buy cheap gold");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Steve",
+                        "message", "buy cheap gold"));
         Assertions.assertThat(this.events(PlayerDenyEvent.class)).hasSize(2)
                 .allSatisfy(event -> Assertions.assertThat(event.denial())
                         .isEqualTo(PlayerDenyEvent.Denial.CHAT_MUTED));
 
-        this.now.set(this.now.get().plus(Duration.ofSeconds(30)));
+        this.now.set(this.now.get().plus(TestConfig.ATTEMPT_THROTTLE));
         this.chatGate.checkChat(this.steve, "third");
         Assertions.assertThat(staff.messages()).hasSize(before + 2);
     }
@@ -129,7 +132,8 @@ class ChatGateTest extends ServiceTest {
 
         Assertions.assertThat(this.chatGate.checkChat(alex, "hi"))
                 .isInstanceOfSatisfying(ChatDecision.Denied.class, denied ->
-                        Assertions.assertThat(plain(denied.message())).contains("Try again"));
+                        Assertions.assertThat(plain(denied.message()))
+                                .isEqualTo(this.rendered(MessageKey.CHAT_LOADING)));
         this.mutes.load(ALEX, this.home).join();
         Assertions.assertThat(this.chatGate.checkChat(alex, "hi"))
                 .isInstanceOf(ChatDecision.Denied.class);

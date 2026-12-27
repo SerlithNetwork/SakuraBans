@@ -9,6 +9,7 @@ import io.leangen.geantyref.TypeToken;
 import net.serlith.sakurabans.core.command.parser.QuotedTokens;
 import net.serlith.sakurabans.core.command.parser.StrictnessOrPageParser;
 import net.serlith.sakurabans.core.command.parser.TokenParsers;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.SenderMapper;
@@ -298,9 +299,8 @@ class BrigadierTreeTest extends CommandTest {
         Assertions.assertThat(this.problems(VELOCITY, List.of(line))).isEmpty();
         Assertions.assertThat(this.problems(PAPER, List.of(line))).isEmpty();
         this.run(this.console, line);
-        Assertions.assertThat(this.console.last()).endsWith(" \"Steve is not a complete quoted "
-                + "value. A value in double quotes can't contain spaces and ends at its closing "
-                + "quote.");
+        Assertions.assertThat(this.console.last()).isEqualTo(this.prefix() + this.rendered(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_QUOTE, "input", "\"Steve"));
     }
 
     @Test

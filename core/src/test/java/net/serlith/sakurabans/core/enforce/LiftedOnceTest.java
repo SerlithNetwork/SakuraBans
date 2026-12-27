@@ -12,6 +12,7 @@ import net.serlith.sakurabans.api.punish.RevocationTarget;
 import net.serlith.sakurabans.api.punish.RevokeResult;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -58,8 +59,10 @@ class LiftedOnceTest extends ServiceTest {
         this.revoke(this.punish(PunishmentType.WARN), Visibility.NORMAL);
 
         Assertions.assertThat(this.texts()).containsExactly(
-                "SakuraBans ...🖉 Steve was unmuted by Mod",
-                "SakuraBans ...🖉 A warning of Steve was removed by Mod");
+                this.rendered(MessageKey.BROADCAST_UNMUTE, "victim", "Steve", "revoker", "Mod",
+                        "revoke_reason_suffix", ""),
+                this.rendered(MessageKey.BROADCAST_UNWARN, "victim", "Steve", "revoker", "Mod",
+                        "revoke_reason_suffix", ""));
     }
 
     @ParameterizedTest
@@ -68,7 +71,8 @@ class LiftedOnceTest extends ServiceTest {
         this.revoke(this.punish(PunishmentType.MUTE), visibility);
 
         Assertions.assertThat(this.texts())
-                .containsExactly("SakuraBans ...🖉 Your mute was lifted by Mod.");
+                .containsExactly(this.rendered(MessageKey.VICTIM_UNMUTED, "revoker", "Mod",
+                        "revoke_reason_suffix", ""));
     }
 
     @Test
@@ -78,6 +82,7 @@ class LiftedOnceTest extends ServiceTest {
         this.revoke(this.punish(PunishmentType.MUTE), Visibility.NORMAL);
 
         Assertions.assertThat(this.texts())
-                .containsExactly("SakuraBans ...🖉 Mod unmuted Steve");
+                .containsExactly(this.rendered(MessageKey.NOTIFY_UNMUTE, "silent", "",
+                        "revoker", "Mod", "victim", "Steve", "revoke_reason_suffix", ""));
     }
 }

@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.command.module;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,13 +27,14 @@ class CheckAndAltCommandsTest extends CommandTest {
     @Test
     void checkShowsWhatReachesThePlayer() {
         this.run(this.console, "checkban Steve2");
-        Assertions.assertThat(this.console.last()).contains("Steve2 has nothing active");
+        this.saidLast(this.console, MessageKey.CHECK_NONE, "name", "Steve2");
 
         this.run(this.console, "ban 198.51.100.1 -r shared network");
         this.console.clear();
         this.run(this.console, "checkban Steve2");
 
-        Assertions.assertThat(this.console.texts().getFirst()).contains("1 active");
+        Assertions.assertThat(this.console.texts().getFirst())
+                .matches(this.saying(MessageKey.CHECK_HEADER, "total", 1));
         Assertions.assertThat(this.console.texts().get(1)).contains("shared network");
     }
 
@@ -46,15 +48,17 @@ class CheckAndAltCommandsTest extends CommandTest {
 
         this.run(this.console, "checkwarn #" + kick.id());
 
-        Assertions.assertThat(String.join("\n", this.console.texts())).contains("bye", "kick");
+        this.said(this.console, MessageKey.CHECK_DETAIL, "type",
+                this.rendered(MessageKey.TYPE_KICK), "reason", "bye");
     }
 
     @Test
     void altsAreAccountsSharingAnAddress() {
         this.run(this.console, "alts Alex");
 
-        Assertions.assertThat(this.console.texts().getFirst())
-                .contains("Alex has 1 known alts (normal, page 1/1)");
+        Assertions.assertThat(this.console.texts().getFirst()).matches(this.saying(
+                MessageKey.ALTS_HEADER, "name", "Alex", "count", 1, "strictness", "normal",
+                "page", 1, "pages", 1));
         Assertions.assertThat(this.console.texts().get(1)).contains("Steve2");
     }
 
@@ -62,12 +66,13 @@ class CheckAndAltCommandsTest extends CommandTest {
     void addressAndNameHistories() {
         this.run(this.console, "iphistory Steve2");
         Assertions.assertThat(this.console.texts()).hasSize(3)
-                .anyMatch(text -> text.contains("198.51.100.1") && text.contains("survival"));
+                .anyMatch(this.saying(MessageKey.IPHISTORY_ENTRY, "address", "198.51.100.1",
+                        "server", "survival"));
 
         this.console.clear();
         this.run(this.console, "namehistory Steve2");
         Assertions.assertThat(this.console.texts()).hasSize(3)
-                .anyMatch(text -> text.contains(" Steve "));
+                .anyMatch(this.saying(MessageKey.NAMEHISTORY_ENTRY, "name", "Steve"));
     }
 
     @Test
@@ -76,6 +81,6 @@ class CheckAndAltCommandsTest extends CommandTest {
         Assertions.assertThat(this.console.last()).contains(STEVE.toString());
 
         this.run(this.console, "lastuuid Nobody");
-        Assertions.assertThat(this.console.last()).contains("Nobody has used the name Nobody");
+        this.saidLast(this.console, MessageKey.LASTUUID_NONE, "name", "Nobody");
     }
 }

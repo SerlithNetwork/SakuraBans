@@ -11,6 +11,7 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
 import net.serlith.sakurabans.core.model.SubjectType;
@@ -79,12 +80,12 @@ class TemplateResetTest extends CommandTest {
         Assertions.assertThat(this.next("chat", steve)).isEqualTo(4);
 
         this.run(this.console, "sakurabans templates reset Steve chat");
-        Assertions.assertThat(this.console.last())
-                .contains("forgets 4 uses of chat on 3 victims", "--confirm");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_CONFIRM, "count", 4, "what",
+                "chat", "victims", 3);
         Assertions.assertThat(this.uses()).isEqualTo(5);
         this.run(this.console, "sakurabans templates reset Steve chat --confirm");
-        Assertions.assertThat(this.console.last())
-                .contains("Forgot 4 uses of chat on 3 victims for Steve");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_DONE, "count", 4, "what", "chat",
+                "victims", 3, "target", "Steve");
 
         Assertions.assertThat(this.next("chat", steve)).isZero();
         Assertions.assertThat(this.next("chat", alex)).isZero();
@@ -105,7 +106,8 @@ class TemplateResetTest extends CommandTest {
 
         this.run(this.console, "sakurabans templates reset Alex chat");
         this.run(this.console, "sakurabans templates reset Alex chat --confirm");
-        Assertions.assertThat(this.console.last()).contains("Forgot 2 uses of chat on 2 victims");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_DONE, "count", 2, "what", "chat",
+                "victims", 2);
         Assertions.assertThat(this.next("chat", alex)).isZero();
 
         // A preset alone: only the target's own uses of it.
@@ -113,7 +115,7 @@ class TemplateResetTest extends CommandTest {
                 PunishmentType.WARN, PlayerVictim.of(STEVE), CONSOLE).template("caps").build(),
                 PunishOptions.defaults()).join();
         this.run(this.console, "sakurabans templates reset Alex caps");
-        Assertions.assertThat(this.console.last()).contains("forgets 0 uses of caps");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_CONFIRM, "count", 0, "what", "caps");
     }
 
     @Test
@@ -127,11 +129,10 @@ class TemplateResetTest extends CommandTest {
 
         this.run(this.console, "sakurabans templates reset " + text);
         // Its own uses of every template, and what the shared ladder counts for it.
-        Assertions.assertThat(this.console.last())
-                .contains("forgets 3 uses of every template on 2 victims");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_CONFIRM, "count", 3, "victims", 2);
         this.run(this.console, "sakurabans templates reset " + text + " --confirm");
-        Assertions.assertThat(this.console.last())
-                .contains("Forgot 3 uses of every template on 2 victims for " + text);
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_DONE, "count", 3, "what",
+                this.rendered(MessageKey.TEMPLATES_RESET_ALL), "victims", 2, "target", text);
 
         Assertions.assertThat(this.next("grief", address)).isZero();
         Assertions.assertThat(this.next("grief", PlayerVictim.of(STEVE))).as("his own")
@@ -145,11 +146,10 @@ class TemplateResetTest extends CommandTest {
     @Test
     void rangesAndIdsAreNotTargets() {
         this.run(this.console, "sakurabans templates reset 203.0.113.0/24");
-        Assertions.assertThat(this.console.last())
-                .contains("Name a player or an address to reset, not 203.0.113.0/24");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_TARGET, "input", "203.0.113.0/24");
         this.run(this.console, "sakurabans templates reset #1");
-        Assertions.assertThat(this.console.last()).contains("not a punishment id");
+        this.saidLast(this.console, MessageKey.COMMAND_ID_NOT_ALLOWED);
         this.run(this.console, "sakurabans templates reset Nobody");
-        Assertions.assertThat(this.console.last()).contains("Nobody is known as Nobody");
+        this.saidLast(this.console, MessageKey.COMMAND_UNKNOWN_TARGET, "input", "Nobody");
     }
 }

@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -39,7 +40,7 @@ class ScopeCommandsTest extends CommandTest {
     void punishingWithoutScopeNeedsTheDefaultPermission() {
         final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", BAN);
         this.run(mod, "ban Steve -r griefing");
-        Assertions.assertThat(mod.last()).contains("Name a scope");
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_DEFAULT_NO_PERMISSION);
         Assertions.assertThat(this.active()).isEmpty();
 
         final FakeCommandActor trusted =
@@ -55,9 +56,9 @@ class ScopeCommandsTest extends CommandTest {
                 Permissions.scopeServer("survival"));
 
         this.run(mod, "ban Steve --server creative -r griefing");
-        Assertions.assertThat(mod.last()).contains("can't punish in server:creative");
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_NO_PERMISSION, "scope", "server:creative");
         this.run(mod, "ban Steve -g -r griefing");
-        Assertions.assertThat(mod.last()).contains("can't punish in global");
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_NO_PERMISSION, "scope", "global");
 
         this.run(mod, "ban Steve --server survival -r griefing");
         Assertions.assertThat(this.active()).singleElement()
@@ -73,7 +74,7 @@ class ScopeCommandsTest extends CommandTest {
                 Permissions.SCOPE_DEFAULT, Permissions.SCOPE_GLOBAL);
 
         this.run(mod, "ban Steve -t elimination");
-        Assertions.assertThat(mod.last()).contains("can't punish in category:pvp");
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_NO_PERMISSION, "scope", "category:pvp");
         Assertions.assertThat(this.active()).isEmpty();
 
         // A scope named on the command wins over the template's.
@@ -96,16 +97,15 @@ class ScopeCommandsTest extends CommandTest {
 
         this.run(mod, "unban Steve");
 
-        Assertions.assertThat(mod.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("Unbanned Steve (1)"));
-        Assertions.assertThat(mod.last()).contains("Not lifted in global");
+        this.said(mod, MessageKey.REVOKE_BAN, "target", "Steve", "count", 1);
+        this.saidLast(mod, MessageKey.REVOKE_SKIPPED_SCOPES, "scopes", "global");
         Assertions.assertThat(this.active()).singleElement()
                 .extracting(Punishment::scope).isEqualTo(GlobalScope.INSTANCE);
 
         this.run(mod, "unban Steve");
-        Assertions.assertThat(mod.last()).contains("can't lift punishments in global");
+        this.saidLast(mod, MessageKey.REVOKE_FAILURE_SCOPE_NO_PERMISSION, "scopes", "global");
         this.run(mod, "unban Steve --scope global");
-        Assertions.assertThat(mod.last()).contains("can't lift punishments in global");
+        this.saidLast(mod, MessageKey.REVOKE_FAILURE_SCOPE_NO_PERMISSION, "scopes", "global");
         Assertions.assertThat(this.active()).hasSize(1);
     }
 
@@ -115,7 +115,8 @@ class ScopeCommandsTest extends CommandTest {
         this.run(this.console, "ban Steve --server survival -r two");
 
         this.run(this.console, "ban Steve --scope all -r three");
-        Assertions.assertThat(this.console.last()).contains("only when lifting");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_SCOPE));
 
         this.run(this.console, "unban Steve --scope server:survival");
         Assertions.assertThat(this.active()).singleElement()
@@ -124,7 +125,7 @@ class ScopeCommandsTest extends CommandTest {
 
         this.run(this.console, "unban Steve --scope all");
         Assertions.assertThat(this.active()).isEmpty();
-        Assertions.assertThat(this.console.last()).contains("Unbanned Steve (2)");
+        this.saidLast(this.console, MessageKey.REVOKE_BAN, "target", "Steve", "count", 2);
     }
 
     @Test

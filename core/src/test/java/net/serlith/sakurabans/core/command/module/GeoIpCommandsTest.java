@@ -6,6 +6,7 @@ import net.serlith.sakurabans.core.geoip.Country;
 import net.serlith.sakurabans.core.geoip.CountryLookup;
 import net.serlith.sakurabans.core.geoip.GeoIpService;
 import net.serlith.sakurabans.core.geoip.GeoIpTestFiles;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
@@ -45,6 +46,11 @@ class GeoIpCommandsTest extends CommandTest {
         this.geoip.stop();
     }
 
+    private String result(final String target, final String country, final String code) {
+        return this.rendered(MessageKey.GEOIP_RESULT, "target", target, "country", country,
+                "code", code);
+    }
+
     private String reply(final FakeCommandActor actor, final String line) {
         actor.clear();
         this.run(actor, line);
@@ -54,44 +60,44 @@ class GeoIpCommandsTest extends CommandTest {
     @Test
     void playersCountriesComeFromTheirLastAddress() {
         Assertions.assertThat(this.reply(this.console, "geoip Steve"))
-                .isEqualTo("SakuraBans ...🖉 Steve (81.2.69.142) is in United Kingdom (GB).");
+                .isEqualTo(this.result("Steve (81.2.69.142)", "United Kingdom", "GB"));
         Assertions.assertThat(this.reply(this.console, "geoip " + STEVE))
-                .isEqualTo("SakuraBans ...🖉 Steve (81.2.69.142) is in United Kingdom (GB).");
+                .isEqualTo(this.result("Steve (81.2.69.142)", "United Kingdom", "GB"));
     }
 
     @Test
     void censoredAddressesAreShownInFullOnlyWithViewIps() {
         Assertions.assertThat(this.reply(this.helper, "geoip Steve"))
-                .isEqualTo("SakuraBans ...🖉 Steve (81.*.*.*) is in United Kingdom (GB).");
+                .isEqualTo(this.result("Steve (81.*.*.*)", "United Kingdom", "GB"));
         Assertions.assertThat(this.reply(this.helper, "geoip 89.160.20.112"))
-                .isEqualTo("SakuraBans ...🖉 89.*.*.* is in Sweden (SE).");
+                .isEqualTo(this.result("89.*.*.*", "Sweden", "SE"));
 
         this.helper.grant(Permissions.VIEW_IPS);
 
         Assertions.assertThat(this.reply(this.helper, "geoip Steve"))
-                .isEqualTo("SakuraBans ...🖉 Steve (81.2.69.142) is in United Kingdom (GB).");
+                .isEqualTo(this.result("Steve (81.2.69.142)", "United Kingdom", "GB"));
         Assertions.assertThat(this.reply(this.helper, "geoip 89.160.20.112"))
-                .isEqualTo("SakuraBans ...🖉 89.160.20.112 is in Sweden (SE).");
+                .isEqualTo(this.result("89.160.20.112", "Sweden", "SE"));
     }
 
     @Test
     void anAddressWithoutCountryIsUnknown() {
         Assertions.assertThat(this.reply(this.console, "geoip 203.0.113.7"))
-                .isEqualTo("SakuraBans ...🖉 No country is known for 203.0.113.7.");
+                .isEqualTo(this.rendered(MessageKey.GEOIP_UNKNOWN, "target", "203.0.113.7"));
         Assertions.assertThat(this.reply(this.console, "geoip 192.168.1.10"))
-                .isEqualTo("SakuraBans ...🖉 No country is known for 192.168.1.10.");
+                .isEqualTo(this.rendered(MessageKey.GEOIP_UNKNOWN, "target", "192.168.1.10"));
     }
 
     @Test
     void unknownPlayersAndPlayersWithoutAddress() {
         Assertions.assertThat(this.reply(this.console, "geoip Nobody"))
-                .isEqualTo("SakuraBans ...🖉 Nobody is known as Nobody.");
+                .isEqualTo(this.rendered(MessageKey.COMMAND_UNKNOWN_TARGET, "input", "Nobody"));
         Assertions.assertThat(this.reply(this.console, "geoip Alex"))
-                .isEqualTo("SakuraBans ...🖉 No address is known for Alex.");
+                .isEqualTo(this.rendered(MessageKey.COMMAND_NO_ADDRESS, "name", "Alex"));
         Assertions.assertThat(this.reply(this.console, "geoip #12"))
-                .contains("not a punishment id");
+                .isEqualTo(this.rendered(MessageKey.COMMAND_ID_NOT_ALLOWED));
         Assertions.assertThat(this.reply(this.console, "geoip 81.2.69.0/24"))
-                .isEqualTo("SakuraBans ...🖉 Name a player or an address.");
+                .isEqualTo(this.rendered(MessageKey.GEOIP_TARGET));
     }
 
     @Test
@@ -99,14 +105,15 @@ class GeoIpCommandsTest extends CommandTest {
         final FakeCommandActor nobody = FakeCommandActor.player(UUID.randomUUID(), "Nobody");
 
         Assertions.assertThat(this.reply(nobody, "geoip Steve"))
-                .doesNotContain("United Kingdom").contains("permission");
+                .doesNotContain("United Kingdom")
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_EXCEPTION_NO_PERMISSION));
     }
 
     @Test
     void offAndWithoutDatabaseTheReplySaysSo() {
         this.countries = CountryLookup.disabled();
-        Assertions.assertThat(this.reply(this.console, "geoip Steve")).isEqualTo(
-                "SakuraBans ...🖉 GeoIP is off on this server (geoip.enabled in config.yml).");
+        Assertions.assertThat(this.reply(this.console, "geoip Steve"))
+                .isEqualTo(this.rendered(MessageKey.GEOIP_DISABLED));
 
         this.countries = new CountryLookup() {
             @Override
@@ -120,6 +127,6 @@ class GeoIpCommandsTest extends CommandTest {
             }
         };
         Assertions.assertThat(this.reply(this.console, "geoip Steve"))
-                .startsWith("SakuraBans ...🖉 GeoIP has no database yet");
+                .isEqualTo(this.rendered(MessageKey.GEOIP_NO_DATABASE));
     }
 }

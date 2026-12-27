@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class IpBanDecayCommandsTest extends CommandTest {
         this.autoBans.accept().join();
         this.run(this.console, "checkban Steve");
         Assertions.assertThat(String.join("\n", this.console.texts()))
-                .doesNotContain("address part decayed");
+                .doesNotContain(this.rendered(MessageKey.INFO_ADDRESS_DECAYED));
 
         this.now.set(this.now.get().plus(Duration.ofDays(31)));
 
@@ -52,10 +53,10 @@ class IpBanDecayCommandsTest extends CommandTest {
         this.console.clear();
         this.run(this.console, "checkban Steve");
         Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains("address part decayed");
+                .contains(this.rendered(MessageKey.INFO_ADDRESS_DECAYED));
         this.console.clear();
         this.run(this.console, "history Steve");
         Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains("address part decayed");
+                .contains(this.rendered(MessageKey.INFO_ADDRESS_DECAYED));
     }
 }

@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -52,9 +53,9 @@ class OverrideCommandsTest extends CommandTest {
     @Test
     void nothingOverriddenSaysSo() {
         this.run(this.console, "sakurabans settings list");
-        Assertions.assertThat(this.console.last()).contains("No setting is overridden");
+        this.saidLast(this.console, MessageKey.SETTINGS_LIST_EMPTY);
         this.run(this.console, "sakurabans messages list");
-        Assertions.assertThat(this.console.last()).contains("No message is overridden");
+        this.saidLast(this.console, MessageKey.MESSAGES_LIST_EMPTY);
         Assertions.assertThat(this.suggest("sakurabans settings reset ")).isEmpty();
     }
 
@@ -64,11 +65,10 @@ class OverrideCommandsTest extends CommandTest {
 
         this.run(this.console, "sakurabans settings list");
 
-        Assertions.assertThat(this.console.texts()).anySatisfy(line -> Assertions
-                .assertThat(line).contains("reasons.default", "From the file",
-                        "From the network"));
-        Assertions.assertThat(this.console.texts()).anySatisfy(line -> Assertions
-                .assertThat(line).contains("warnings.expire-after", "7d"));
+        this.said(this.console, MessageKey.SETTINGS_LIST_ENTRY, "key", "reasons.default",
+                "file", "From the file", "database", "From the network");
+        this.said(this.console, MessageKey.SETTINGS_LIST_ENTRY, "key", "warnings.expire-after",
+                "database", "7d");
         Assertions.assertThat(this.suggest("sakurabans settings reset "))
                 .containsExactly("reasons.default", "warnings.expire-after", "all");
     }
@@ -79,14 +79,13 @@ class OverrideCommandsTest extends CommandTest {
 
         this.run(this.console, "sakurabans settings reset reasons.default");
 
-        Assertions.assertThat(this.console.last()).contains("Removed the override of",
-                "reasons.default");
+        this.saidLast(this.console, MessageKey.SETTINGS_RESET_DONE, "key", "reasons.default");
         Assertions.assertThat(this.settingsService.overrides())
                 .containsOnlyKeys("warnings.expire-after");
         Assertions.assertThat(this.config.settings().reasons().defaultReason())
                 .isEqualTo("From the file");
         this.run(this.console, "sakurabans settings reset reasons.default");
-        Assertions.assertThat(this.console.last()).contains("isn't overridden");
+        this.saidLast(this.console, MessageKey.SETTINGS_NOT_OVERRIDDEN);
     }
 
     @Test
@@ -94,12 +93,12 @@ class OverrideCommandsTest extends CommandTest {
         this.overrideSettings();
 
         this.run(this.console, "sakurabans settings reset all");
-        Assertions.assertThat(this.console.last()).contains("--confirm");
+        this.saidLast(this.console, MessageKey.SETTINGS_RESET_CONFIRM, "count", 2);
         Assertions.assertThat(this.settingsService.overrides()).hasSize(2);
 
         this.run(this.console, "sakurabans settings reset all --confirm");
-        Assertions.assertThat(this.console.last())
-                .contains("Removed every setting override of global (2)");
+        this.saidLast(this.console, MessageKey.SETTINGS_RESET_ALL_DONE, "scope", "global", "count",
+                2);
         Assertions.assertThat(this.settingsService.overrides()).isEmpty();
     }
 
@@ -108,10 +107,8 @@ class OverrideCommandsTest extends CommandTest {
         this.overrideMessages();
 
         this.run(this.console, "sakurabans messages list");
-        Assertions.assertThat(this.console.texts()).anySatisfy(line -> Assertions
-                .assertThat(line).contains("en-US", "2"));
-        Assertions.assertThat(this.console.texts()).anySatisfy(line -> Assertions
-                .assertThat(line).contains("victim.warned"));
+        this.said(this.console, MessageKey.MESSAGES_LIST_HEADER, "locale", "en-US", "count", 2);
+        this.said(this.console, MessageKey.MESSAGES_LIST_ENTRY, "key", "victim.warned");
         Assertions.assertThat(this.suggest("sakurabans messages reset en-US "))
                 .containsExactly("victim.muted", "victim.warned", "all");
 
@@ -129,9 +126,9 @@ class OverrideCommandsTest extends CommandTest {
         final FakeCommandActor helper = FakeCommandActor.player(ALEX, "Helper");
 
         this.run(helper, "sakurabans settings list");
-        Assertions.assertThat(helper.last()).contains("don't have permission");
+        this.saidLast(helper, MessageKey.ERROR_NO_PERMISSION);
         this.run(helper, "sakurabans messages list");
-        Assertions.assertThat(helper.last()).contains("don't have permission");
+        this.saidLast(helper, MessageKey.ERROR_NO_PERMISSION);
 
         helper.grant(Permissions.ADMIN_SETTINGS);
         this.run(helper, "sakurabans settings reset reasons.default");
@@ -142,8 +139,7 @@ class OverrideCommandsTest extends CommandTest {
     @Test
     void reloadMentionsOverridesOnlyWhenThereAreSome() {
         this.run(this.console, "sakurabans reload");
-        Assertions.assertThat(this.console.texts())
-                .noneSatisfy(line -> Assertions.assertThat(line).contains("overridden"));
+        this.neverSaid(this.console, MessageKey.RELOAD_OVERRIDES);
         Assertions.assertThat(this.overrideLogs()).isEmpty();
 
         this.overrideSettings();
@@ -151,8 +147,8 @@ class OverrideCommandsTest extends CommandTest {
         this.console.clear();
         this.run(this.console, "sakurabans reload");
 
-        Assertions.assertThat(this.console.texts()).anySatisfy(line -> Assertions
-                .assertThat(line).contains("2 settings (global 2) and 2 messages (global 2) are"));
+        this.said(this.console, MessageKey.RELOAD_OVERRIDES, "settings", 2, "scopes",
+                "global 2", "messages", 2, "message_scopes", "global 2");
         Assertions.assertThat(this.overrideLogs()).singleElement().satisfies(entry ->
                 Assertions.assertThat(Arrays.deepToString(entry.arguments()))
                         .contains("global 2"));

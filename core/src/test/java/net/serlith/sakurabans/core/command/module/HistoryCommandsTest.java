@@ -5,6 +5,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,8 +47,8 @@ class HistoryCommandsTest extends CommandTest {
     void emptyHistoriesSaySo() {
         this.run(this.console, "history Steve");
 
-        Assertions.assertThat(this.console.texts()).containsExactly(
-                "SakuraBans ...🖉 Nothing to show.");
+        Assertions.assertThat(this.console.texts())
+                .containsExactly(this.rendered(MessageKey.LIST_EMPTY));
     }
 
     @Test
@@ -57,9 +58,11 @@ class HistoryCommandsTest extends CommandTest {
         this.run(this.console, "history Steve");
 
         Assertions.assertThat(this.console.texts()).hasSize(4);
-        Assertions.assertThat(this.console.texts().getFirst())
-                .contains("History of Steve (3, page 1/1)");
-        Assertions.assertThat(this.console.texts().get(1)).contains("reason-3", "warning");
+        Assertions.assertThat(this.console.texts().getFirst()).isEqualTo(this.rendered(
+                MessageKey.HISTORY_HEADER, "name", "Steve", "total", 3, "page", 1, "pages", 1));
+        Assertions.assertThat(this.console.texts().get(1)).matches(this.saying(
+                MessageKey.LIST_ENTRY, "type", this.rendered(MessageKey.TYPE_WARN), "reason",
+                "reason-3"));
     }
 
     @Test
@@ -69,9 +72,11 @@ class HistoryCommandsTest extends CommandTest {
         this.run(this.console, "history Steve 2");
 
         final List<String> texts = this.console.texts();
-        Assertions.assertThat(texts.getFirst()).contains("(25, page 2/3)");
+        Assertions.assertThat(texts.getFirst()).matches(this.saying(MessageKey.HISTORY_HEADER,
+                "total", 25, "page", 2, "pages", 3));
         Assertions.assertThat(texts).hasSize(12);
-        Assertions.assertThat(texts.getLast()).contains("Page 2 of 3");
+        Assertions.assertThat(texts.getLast())
+                .matches(this.saying(MessageKey.LIST_FOOTER, "page", 2, "pages", 3));
         Assertions.assertThat(clicks(this.console.components().getLast()))
                 .containsExactly("/history Steve 1", "/history Steve 3");
 
@@ -81,7 +86,7 @@ class HistoryCommandsTest extends CommandTest {
                 .containsExactly("/history Steve 2");
         this.console.clear();
         this.run(this.console, "history Steve 9");
-        Assertions.assertThat(this.console.last()).contains("only 3 pages");
+        this.saidLast(this.console, MessageKey.LIST_NO_SUCH_PAGE, "pages", 3);
     }
 
     @Test
@@ -95,7 +100,8 @@ class HistoryCommandsTest extends CommandTest {
         this.run(this.console, "banlist");
 
         Assertions.assertThat(this.console.texts()).hasSize(3);
-        Assertions.assertThat(this.console.texts().getFirst()).contains("Active bans (2");
+        Assertions.assertThat(this.console.texts().getFirst())
+                .matches(this.saying(MessageKey.LIST_HEADER_BANLIST, "total", 2));
     }
 
     @Test
@@ -111,9 +117,16 @@ class HistoryCommandsTest extends CommandTest {
 
         final List<String> texts = this.console.texts();
         Assertions.assertThat(texts).hasSize(3);
-        Assertions.assertThat(texts.get(1)).contains("○ kick Steve by Console (", "bye")
-                .doesNotContain("permanent", "●");
-        Assertions.assertThat(texts.get(2)).contains("● ban Steve by Console (permanent, ");
+        final String permanent = this.rendered(MessageKey.TIME_PERMANENT);
+        Assertions.assertThat(texts.get(1)).matches(this.saying(MessageKey.LIST_ENTRY_INSTANT,
+                "status", this.rendered(MessageKey.LIST_STATUS_INSTANT), "type",
+                this.rendered(MessageKey.TYPE_KICK), "victim", "Steve", "operator",
+                this.consoleName(), "reason", "bye"))
+                .doesNotContain(permanent);
+        Assertions.assertThat(texts.get(2)).matches(this.saying(MessageKey.LIST_ENTRY,
+                "status", this.rendered(MessageKey.LIST_STATUS_ACTIVE), "type",
+                this.rendered(MessageKey.TYPE_BAN), "victim", "Steve", "operator",
+                this.consoleName(), "duration", permanent));
     }
 
     @Test
@@ -143,10 +156,11 @@ class HistoryCommandsTest extends CommandTest {
                 Permissions.LIST_WARNS_SELF);
 
         this.run(steve, "warns");
-        Assertions.assertThat(steve.texts().getFirst()).contains("Warnings of Steve (1");
+        Assertions.assertThat(steve.texts().getFirst()).matches(
+                this.saying(MessageKey.WARNS_HEADER, "name", "Steve", "total", 1));
 
         this.run(steve, "warns Alex");
-        Assertions.assertThat(steve.last()).contains("don't have permission");
+        this.saidLast(steve, MessageKey.ERROR_NO_PERMISSION);
     }
 
     @Test
@@ -155,9 +169,10 @@ class HistoryCommandsTest extends CommandTest {
                 Permissions.LIST_WARNS);
 
         this.run(steve, "warns");
-        Assertions.assertThat(steve.last()).contains("don't have permission");
+        Assertions.assertThat(steve.last())
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_EXCEPTION_NO_PERMISSION));
 
         this.run(this.console, "warns");
-        Assertions.assertThat(this.console.last()).contains("players");
+        this.saidLast(this.console, MessageKey.COMMAND_PLAYERS_ONLY);
     }
 }

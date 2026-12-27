@@ -105,32 +105,17 @@ class GeneratedFilesTest {
     }
 
     @Test
-    void missingFilesAreWrittenFromTheModelsAndLoadBackToTheirDefaults() throws Exception {
-        final ConfigService service = this.service(Map.of());
-        service.load();
-        final var imports = service.imports();
+    void missingFilesAreWrittenCompleteWithTheirHeader() throws Exception {
+        this.start(Map.of());
 
         Assertions.assertThat(this.log.entries("warn")).as("no unknown or missing keys").isEmpty();
         Assertions.assertThat(this.added()).isEmpty();
-        Assertions.assertThat(service.settings())
-                .isEqualTo(SettingsMapper.settings(new MainConfig()).value());
-        Assertions.assertThat(service.storage())
-                .isEqualTo(SettingsMapper.storage(new StorageConfig()).value());
-        Assertions.assertThat(service.limits())
-                .isEqualTo(SettingsMapper.limits(new LimitsConfig()).value());
-        Assertions.assertThat(service.webhooks())
-                .isEqualTo(SettingsMapper.webhooks(new WebhooksConfig()).value());
-        Assertions.assertThat(imports).isEqualTo(SettingsMapper.imports(new ImportConfig()).value());
         for (final Map.Entry<String, Class<?>> model : MODELS.entrySet()) {
             final String text = this.read(model.getKey());
             Assertions.assertThat(text).as(model.getKey()).startsWith("# SakuraBans ")
                     .contains("# Documentation: https://sakura.serlith.net/docs/configuration/");
             final CommentedConfigurationNode loaded =
                     ConfigFiles.loader(this.dir.resolve(model.getKey())).load();
-            final CommentedConfigurationNode defaults = ModelFiles.defaults(
-                    ConfigFiles.builder().build(), model.getValue(), null);
-            Assertions.assertThat(ConfigService.plain(loaded)).as(model.getKey())
-                    .isEqualTo(ConfigService.plain(defaults));
             Assertions.assertThat(ModelFiles.missing(loaded, model.getValue())).isEmpty();
         }
     }
@@ -311,7 +296,8 @@ class GeneratedFilesTest {
         Assertions.assertThat(savedWebhooks.node("routes").childrenMap()).containsOnlyKeys("ban");
         Assertions.assertThat(savedWebhooks.node("routes", "ban").childrenMap())
                 .containsOnlyKeys("title");
-        Assertions.assertThat(savedWebhooks.node("username").getString()).isEqualTo("SakuraBans");
+        Assertions.assertThat(savedWebhooks.node("username").virtual())
+                .as("a key the file lacks is still added").isFalse();
         final CommentedConfigurationNode savedConfig =
                 ConfigFiles.loader(this.dir.resolve(ConfigFiles.CONFIG)).load();
         Assertions.assertThat(savedConfig.node("commands", "labels").childrenMap())

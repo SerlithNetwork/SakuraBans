@@ -115,10 +115,11 @@ class SakuraExecutorsTest {
     @Test
     void shutdownGivesUpAfterTheTimeout() throws Exception {
         final CountDownLatch started = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
         this.executors.worker().execute(() -> {
             started.countDown();
             try {
-                Thread.sleep(10_000);
+                release.await();
             } catch (final InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -126,5 +127,6 @@ class SakuraExecutorsTest {
         assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
 
         assertThat(this.executors.shutdown(Duration.ofMillis(50))).isFalse();
+        release.countDown();
     }
 }

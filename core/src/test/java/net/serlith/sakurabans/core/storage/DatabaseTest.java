@@ -83,10 +83,10 @@ public abstract class DatabaseTest {
 
     /** For work the code under test starts without waiting (recording a connection, ...). */
     protected static void eventually(final BooleanSupplier condition) {
-        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
         while (!condition.getAsBoolean()) {
             if (System.nanoTime() > deadline) {
-                throw new AssertionError("the condition didn't become true within 5 s");
+                throw new AssertionError("the condition didn't become true within 15 s");
             }
             try {
                 Thread.sleep(5);

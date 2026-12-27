@@ -6,8 +6,10 @@ import net.serlith.sakurabans.core.command.module.*;
 import net.serlith.sakurabans.core.command.parser.ScopeParser;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.configuration.TemplateFiles;
+import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.importer.ImportSources;
 import net.serlith.sakurabans.core.message.Formats;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.player.SakuraIntegrationRegistry;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.player.UuidResolver;
@@ -17,6 +19,7 @@ import net.serlith.sakurabans.core.storage.repository.EditorSessionRepository;
 import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
 import net.serlith.sakurabans.core.storage.repository.PunishmentResetRepository;
 import net.serlith.sakurabans.core.util.InetAddresses;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -164,6 +167,44 @@ public abstract class CommandTest extends ServiceTest {
                     "{}"), this.now.get().minus(InstanceRegistry.STALE)).join();
         }
         this.registry.start().join();
+    }
+
+    /** One of the lines the sender got is this message. */
+    protected final void said(final FakeCommandActor actor, final MessageKey key,
+            final Object... namesAndValues) {
+        Assertions.assertThat(actor.texts()).anyMatch(this.saying(key, namesAndValues));
+    }
+
+    /** The last line the sender got is this message. */
+    protected final void saidLast(final FakeCommandActor actor, final MessageKey key,
+            final Object... namesAndValues) {
+        Assertions.assertThat(actor.last()).matches(this.saying(key, namesAndValues));
+    }
+
+    protected final void neverSaid(final FakeCommandActor actor, final MessageKey key,
+            final Object... namesAndValues) {
+        Assertions.assertThat(actor.texts()).noneMatch(this.saying(key, namesAndValues));
+    }
+
+    /** The lines the sender got, without the prefix. */
+    protected final List<String> lines(final FakeCommandActor actor) {
+        return this.stripped(actor.texts());
+    }
+
+    protected final List<String> lines(final FakeOnlinePlayer player) {
+        return this.stripped(player.messages().stream().map(ServiceTest::plain).toList());
+    }
+
+    protected final List<String> stripped(final List<String> lines) {
+        final String prefix = this.prefix();
+        return lines.stream()
+                .map(line -> line.startsWith(prefix) ? line.substring(prefix.length()) : line)
+                .toList();
+    }
+
+    /** A message as {@link #lines} shows it: every placeholder given, no prefix. */
+    protected final String line(final MessageKey key, final Object... namesAndValues) {
+        return this.stripped(List.of(this.rendered(key, namesAndValues))).getFirst();
     }
 
     protected final void known(final UUID uuid, final String name) {

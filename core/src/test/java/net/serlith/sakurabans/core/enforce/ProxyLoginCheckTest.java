@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.fake.FakePlatform;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -84,8 +85,8 @@ class ProxyLoginCheckTest extends ServiceTest {
         eventually(() -> steve.currentServer().filter("limbo"::equals).isPresent());
         Assertions.assertThat(steve.disconnectReason()).isEmpty();
         Assertions.assertThat(steve.networkKicked()).as("ignored on a proxy").isFalse();
-        Assertions.assertThat(steve.messages()).anySatisfy(message ->
-                Assertions.assertThat(plain(message)).contains("You are banned from this network"));
+        Assertions.assertThat(steve.messages())
+                .anyMatch(this.showing(MessageKey.VICTIM_BANNED_ADMITTED));
     }
 
     @Test

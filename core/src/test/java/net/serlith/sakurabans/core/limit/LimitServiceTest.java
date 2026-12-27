@@ -249,7 +249,7 @@ class LimitServiceTest extends ServiceTest {
     }
 
     @Test
-    void theRedoCooldownDefaultsToOneSecondAndOnlyFollowsOwnPunishments() throws Exception {
+    void theRedoCooldownOnlyFollowsOwnPunishments() throws Exception {
         this.writeLimitsYaml(
                 """
                 reduce-to-limit: true
@@ -257,6 +257,7 @@ class LimitServiceTest extends ServiceTest {
                 groups:
                   redo:
                     permission: sakurabans.group.redo
+                    cooldown-redo: 1s
                 """);
         this.mod.grant("sakurabans.group.redo");
         // Somebody else's ban, lifted by the moderator: no redo cooldown.

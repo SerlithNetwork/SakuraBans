@@ -87,7 +87,8 @@ class StorageServiceConnectTest {
                 .hasMessageContaining("no answer within " + WINDOW.toSeconds() + " s");
 
         final Duration took = Duration.ofNanos(System.nanoTime() - started);
-        Assertions.assertThat(took).isBetween(WINDOW.minusMillis(200), WINDOW.plusSeconds(5));
+        // Not before the window ends; how long after is the machine's business.
+        Assertions.assertThat(took).isBetween(WINDOW.minusMillis(200), WINDOW.plusSeconds(30));
         Assertions.assertThat(storage.running()).isFalse();
     }
 

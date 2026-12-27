@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,8 +51,11 @@ class EditCommandsTest extends CommandTest {
         this.run(this.console, "sb info #" + code);
 
         Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains(this.ban.displayId(), "hacking", "https://example.org/a",
-                        "Changes:", "create", "evidence_attach");
+                .contains(this.ban.displayId(), "hacking");
+        this.said(this.console, MessageKey.INFO_EVIDENCE, "uri", "https://example.org/a");
+        this.said(this.console, MessageKey.INFO_AUDIT_HEADER);
+        this.said(this.console, MessageKey.INFO_AUDIT_ENTRY, "action", "create");
+        this.said(this.console, MessageKey.INFO_AUDIT_ENTRY, "action", "evidence_attach");
     }
 
     @Test
@@ -66,18 +70,18 @@ class EditCommandsTest extends CommandTest {
         Assertions.assertThat(this.current().permanent()).isTrue();
         this.console.clear();
         this.run(this.console, "sb edit " + this.ban.id() + " extend 1d");
-        Assertions.assertThat(this.console.last()).contains("is permanent");
+        this.saidLast(this.console, MessageKey.EDIT_PERMANENT);
 
         this.run(this.console, "sb edit " + this.ban.id() + " scope server:survival");
         Assertions.assertThat(this.current().scope().toString()).contains("survival");
         this.run(this.console, "sb edit nonsense reason x");
-        Assertions.assertThat(this.console.last()).contains("not a punishment id");
+        this.saidLast(this.console, MessageKey.COMMAND_NOT_AN_ID, "input", "nonsense");
     }
 
     @Test
     void deleteNeedsConfirmation() {
         this.run(this.console, "sb delete " + this.ban.id());
-        Assertions.assertThat(this.console.last()).contains("--confirm");
+        this.saidLast(this.console, MessageKey.DELETE_CONFIRM);
         Assertions.assertThat(this.service.byId(this.ban.id()).join()).isPresent();
         this.run(this.console, "sb delete " + this.ban.id() + " --confirm");
         Assertions.assertThat(this.service.byId(this.ban.id()).join()).isEmpty();
@@ -88,7 +92,7 @@ class EditCommandsTest extends CommandTest {
         this.run(this.console, "sb evidence " + this.ban.id() + " add https://example.org/b");
         Assertions.assertThat(this.current().evidence()).hasSize(1);
         this.run(this.console, "sb evidence " + this.ban.id() + " add https://example.org/b");
-        Assertions.assertThat(this.console.last()).contains("already attached");
+        this.saidLast(this.console, MessageKey.EDIT_FAILURE_EVIDENCE_ALREADY_ATTACHED);
         this.run(this.console, "sb evidence " + this.ban.id() + " remove https://example.org/b");
         Assertions.assertThat(this.current().evidence()).isEmpty();
         this.run(this.console, "sb evidence " + this.ban.id() + " add not a uri");
@@ -98,21 +102,22 @@ class EditCommandsTest extends CommandTest {
     @Test
     void editsNeverLastLongerThanThousandYears() {
         this.run(this.console, "sb edit " + this.ban.id() + " duration 1001y");
-        Assertions.assertThat(this.console.last()).contains("longer than 1000 years");
+        this.saidLast(this.console, MessageKey.EDIT_FAILURE_TOO_LONG);
         this.run(this.console, "sb edit " + this.ban.id() + " extend 1000y");
-        Assertions.assertThat(this.console.last()).contains("longer than 1000 years");
+        this.saidLast(this.console, MessageKey.EDIT_FAILURE_TOO_LONG);
         this.run(this.console, "sb edit " + this.ban.id() + " extend 1001y");
-        Assertions.assertThat(this.console.last()).contains("'1001y' is not a duration");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_DURATION, "input", "1001y"));
         Assertions.assertThat(this.current().expiresAt())
                 .contains(this.ban.createdAt().plus(Duration.ofDays(1)));
         this.run(this.console, "sb edit " + this.ban.id() + " duration nonsense");
-        Assertions.assertThat(this.console.last()).contains("That doesn't work: nonsense");
+        this.saidLast(this.console, MessageKey.COMMAND_INVALID, "details", "nonsense");
 
         this.run(this.console, "sb edit " + this.ban.id() + " duration 1000y");
         Assertions.assertThat(this.current().expiresAt())
                 .contains(this.ban.createdAt().plus(Duration.ofDays(365_000)));
         this.run(this.console, "sb edit " + this.ban.id() + " extend 1s");
-        Assertions.assertThat(this.console.last()).contains("longer than 1000 years");
+        this.saidLast(this.console, MessageKey.EDIT_FAILURE_TOO_LONG);
     }
 
     @Test
@@ -123,8 +128,7 @@ class EditCommandsTest extends CommandTest {
 
         this.console.clear();
         this.run(this.console, "sb edit " + this.ban.id() + " extend 1h");
-        Assertions.assertThat(this.console.last()).contains("isn't active any more")
-                .doesNotContain("is permanent");
+        this.saidLast(this.console, MessageKey.EDIT_FAILURE_NOT_ACTIVE);
     }
 
     @Test
@@ -132,10 +136,8 @@ class EditCommandsTest extends CommandTest {
         this.run(this.console, "ban Steve -o -r again");
         this.console.clear();
         this.run(this.console, "sb info " + this.ban.id());
-        final String ended = this.console.texts().stream()
-                .filter(line -> line.startsWith("Ended:")).findFirst().orElseThrow();
-        Assertions.assertThat(ended).startsWith("Ended: superseded (").endsWith(")")
-                .doesNotContain(", )");
+        this.said(this.console, MessageKey.INFO_ENDED_UNATTRIBUTED, "end", "superseded");
+        this.neverSaid(this.console, MessageKey.INFO_ENDED);
 
         this.run(this.console, "unban Steve -r appealed");
         final long second = this.service.query(net.serlith.sakurabans.api.punish.PunishmentQuery
@@ -144,8 +146,7 @@ class EditCommandsTest extends CommandTest {
                 .orElseThrow().id();
         this.console.clear();
         this.run(this.console, "sb info " + second);
-        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).startsWith("Ended: revoked (")
-                        .contains(", Console)", "appealed"));
+        this.said(this.console, MessageKey.INFO_ENDED, "end", "revoked", "revoker",
+                this.consoleName(), "revoke_reason", "appealed");
     }
 }

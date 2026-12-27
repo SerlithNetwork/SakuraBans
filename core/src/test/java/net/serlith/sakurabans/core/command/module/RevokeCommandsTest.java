@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +33,7 @@ class RevokeCommandsTest extends CommandTest {
         this.run(this.console, "unban Steve -r appealed");
 
         Assertions.assertThat(this.active(PunishmentType.BAN)).isZero();
-        Assertions.assertThat(this.console.last()).contains("Unbanned Steve (2)");
+        this.saidLast(this.console, MessageKey.REVOKE_BAN, "target", "Steve", "count", 2);
     }
 
     @Test
@@ -42,7 +43,7 @@ class RevokeCommandsTest extends CommandTest {
         this.run(this.console, "pardon Steve -r appealed");
 
         Assertions.assertThat(this.active(PunishmentType.BAN)).isZero();
-        Assertions.assertThat(this.console.last()).contains("Unbanned Steve (1)");
+        this.saidLast(this.console, MessageKey.REVOKE_BAN, "target", "Steve", "count", 1);
     }
 
     @Test
@@ -65,7 +66,8 @@ class RevokeCommandsTest extends CommandTest {
                 .items().getFirst();
 
         this.run(this.console, "unban #" + mute.id());
-        Assertions.assertThat(this.console.last()).contains("is a mute");
+        this.saidLast(this.console, MessageKey.REVOKE_FAILURE_WRONG_TYPE, "type",
+                this.rendered(MessageKey.TYPE_MUTE));
         this.run(this.console, "unmute #" + mute.id() + " -r sorry");
 
         final Punishment ended = this.service.byId(mute.id()).join().orElseThrow();
@@ -80,7 +82,7 @@ class RevokeCommandsTest extends CommandTest {
         this.run(this.console, "ban Steve -r by console");
 
         this.run(mod, "unban Steve");
-        Assertions.assertThat(mod.last()).contains("only lift punishments you issued");
+        this.saidLast(mod, MessageKey.REVOKE_FAILURE_NOT_OWN);
         Assertions.assertThat(this.active(PunishmentType.BAN)).isOne();
 
         this.run(this.console, "unban Steve");
@@ -104,10 +106,10 @@ class RevokeCommandsTest extends CommandTest {
         final Punishment voided = this.service.byId(ban.id()).join().orElseThrow();
         Assertions.assertThat(voided.end().orElseThrow().kind()).isEqualTo(EndKind.VOIDED);
         Assertions.assertThat(voided.voiding().orElseThrow().reason()).contains("wrong person");
-        Assertions.assertThat(this.console.last()).contains("Voided");
+        this.saidLast(this.console, MessageKey.VOID_DONE);
 
         this.run(this.console, "unban #" + ban.id() + " --void");
-        Assertions.assertThat(this.console.last()).contains("already voided");
+        this.saidLast(this.console, MessageKey.EDIT_FAILURE_ALREADY_VOIDED);
     }
 
     @Test
@@ -118,7 +120,7 @@ class RevokeCommandsTest extends CommandTest {
 
         this.run(mod, "unmute Steve --void");
 
-        Assertions.assertThat(mod.last()).contains("don't have permission");
+        this.saidLast(mod, MessageKey.ERROR_NO_PERMISSION);
         Assertions.assertThat(this.active(PunishmentType.MUTE)).isOne();
         Assertions.assertThat(this.newest().voiding()).isEmpty();
     }
@@ -131,7 +133,7 @@ class RevokeCommandsTest extends CommandTest {
         this.run(this.console, "warn Steve -r by console");
 
         this.run(mod, "unwarn Steve --void");
-        Assertions.assertThat(mod.last()).contains("only lift punishments you issued");
+        this.saidLast(mod, MessageKey.REVOKE_FAILURE_NOT_OWN);
         Assertions.assertThat(this.newest().voiding()).isEmpty();
 
         this.run(mod, "warn Steve -r by mod");
@@ -153,13 +155,13 @@ class RevokeCommandsTest extends CommandTest {
 
         final Punishment voided = this.service.byId(ban.id()).join().orElseThrow();
         Assertions.assertThat(voided.voiding().orElseThrow().reason()).contains("mistake");
-        Assertions.assertThat(this.console.last()).contains("Voided");
+        this.saidLast(this.console, MessageKey.VOID_DONE);
     }
 
     @Test
     void nothingToLiftIsSaid() {
         this.run(this.console, "unmute Steve");
 
-        Assertions.assertThat(this.console.last()).contains("No active punishment");
+        this.saidLast(this.console, MessageKey.REVOKE_FAILURE_NOT_FOUND);
     }
 }

@@ -8,6 +8,7 @@ import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.command.PunishFlags;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.InetAddresses;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** Who hears about a command's punishment or revocation. */
 class NotificationRulesCommandsTest extends CommandTest {
@@ -54,38 +56,42 @@ class NotificationRulesCommandsTest extends CommandTest {
 
         this.run(actor, "ban Steve -r Griefing");
 
-        Assertions.assertThat(actor.texts()).singleElement().satisfies(reply ->
-                Assertions.assertThat(reply).contains("Banned Steve", "Griefing", "#"));
+        Assertions.assertThat(actor.texts()).hasSize(1);
+        this.saidLast(actor, MessageKey.PUNISH_BAN, "victim", "Steve", "reason", "Griefing");
         final FakeOnlinePlayer online = this.platform.online(admin).orElseThrow();
         Assertions.assertThat(online.messages()).isEmpty();
         Assertions.assertThat(texts(this.staff)).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Admin banned Steve (permanent, everywhere): "
-                        + "Griefing");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_BAN, "silent", "", "operator",
+                        "Admin", "victim", "Steve", "duration",
+                        this.rendered(MessageKey.TIME_PERMANENT), "scope",
+                        this.rendered(MessageKey.SCOPE_GLOBAL), "reason", "Griefing"));
         Assertions.assertThat(this.console()).hasSize(1);
 
         this.run(actor, "unban Steve");
         Assertions.assertThat(actor.texts()).hasSize(2).last()
-                .isEqualTo("SakuraBans ...🖉 Unbanned Steve (1).");
+                .isEqualTo(this.rendered(MessageKey.REVOKE_BAN, "target", "Steve", "count", 1,
+                        "revoke_reason_suffix", ""));
         Assertions.assertThat(online.messages()).isEmpty();
         Assertions.assertThat(texts(this.staff)).hasSize(2).last()
-                .isEqualTo("SakuraBans ...🖉 Admin unbanned Steve");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_UNBAN, "silent", "", "revoker",
+                        "Admin", "victim", "Steve", "revoke_reason_suffix", ""));
     }
 
     @Test
     void theConsoleGetsTheReplyHereAndTheNoticeElsewhere() {
         this.run(this.console, "ban Steve -r Griefing");
 
-        Assertions.assertThat(this.console.texts()).singleElement().satisfies(reply ->
-                Assertions.assertThat(reply).startsWith("SakuraBans ...🖉 Banned Steve"));
+        final Predicate<String> notice = this.holding(MessageKey.NOTIFY_BAN, "operator",
+                this.consoleName(), "victim", "Steve");
+        Assertions.assertThat(this.console.texts()).hasSize(1);
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve");
         Assertions.assertThat(this.console()).isEmpty();
-        Assertions.assertThat(texts(this.staff)).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("Console banned Steve"));
+        Assertions.assertThat(texts(this.staff)).singleElement().matches(notice);
 
         // The same punishment heard by another instance: its console has had no reply.
         this.syncReceiver().handle(SyncPacket.PunishmentEnforcePacket.of(this.active().id()))
                 .join();
-        Assertions.assertThat(this.console()).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("Console banned Steve"));
+        Assertions.assertThat(this.console()).singleElement().matches(notice);
     }
 
     @Test
@@ -96,11 +102,12 @@ class NotificationRulesCommandsTest extends CommandTest {
 
         this.run(this.console, "kick Steve -r Three active warnings");
 
-        Assertions.assertThat(this.console.texts()).singleElement().satisfies(reply ->
-                Assertions.assertThat(reply).contains("Kicked Steve: Three active warnings"));
+        Assertions.assertThat(this.console.texts()).hasSize(1);
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason",
+                "Three active warnings");
         Assertions.assertThat(this.console()).isEmpty();
-        Assertions.assertThat(texts(this.staff)).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("Console kicked Steve"));
+        Assertions.assertThat(texts(this.staff)).singleElement().matches(this.holding(
+                MessageKey.NOTIFY_KICK, "operator", this.consoleName(), "victim", "Steve"));
     }
 
     @Test
@@ -120,9 +127,14 @@ class NotificationRulesCommandsTest extends CommandTest {
         this.run(this.console, "unban Steve -r appealed");
 
         Assertions.assertThat(this.console.last())
-                .isEqualTo("SakuraBans ...🖉 Unbanned Steve (1): appealed.");
+                .isEqualTo(this.rendered(MessageKey.REVOKE_BAN, "target", "Steve", "count", 1,
+                        "revoke_reason_suffix", this.rendered(
+                                MessageKey.REVOKE_REASON_SUFFIX, "revoke_reason", "appealed")));
         Assertions.assertThat(texts(this.staff)).last()
-                .isEqualTo("SakuraBans ...🖉 Console unbanned Steve: appealed");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_UNBAN, "silent", "", "revoker",
+                        this.consoleName(), "victim", "Steve", "revoke_reason_suffix",
+                        this.rendered(MessageKey.NOTIFY_REVOKE_REASON_SUFFIX, "revoke_reason",
+                                "appealed")));
     }
 
     @Test
@@ -134,7 +146,7 @@ class NotificationRulesCommandsTest extends CommandTest {
 
         this.run(mod, "ban 203.0.113.9 -r x");
 
-        Assertions.assertThat(mod.last()).contains("Banned 203.*.*.*");
+        this.saidLast(mod, MessageKey.PUNISH_BAN, "victim", "203.*.*.*");
         Assertions.assertThat(texts(this.staff)).singleElement().satisfies(text ->
                 Assertions.assertThat(text).contains("203.*.*.*").doesNotContain("113.9"));
         Assertions.assertThat(this.console()).singleElement().satisfies(text ->
@@ -147,8 +159,8 @@ class NotificationRulesCommandsTest extends CommandTest {
                 Permissions.ALTS_IPHISTORY);
 
         this.run(mod, "iphistory Steve");
-        Assertions.assertThat(mod.texts()).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Only the console may run this.");
+        Assertions.assertThat(mod.texts())
+                .containsExactly(this.rendered(MessageKey.RESET_CONSOLE_ONLY));
 
         this.run(this.console, "iphistory Steve");
         Assertions.assertThat(String.join("\n", this.console.texts())).contains("203.0.113.7");

@@ -9,9 +9,12 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.SakuraBansCore;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.fake.FakePlatform;
+import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.message.MessageTexts;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.ContainerDatabase;
@@ -61,9 +64,10 @@ class StaffNoticesIT {
     private FakeOnlinePlayer staffA;
     private FakeOnlinePlayer staffB;
     private InetAddress home;
+    private MessageTexts texts;
 
     private CoreComponents components(final Path dir, final String server) throws Exception {
-        Files.writeString(dir.resolve("config.yml"), "server:\n  name: " + server + "\n");
+        TestConfig.write(dir, "server:\n  name: " + server + "\n");
         return new CoreComponents(new CoreEnvironment(dir, this.log.logger(), false),
                 InstantSource.system());
     }
@@ -76,6 +80,7 @@ class StaffNoticesIT {
         Files.writeString(this.second.resolve("storage.yml"), storage);
         this.alpha = this.components(this.first, "lobby");
         this.coreA = CoreBootstrap.create(this.alpha);
+        this.texts = new MessageTexts(this.alpha.messages());
         this.coreB = CoreBootstrap.create(this.components(this.second, "survival"));
         this.coreA.start(this.lobby);
         // The API holder takes one instance per JVM; a real network has one per server.
@@ -112,10 +117,10 @@ class StaffNoticesIT {
         }
     }
 
-    private static List<String> attempts(final List<Component> messages) {
+    private List<String> attempts(final List<Component> messages) {
         return messages.stream()
                 .map(PlainTextComponentSerializer.plainText()::serialize)
-                .filter(text -> text.contains("tried to join"))
+                .filter(this.texts.of(MessageKey.NOTIFY_ATTEMPT_JOIN))
                 .toList();
     }
 
@@ -136,17 +141,17 @@ class StaffNoticesIT {
         this.ban(false);
 
         Assertions.assertThat(this.login(this.coreA)).isInstanceOf(LoginDecision.Denied.class);
-        eventually(() -> !attempts(this.staffB.messages()).isEmpty());
+        eventually(() -> !this.attempts(this.staffB.messages()).isEmpty());
         // Throttled on the instance it happened on: neither told nor sent again.
         Assertions.assertThat(this.login(this.coreA)).isInstanceOf(LoginDecision.Denied.class);
         pause(QUIET_PERIOD_MS);
 
-        Assertions.assertThat(attempts(this.staffA.messages())).singleElement().asString()
-                .contains("Steve tried to join but is banned");
-        Assertions.assertThat(attempts(this.staffB.messages())).singleElement()
-                .isEqualTo(attempts(this.staffA.messages()).getFirst());
-        Assertions.assertThat(attempts(this.lobby.consoleMessages())).hasSize(1);
-        Assertions.assertThat(attempts(this.survival.consoleMessages())).hasSize(1);
+        Assertions.assertThat(this.attempts(this.staffA.messages())).singleElement()
+                .matches(this.texts.of(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve"));
+        Assertions.assertThat(this.attempts(this.staffB.messages())).singleElement()
+                .isEqualTo(this.attempts(this.staffA.messages()).getFirst());
+        Assertions.assertThat(this.attempts(this.lobby.consoleMessages())).hasSize(1);
+        Assertions.assertThat(this.attempts(this.survival.consoleMessages())).hasSize(1);
     }
 
     @Test
@@ -162,9 +167,9 @@ class StaffNoticesIT {
         Assertions.assertThat(this.login(this.coreB)).isInstanceOf(LoginDecision.Denied.class);
         pause(QUIET_PERIOD_MS);
 
-        Assertions.assertThat(attempts(this.staffA.messages())).isEmpty();
-        Assertions.assertThat(attempts(this.staffB.messages())).isEmpty();
-        Assertions.assertThat(attempts(this.lobby.consoleMessages())).isEmpty();
-        Assertions.assertThat(attempts(this.survival.consoleMessages())).isEmpty();
+        Assertions.assertThat(this.attempts(this.staffA.messages())).isEmpty();
+        Assertions.assertThat(this.attempts(this.staffB.messages())).isEmpty();
+        Assertions.assertThat(this.attempts(this.lobby.consoleMessages())).isEmpty();
+        Assertions.assertThat(this.attempts(this.survival.consoleMessages())).isEmpty();
     }
 }

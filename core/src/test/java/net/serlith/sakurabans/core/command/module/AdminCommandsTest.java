@@ -8,6 +8,7 @@ import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.message.Formats;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.Lockdown;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
@@ -40,14 +41,15 @@ class AdminCommandsTest extends CommandTest {
     @Test
     void lockdownsKeepNewPlayersOutUnlessTheyMayBypass() {
         this.run(this.console, "lockdown -r maintenance");
-        Assertions.assertThat(this.console.last()).contains("Locked down", "global");
+        this.saidLast(this.console, MessageKey.LOCKDOWN_STARTED, "scope", "global");
         Assertions.assertThat(this.published).contains(new SyncPacket.LockdownChangedPacket());
 
         Assertions.assertThat(this.join(STEVE, "Steve")).isInstanceOfSatisfying(
                 LoginDecision.Denied.class, denied -> {
                     Assertions.assertThat(denied.denial())
                             .isEqualTo(PlayerDenyEvent.Denial.LOGIN_LOCKDOWN);
-                    Assertions.assertThat(plain(denied.screen())).contains("maintenance");
+                    Assertions.assertThat(plain(denied.screen())).matches(
+                            this.saying(MessageKey.SCREEN_LOCKDOWN, "reason", "maintenance"));
                 });
         // Allow-listed accounts pass, and so does anyone with the bypass (here online).
         this.allowList.allow(ALEX, CONSOLE, null).join();
@@ -56,14 +58,14 @@ class AdminCommandsTest extends CommandTest {
         Assertions.assertThat(this.join(MOD, "Mod")).isInstanceOf(LoginDecision.Allowed.class);
 
         this.run(this.console, "lockdown status");
-        Assertions.assertThat(String.join("\n", this.console.texts())).contains("Lockdowns (1)",
-                "maintenance");
+        this.said(this.console, MessageKey.LOCKDOWN_STATUS_HEADER, "count", 1);
+        this.said(this.console, MessageKey.LOCKDOWN_STATUS_ENTRY, "reason", "maintenance");
         this.run(this.console, "lockdown end");
-        Assertions.assertThat(this.console.last()).contains("Ended the lockdown");
+        this.saidLast(this.console, MessageKey.LOCKDOWN_ENDED);
         Assertions.assertThat(this.join(STEVE, "Steve")).isInstanceOf(
                 LoginDecision.Allowed.class);
         this.run(this.console, "lockdown end");
-        Assertions.assertThat(this.console.last()).contains("isn't locked down");
+        this.saidLast(this.console, MessageKey.LOCKDOWN_NOT_FOUND);
     }
 
     @Test
@@ -93,10 +95,10 @@ class AdminCommandsTest extends CommandTest {
                 MODERATOR).build()).join();
 
         this.run(this.console, "staffrollback Mod 1h");
-        Assertions.assertThat(this.console.last()).contains("lifts 1 active");
+        this.saidLast(this.console, MessageKey.ROLLBACK_CONFIRM, "count", 1);
         Assertions.assertThat(this.service.byId(ban.id()).join().orElseThrow().end()).isEmpty();
         this.run(this.console, "staffrollback Mod 1h --confirm -r compromised account");
-        Assertions.assertThat(this.console.last()).contains("Lifted 1");
+        this.saidLast(this.console, MessageKey.ROLLBACK_DONE, "count", 1);
         Assertions.assertThat(this.service.byId(ban.id()).join().orElseThrow().end())
                 .hasValueSatisfying(end -> {
                     Assertions.assertThat(end.kind()).isEqualTo(EndKind.ROLLED_BACK);
@@ -110,7 +112,7 @@ class AdminCommandsTest extends CommandTest {
                 SyncPacket.PunishmentsEndedPacket.class::isInstance).hasSize(1);
 
         this.run(this.console, "staffrollback Mod 1h");
-        Assertions.assertThat(this.console.last()).contains("issued nothing");
+        this.saidLast(this.console, MessageKey.ROLLBACK_NONE);
     }
 
     @Test
@@ -122,13 +124,13 @@ class AdminCommandsTest extends CommandTest {
                 MODERATOR).build()).join();
 
         this.run(this.console, "prunehistory Steve");
-        Assertions.assertThat(this.console.last()).contains("deletes 1 ended");
+        this.saidLast(this.console, MessageKey.PRUNE_CONFIRM, "count", 1);
         this.run(this.console, "prunehistory Steve --confirm");
-        Assertions.assertThat(this.console.last()).contains("Deleted 1 of 1");
+        this.saidLast(this.console, MessageKey.PRUNE_DONE, "count", 1, "total", 1);
         Assertions.assertThat(this.service.query(PunishmentQuery.builder().build()).join()
                 .items()).extracting(Punishment::id).containsExactly(active.id());
         this.run(this.console, "prunehistory Steve");
-        Assertions.assertThat(this.console.last()).contains("no ended punishments");
+        this.saidLast(this.console, MessageKey.PRUNE_NONE);
     }
 
     @Test
@@ -137,19 +139,19 @@ class AdminCommandsTest extends CommandTest {
         this.registry.start().join();
         this.run(this.console, "sb status");
         final List<String> texts = this.console.texts();
-        Assertions.assertThat(texts.get(texts.size() - 3)).contains("H2",
-                "Active punishments: 1", "lobby");
-        Assertions.assertThat(texts.subList(texts.size() - 2, texts.size())).containsExactly(
-                "SakuraBans ...🖉 Servers on this database: 1",
-                "SakuraBans ...🖉 - lobby (paper, " + BuildConstants.VERSION + "), last seen "
-                        + new Formats(this.messages, this.config).instant(this.now.get(),
-                                Locale.US));
+        Assertions.assertThat(texts.get(texts.size() - 3)).matches(this.saying(
+                MessageKey.STATUS_BODY, "storage", "H2", "active", 1, "server", "lobby"));
+        Assertions.assertThat(texts.get(texts.size() - 2))
+                .matches(this.saying(MessageKey.STATUS_INSTANCES, "count", 1));
+        Assertions.assertThat(texts.getLast()).matches(this.saying(MessageKey.STATUS_INSTANCE,
+                "name", "lobby", "platform", "paper", "version", BuildConstants.VERSION, "seen",
+                new Formats(this.messages, this.config).instant(this.now.get(), Locale.US)));
 
         this.run(this.console, "sb reload");
-        Assertions.assertThat(this.console.last()).contains("Reloaded");
+        this.saidLast(this.console, MessageKey.RELOAD_DONE);
         final FakeCommandActor player = FakeCommandActor.player(ALEX, "Alex");
         this.run(player, "sb reload");
-        Assertions.assertThat(player.texts()).noneMatch(text -> text.contains("Reloaded"));
+        this.neverSaid(player, MessageKey.RELOAD_DONE);
     }
 
     @Test
@@ -162,16 +164,18 @@ class AdminCommandsTest extends CommandTest {
 
         final List<String> texts = this.console.texts();
         final int done = IntStream.range(0, texts.size())
-                .filter(i -> texts.get(i).contains("Reloaded")).findFirst().orElseThrow();
+                .filter(i -> this.saying(MessageKey.RELOAD_DONE).test(texts.get(i)))
+                .findFirst().orElseThrow();
         Assertions.assertThat(texts.subList(done + 1, texts.size()))
-                .as("after the Reloaded line").anyMatch(text -> text.contains("Messages:")
+                .as("after the Reloaded line")
+                .anyMatch(text -> this.saying(MessageKey.RELOAD_MESSAGES_PROBLEM).test(text)
                         && text.contains("lang/en_US.yml") && text.contains("line ")
                         && text.contains("the file is ignored"));
 
         Files.writeString(english, shipped);
         this.console.clear();
         this.run(this.console, "sb reload");
-        Assertions.assertThat(this.console.texts()).noneMatch(text -> text.contains("Messages:"));
+        this.neverSaid(this.console, MessageKey.RELOAD_MESSAGES_PROBLEM);
     }
 
     @Test
@@ -190,13 +194,13 @@ class AdminCommandsTest extends CommandTest {
         }
 
         this.run(this.console, "prunehistory Steve");
-        Assertions.assertThat(this.console.last()).contains("deletes 1 ended");
+        this.saidLast(this.console, MessageKey.PRUNE_CONFIRM, "count", 1);
         this.run(this.console, "prunehistory Steve --confirm");
-        Assertions.assertThat(this.console.last()).contains("Deleted 1 of 1");
+        this.saidLast(this.console, MessageKey.PRUNE_DONE, "count", 1, "total", 1);
         // The address's own punishment is another victim's: pruning the address takes it.
         Assertions.assertThat(this.service.query(PunishmentQuery.builder().build()).join()
                 .items()).extracting(Punishment::id).containsExactly(address.id());
         this.run(this.console, "prunehistory 203.0.113.7");
-        Assertions.assertThat(this.console.last()).contains("deletes 1 ended");
+        this.saidLast(this.console, MessageKey.PRUNE_CONFIRM, "count", 1);
     }
 }

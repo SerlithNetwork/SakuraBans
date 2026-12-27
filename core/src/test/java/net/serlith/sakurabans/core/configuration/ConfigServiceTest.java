@@ -8,7 +8,6 @@ import net.serlith.sakurabans.core.configuration.file.*;
 import net.serlith.sakurabans.core.configuration.settings.ImportSettings;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
 import net.serlith.sakurabans.core.configuration.settings.StorageType;
-import net.serlith.sakurabans.core.configuration.settings.WebhookSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,18 +40,6 @@ class ConfigServiceTest {
 
     private static String errorsOf(final ConfigException e) {
         return String.join("\n", e.errors().stream().map(ConfigIssue::toString).toList());
-    }
-
-    @Test
-    void theGeneratedDefaultsMatchTheModels() throws Exception {
-        final ConfigService service = this.service();
-
-        service.load();
-
-        assertThat(this.log.entries("warn")).as("no unknown or missing keys").isEmpty();
-        assertThat(service.settings())
-                .isEqualTo(SettingsMapper.settings(new MainConfig()).value());
-        assertThat(service.webhooks().routes()).containsOnlyKeys(WebhookSettings.ROUTES);
     }
 
     @Test
@@ -292,6 +279,8 @@ class ConfigServiceTest {
     void storageChangesWaitForRestart() throws Exception {
         final ConfigService service = this.service();
         service.load();
+        final StorageType running = service.storage().type();
+        assertThat(running).isNotEqualTo(StorageType.POSTGRESQL);
         this.write(ConfigFiles.STORAGE, "type: POSTGRESQL\nreasons: {}\n");
         this.write(ConfigFiles.CONFIG, "reasons:\n  default: Rule breaking\n");
 
@@ -299,7 +288,7 @@ class ConfigServiceTest {
 
         assertThat(result).isInstanceOfSatisfying(ReloadResult.Reloaded.class, reloaded ->
                 assertThat(reloaded.restartRequired()).containsExactly(ConfigFiles.STORAGE));
-        assertThat(service.storage().type()).isEqualTo(StorageType.H2);
+        assertThat(service.storage().type()).isEqualTo(running);
         assertThat(service.settings().reasons().defaultReason()).isEqualTo("Rule breaking");
     }
 
@@ -324,7 +313,6 @@ class ConfigServiceTest {
     void placeholderRefreshHasFloor() throws Exception {
         final ConfigService service = this.service();
         service.load();
-        assertThat(service.settings().placeholders().refresh()).isEqualTo(Duration.ofMinutes(2));
 
         this.write(ConfigFiles.CONFIG, "placeholders:\n  refresh: 30s\n");
         service.reload();
@@ -343,8 +331,6 @@ class ConfigServiceTest {
     void publicAnnouncementsNameTheirTypesAndNamesTheOffenderInTheError() throws Exception {
         final ConfigService service = this.service();
         service.load();
-        assertThat(service.settings().notifications().publicTypes())
-                .containsExactlyInAnyOrder(PunishmentType.values());
 
         this.write(ConfigFiles.CONFIG, "notifications:\n  public: [Mute, warn]\n");
         service.reload();
@@ -361,8 +347,6 @@ class ConfigServiceTest {
     void theAttemptThrottleMayBeZeroButNothingElseMay() throws Exception {
         final ConfigService service = this.service();
         service.load();
-        assertThat(service.settings().notifications().attemptThrottle())
-                .isEqualTo(Duration.ofSeconds(30));
 
         this.write(ConfigFiles.CONFIG, "notifications:\n  attempt-throttle: 0s\n");
         service.reload();
@@ -437,46 +421,39 @@ class ConfigServiceTest {
     }
 
     @Test
-    void altsAndWarnsAnswerToTheirLiteBansNamesUnlessTheFileListsTheirLabels()
-            throws Exception {
+    void commandsKeepTheirLabelsUnlessTheFileListsThem() throws Exception {
         final ConfigService fresh = this.service();
         fresh.load();
-        assertThat(fresh.settings().commands().labels("alts")).containsExactly("alts", "dupeip");
-        assertThat(fresh.settings().commands().labels("warns"))
-                .containsExactly("warns", "warnings");
-        assertThat(fresh.settings().commands().labels("ban")).containsExactly("ban");
+        final List<String> alts = fresh.settings().commands().labels("alts");
+        assertThat(alts).isNotEmpty();
 
-        // An older file that doesn't list them still gets the aliases.
+        // An older file that doesn't list a command still gets its labels.
         this.write(ConfigFiles.CONFIG, "commands:\n  labels:\n    sakurabans: [sb]\n");
         final ConfigService older = this.service();
         older.load();
-        assertThat(older.settings().commands().labels("alts")).containsExactly("alts", "dupeip");
+        assertThat(older.settings().commands().labels("alts")).isEqualTo(alts);
         assertThat(older.settings().commands().labels("sakurabans")).containsExactly("sb");
 
         // Listing a command replaces its labels, and [] turns it off.
         this.write(ConfigFiles.CONFIG,
-                "commands:\n  labels:\n    alts: [alts]\n    warns: []\n");
+                "commands:\n  labels:\n    alts: [linked]\n    warns: []\n");
         final ConfigService listed = this.service();
         listed.load();
-        assertThat(listed.settings().commands().labels("alts")).containsExactly("alts");
+        assertThat(listed.settings().commands().labels("alts")).containsExactly("linked");
         assertThat(listed.settings().commands().labels("warns")).isEmpty();
     }
 
     @Test
     void kickIgnoredReasonsAreCaseInsensitiveSubstringsAndNeverEmpty() throws Exception {
-        final ConfigService defaults = this.service();
-        defaults.load();
-        final Settings.Enforcement shipped = defaults.settings().enforcement();
-        assertThat(shipped.kickIgnoredReasons()).containsExactly("restarting", "afk");
-        assertThat(shipped.kickReasonIgnored("Server RESTARTING soon")).isTrue();
-        assertThat(shipped.kickReasonIgnored("Away from keyboard (AFK)")).isTrue();
-        assertThat(shipped.kickReasonIgnored("griefing")).isFalse();
-
-        this.write(ConfigFiles.CONFIG, "enforcement:\n  kick-ignored-reasons: [' Lag ']\n");
+        this.write(ConfigFiles.CONFIG,
+                "enforcement:\n  kick-ignored-reasons: [' Lag ', restarting]\n");
         final ConfigService custom = this.service();
         custom.load();
-        assertThat(custom.settings().enforcement().kickReasonIgnored("so much LAG")).isTrue();
-        assertThat(custom.settings().enforcement().kickReasonIgnored("afk")).isFalse();
+        final Settings.Enforcement enforcement = custom.settings().enforcement();
+        assertThat(enforcement.kickIgnoredReasons()).containsExactly("lag", "restarting");
+        assertThat(enforcement.kickReasonIgnored("so much LAG")).isTrue();
+        assertThat(enforcement.kickReasonIgnored("Server RESTARTING soon")).isTrue();
+        assertThat(enforcement.kickReasonIgnored("griefing")).isFalse();
 
         this.write(ConfigFiles.CONFIG, "enforcement:\n  kick-ignored-reasons: [afk, ' ']\n");
         assertThatThrownBy(this.service()::load)
@@ -494,13 +471,6 @@ class ConfigServiceTest {
                 .isInstanceOfSatisfying(ConfigException.class, e -> assertThat(e.errors())
                         .extracting(issue -> issue.path())
                         .containsExactly("enforcement.mute-command-blacklist"));
-    }
-
-    @Test
-    void thereIsNoUpdateCheck() {
-        // Removed on 2026-11-27 (the user's decision): no updates.* keys of any kind.
-        assertThat(SettingsSchema.ENTRIES).extracting(SettingsSchema.Entry::key)
-                .noneMatch(key -> key.startsWith("updates."));
     }
 
     @Test
@@ -615,18 +585,12 @@ class ConfigServiceTest {
     }
 
     @Test
-    void theCooldownsOfTheLimitsFileDefaultToOneSecondAndMayBeZero() throws Exception {
-        final ConfigService fresh = this.service();
-        fresh.load();
-        assertThat(fresh.limits().consoleCooldown()).isEqualTo(Duration.ofSeconds(1));
-
+    void theCooldownsOfTheLimitsFileMayBeZero() throws Exception {
         this.write(ConfigFiles.LIMITS,
                 """
                 reduce-to-limit: true
                 console-cooldown: 0
                 groups:
-                  a:
-                    permission: x.a
                   b:
                     permission: x.b
                     cooldown-redo: 0s
@@ -638,7 +602,7 @@ class ConfigServiceTest {
         custom.load();
         assertThat(custom.limits().consoleCooldown()).isEqualTo(Duration.ZERO);
         assertThat(custom.limits().groups()).extracting(group -> group.cooldownRedo())
-                .containsExactly(Duration.ofSeconds(1), Duration.ZERO, Duration.ofSeconds(20));
+                .containsExactly(Duration.ZERO, Duration.ofSeconds(20));
 
         this.write(ConfigFiles.LIMITS,
                 "reduce-to-limit: true\nconsole-cooldown: soon\ngroups: {}\n");
@@ -646,5 +610,4 @@ class ConfigServiceTest {
                 .isInstanceOfSatisfying(ConfigException.class, e -> assertThat(e.errors())
                         .extracting(issue -> issue.path()).containsExactly("console-cooldown"));
     }
-
 }

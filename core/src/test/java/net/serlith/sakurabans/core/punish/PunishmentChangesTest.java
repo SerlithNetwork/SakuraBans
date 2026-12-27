@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.event.PunishmentVoidedEvent;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
@@ -76,7 +77,7 @@ class PunishmentChangesTest extends ServiceTest {
 
         // A blank reason means the default one.
         Assertions.assertThat(changed(this.edit(ban.id(), PunishmentEdit.NewReason.of(" ")))
-                .reason()).isEqualTo("No reason specified");
+                .reason()).isEqualTo(TestConfig.DEFAULT_REASON);
 
         Assertions.assertThat(this.audit(ban.id())).extracting(AuditEntry::action)
                 .containsExactly(AuditAction.CREATE, AuditAction.EDIT_REASON,

@@ -15,6 +15,7 @@ import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.admin.InstanceRegistry;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
@@ -76,19 +77,19 @@ class KickOnlineCommandsTest extends CommandTest {
     @Test
     void kicksOfOfflinePlayersAreRefusedAndLeaveNothing() {
         this.run(this.console, "kick Steve -r bye");
-        Assertions.assertThat(this.console.texts()).singleElement().satisfies(reply ->
-                Assertions.assertThat(reply).isEqualTo("SakuraBans ...🖉 Steve isn't online."));
+        Assertions.assertThat(this.console.texts()).containsExactly(
+                this.rendered(MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve"));
         this.nothingHappened();
 
         // A name nobody resolves is refused as before; a UUID names a player.
         this.run(this.console, "kick Nobody77 -r bye");
-        Assertions.assertThat(this.console.last()).contains("Nobody is known as Nobody77.");
+        this.saidLast(this.console, MessageKey.COMMAND_UNKNOWN_TARGET, "input", "Nobody77");
         this.run(this.console, "kick " + ALEX + " -r bye");
-        Assertions.assertThat(this.console.last()).contains(ALEX + " isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", ALEX);
         this.run(this.console, "kick Steve --ip -r bye");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.run(this.console, "kick Steve --skip -r bye");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.nothingHappened();
     }
 
@@ -98,14 +99,14 @@ class KickOnlineCommandsTest extends CommandTest {
 
         this.run(this.console, "kick Steve -r bye");
 
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve: bye #");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason", "bye");
         Assertions.assertThat(steve.disconnectReason()).isPresent();
         Assertions.assertThat(this.all()).singleElement().satisfies(kick ->
                 Assertions.assertThat(kick.type()).isEqualTo(PunishmentType.KICK));
 
         // Gone now: the same command again reaches nobody.
         this.run(this.console, "kick Steve -r again");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         Assertions.assertThat(this.all()).hasSize(1);
     }
 
@@ -115,7 +116,7 @@ class KickOnlineCommandsTest extends CommandTest {
 
         this.run(this.console, "kick Steve -r bye");
 
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve: bye #");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason", "bye");
         final Punishment kick = Assertions.assertThat(this.all()).singleElement().actual();
         Assertions.assertThat(this.published).anySatisfy(packet -> Assertions.assertThat(packet)
                 .isInstanceOfSatisfying(SyncPacket.PunishmentEnforcePacket.class, enforce ->
@@ -127,25 +128,25 @@ class KickOnlineCommandsTest extends CommandTest {
         this.onSurvival(this.now.get().minus(InstanceRegistry.ALIVE).minusSeconds(1));
 
         this.run(this.console, "kick Steve -r bye");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.run(this.console, "kick Steve --no-record -r bye");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.nothingHappened();
     }
 
     @Test
     void anUnrecordedKickNeedsThePlayerOnlineToo() {
         this.run(this.console, "kick Steve --no-record -r bye");
-        Assertions.assertThat(this.console.texts()).singleElement().satisfies(reply ->
-                Assertions.assertThat(reply).isEqualTo("SakuraBans ...🖉 Steve isn't online."));
+        Assertions.assertThat(this.console.texts()).containsExactly(
+                this.rendered(MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve"));
         // A reason of enforcement.kick-ignored-reasons.
         this.run(this.console, "kick Steve -r Server restarting");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.nothingHappened();
 
         final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", STEVES);
         this.run(this.console, "kick Steve --no-record -r bye");
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve without recording it");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK_UNRECORDED, "target", "Steve");
         Assertions.assertThat(steve.disconnectReason()).isPresent();
         Assertions.assertThat(this.all()).isEmpty();
     }
@@ -156,7 +157,7 @@ class KickOnlineCommandsTest extends CommandTest {
 
         this.run(this.console, "kick Steve --no-record -r bye");
 
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve without recording it");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK_UNRECORDED, "target", "Steve");
         Assertions.assertThat(this.published).containsExactly(
                 new SyncPacket.PlayerKickedPacket(STEVE, "bye"));
         Assertions.assertThat(this.all()).isEmpty();
@@ -165,22 +166,23 @@ class KickOnlineCommandsTest extends CommandTest {
     @Test
     void kickTemplatesAndLadderStepsNeedThePlayerOnline() {
         this.run(this.console, "kick Steve -t rename");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.run(this.console, "punish Steve conduct");
-        Assertions.assertThat(this.console.last()).contains("Steve isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target", "Steve");
         this.nothingHappened();
         Assertions.assertThat(this.templates.nextStep("conduct", PlayerVictim.of(STEVE)).join())
                 .as("the step wasn't taken").hasValue(0);
 
         this.platform.join(STEVE, "Steve", STEVES);
         this.run(this.console, "punish Steve conduct");
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve: Conduct #");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason", "Conduct");
         // The next step is a warning, which an offline player gets.
         this.run(this.console, "punish Steve conduct");
-        Assertions.assertThat(this.console.last()).contains("Warned Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_WARN, "victim", "Steve");
         this.platform.join(STEVE, "Steve", STEVES);
         this.run(this.console, "kick Steve -t rename");
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve: Change your name #");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason",
+                "Change your name");
     }
 
     @Test
@@ -215,19 +217,22 @@ class KickOnlineCommandsTest extends CommandTest {
     @Test
     void anAddressOrRangeIsKickedWhenSomebodyWithItIsOnline() {
         this.run(this.console, "kick 198.51.100.44 -r bye");
-        Assertions.assertThat(this.console.last()).contains("198.51.100.44 isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target",
+                "198.51.100.44");
         this.run(this.console, "kick \"198.51.100.0/24\" -r bye");
-        Assertions.assertThat(this.console.last()).contains("198.51.100.0/24 isn't online.");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_ONLINE, "target",
+                "198.51.100.0/24");
         this.nothingHappened();
 
         // On another server: by the address their login recorded.
         this.onSurvival(this.now.get());
         this.run(this.console, "kick 198.51.100.44 -r remote");
-        Assertions.assertThat(this.console.last()).contains("Kicked 198.51.100.44: remote #");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "198.51.100.44", "reason",
+                "remote");
 
         final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", STEVES);
         this.run(this.console, "kick \"198.51.100.0/24\" -r range");
-        Assertions.assertThat(this.console.last()).contains("range #");
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "reason", "range");
         Assertions.assertThat(steve.disconnectReason()).isPresent();
     }
 }

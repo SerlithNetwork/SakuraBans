@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.event.SakuraPlayerDenyEvent;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -38,8 +39,8 @@ class BackendLoginCheckTest extends ServiceTest {
 
         Assertions.assertThat(decision).isInstanceOfSatisfying(LoginDecision.Allowed.class,
                 allowed -> Assertions.assertThat(allowed.notice()).hasValueSatisfying(notice ->
-                        Assertions.assertThat(plain(notice))
-                                .contains("You are banned from this network", "griefing")));
+                        Assertions.assertThat(plain(notice)).matches(this.saying(
+                                MessageKey.VICTIM_BANNED_ADMITTED, "reason", "griefing"))));
         Assertions.assertThat(this.events(SakuraPlayerDenyEvent.class)).isEmpty();
         Assertions.assertThat(staff.messages()).as("no tried-to-join notice").hasSize(before);
     }
@@ -50,16 +51,14 @@ class BackendLoginCheckTest extends ServiceTest {
 
         this.ban();
 
-        eventually(() -> steve.messages().stream()
-                .anyMatch(message -> plain(message).contains("You are banned from this network")));
+        eventually(() -> this.tellings(steve) >= 1);
         Assertions.assertThat(steve.disconnectReason()).isEmpty();
         Assertions.assertThat(steve.networkKicked()).as("login-check false wins").isFalse();
     }
 
-    private static long tellings(final FakeOnlinePlayer player) {
+    private long tellings(final FakeOnlinePlayer player) {
         return player.messages().stream()
-                .filter(message -> plain(message).contains("You are banned from this network"))
-                .count();
+                .filter(this.showing(MessageKey.VICTIM_BANNED_ADMITTED)).count();
     }
 
     @Test
@@ -73,7 +72,7 @@ class BackendLoginCheckTest extends ServiceTest {
 
         this.loginGate.joined(STEVE);
 
-        eventually(() -> tellings(steve) == 1);
+        eventually(() -> this.tellings(steve) == 1);
         Assertions.assertThat(steve.disconnectReason()).isEmpty();
     }
 
@@ -88,8 +87,8 @@ class BackendLoginCheckTest extends ServiceTest {
         // Only a second call tells (the first used up the record), and once.
         this.loginGate.joined(STEVE);
 
-        eventually(() -> tellings(steve) == 1);
-        Assertions.assertThat(tellings(steve)).isEqualTo(1);
+        eventually(() -> this.tellings(steve) == 1);
+        Assertions.assertThat(this.tellings(steve)).isEqualTo(1);
     }
 
     @Test

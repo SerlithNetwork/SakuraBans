@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.command.parser;
 
 import net.serlith.sakurabans.core.command.CommandActor;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.context.CommandInput;
@@ -101,8 +102,8 @@ class QuotedArgumentsTest extends CommandTest {
     @Test
     void wrongValuesAreShownWithoutTheirQuotes() {
         this.run(this.console, "ban \"seventeen_letters\" -r x");
-        Assertions.assertThat(this.console.last())
-                .contains(" 'seventeen_letters' is not a player");
+        Assertions.assertThat(this.console.last()).isEqualTo(this.prefix() + this.rendered(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_TARGET, "input", "seventeen_letters"));
     }
 
     @Test
@@ -131,11 +132,11 @@ class QuotedArgumentsTest extends CommandTest {
     @Test
     void theConsoleMayLeaveTheQuotesOut() {
         this.run(this.console, "ban 10.0.0.0/8 -r x");
-        Assertions.assertThat(this.console.last()).contains("10.0.0.0/8")
-                .doesNotContain("is not");
+        Assertions.assertThat(this.console.last()).contains("10.0.0.0/8");
+        Assertions.assertThat(this.punishments.activeRanges(this.now.get()).join()).hasSize(1);
         this.run(this.console, "unban \"10.0.0.0/8\"");
-        Assertions.assertThat(this.console.last()).contains("10.0.0.0/8")
-                .doesNotContain("is not");
+        Assertions.assertThat(this.console.last()).contains("10.0.0.0/8");
+        Assertions.assertThat(this.punishments.activeRanges(this.now.get()).join()).isEmpty();
     }
 
     @Test
@@ -150,12 +151,12 @@ class QuotedArgumentsTest extends CommandTest {
     @Test
     void theRefusalSaysWhy() {
         this.run(this.console, "ban \"Steve Jobs\" -r x");
-        Assertions.assertThat(this.console.last()).endsWith(" \"Steve is not a complete quoted "
-                + "value. A value in double quotes can't contain spaces and ends at its closing "
-                + "quote.");
+        Assertions.assertThat(this.console.last()).isEqualTo(this.prefix() + this.rendered(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_QUOTE, "input", "\"Steve"));
 
         this.run(this.console, "sakurabans edit 73 scope \"server:sur vival\"");
-        Assertions.assertThat(this.console.last()).contains(" \"server:sur is not a complete");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_QUOTE, "input", "\"server:sur"));
     }
 
     private List<String> suggest(final String input) {

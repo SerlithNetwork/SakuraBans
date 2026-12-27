@@ -11,6 +11,7 @@ import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 
 /** The ban screens: which one a victim's kind gets, and the time left on them. */
 class BanScreensTest extends ServiceTest {
@@ -33,19 +35,24 @@ class BanScreensTest extends ServiceTest {
         return plain(this.enforcementMessages.banScreen(ban, Locale.US));
     }
 
+    /** The screen of a temporary ban of an account with that much time left. */
+    private Predicate<String> left(final Duration remaining) {
+        return this.saying(MessageKey.SCREEN_BAN_TEMPORARY, "remaining",
+                this.lasting(remaining));
+    }
+
     @Test
     void theTimeLeftIsRoundedUpToTheSecond() {
         final Punishment ban = this.ban(PlayerVictim.of(STEVE), Duration.ofHours(1));
 
         this.now.set(this.now.get().plusMillis(40));
-        Assertions.assertThat(this.screen(ban)).contains("Expiration: 1 hour\n");
+        Assertions.assertThat(this.screen(ban)).matches(this.left(Duration.ofHours(1)));
 
+        final Duration under = Duration.ofMinutes(59).plusSeconds(59);
         this.now.set(this.now.get().plusMillis(960));
-        Assertions.assertThat(this.screen(ban))
-                .contains("Expiration: 59 minutes and 59 seconds\n");
+        Assertions.assertThat(this.screen(ban)).matches(this.left(under));
         this.now.set(this.now.get().plusMillis(1));
-        Assertions.assertThat(this.screen(ban))
-                .contains("Expiration: 59 minutes and 59 seconds\n");
+        Assertions.assertThat(this.screen(ban)).matches(this.left(under));
     }
 
     @Test
@@ -53,10 +60,11 @@ class BanScreensTest extends ServiceTest {
         final Punishment ban = this.ban(PlayerVictim.of(STEVE), Duration.ofDays(365));
 
         this.now.set(this.now.get().plusSeconds(3));
-        Assertions.assertThat(this.screen(ban)).contains("Expiration: 1 year\n");
+        Assertions.assertThat(this.screen(ban)).matches(this.left(Duration.ofDays(365)));
 
         this.now.set(this.now.get().plus(Duration.ofHours(1)));
-        Assertions.assertThat(this.screen(ban)).contains("Expiration: 364 days and 23 hours\n");
+        Assertions.assertThat(this.screen(ban))
+                .matches(this.left(Duration.ofDays(364).plusHours(23)));
     }
 
     @Test
@@ -64,9 +72,10 @@ class BanScreensTest extends ServiceTest {
         this.names.put(STEVE, "Steve");
 
         Assertions.assertThat(this.screen(this.ban(PlayerVictim.of(STEVE), null)))
-                .contains("Username: Steve", "cheating", "permanent");
+                .matches(this.saying(MessageKey.SCREEN_BAN, "victim", "Steve", "reason",
+                        "cheating", "remaining", this.rendered(MessageKey.TIME_PERMANENT)));
         Assertions.assertThat(this.screen(this.ban(PlayerVictim.of(ALEX), Duration.ofDays(1))))
-                .contains("Username: ");
+                .matches(this.saying(MessageKey.SCREEN_BAN_TEMPORARY));
     }
 
     @Test
@@ -78,9 +87,12 @@ class BanScreensTest extends ServiceTest {
                 this.ban(AddressVictim.of(this.home), Duration.ofDays(2)),
                 this.ban(AddressRangeVictim.of(this.home, 24), null));
 
+        // The address screens have no line for the account.
         Assertions.assertThat(bans).allSatisfy(ban -> Assertions.assertThat(this.screen(ban))
-                .contains("Staff: Mod", "Reason: cheating", "Expiration: ")
-                .doesNotContain("Username", "Steve", "203.0."));
+                .matches(this.saying(ban.permanent() ? MessageKey.SCREEN_IPBAN
+                        : MessageKey.SCREEN_IPBAN_TEMPORARY, "operator", "Mod", "reason",
+                        "cheating"))
+                .doesNotContain("Steve", "203.0."));
     }
 
     @Test
@@ -91,7 +103,7 @@ class BanScreensTest extends ServiceTest {
         Assertions.assertThat(this.loginGate.check(new LoginAttempt(ALEX, "Alex", this.home,
                 null)).join()).isInstanceOfSatisfying(LoginDecision.Denied.class, denied ->
                 Assertions.assertThat(plain(denied.screen()))
-                        .contains("Reason: cheating")
-                        .doesNotContain("Username", "Steve", "203.0."));
+                        .matches(this.saying(MessageKey.SCREEN_IPBAN, "reason", "cheating"))
+                        .doesNotContain("Steve", "203.0."));
     }
 }

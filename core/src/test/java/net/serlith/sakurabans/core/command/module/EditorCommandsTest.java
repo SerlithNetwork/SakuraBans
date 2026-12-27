@@ -7,11 +7,13 @@ import net.serlith.sakurabans.api.model.Scope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.admin.EditorSeal;
 import net.serlith.sakurabans.core.admin.FakeEditorSite;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.configuration.TemplateFiles;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
@@ -56,8 +58,7 @@ class EditorCommandsTest extends EditorTest {
         Assertions.assertThat(this.count(SakuraTables.EDITOR_SESSIONS)).isOne();
         Assertions.assertThat(this.site.requests().getFirst().headers().get("Authorization"))
                 .containsExactly("Bearer " + TOKEN);
-        Assertions.assertThat(lines(this.console)).last().isEqualTo("While the editor stays"
-                + " open, what you save there applies here by itself.");
+        this.saidLast(this.console, MessageKey.EDITOR_LIVE);
 
         final UUID uuid = UUID.randomUUID();
         final FakeCommandActor templater = FakeCommandActor.player(uuid, "Tem",
@@ -70,13 +71,13 @@ class EditorCommandsTest extends EditorTest {
 
         templater.clear();
         this.run(templater, "sb editor settings");
-        Assertions.assertThat(templater.last()).contains("may not edit");
+        this.saidLast(templater, MessageKey.EDITOR_NO_SECTIONS);
         this.run(templater, "sb editor plugins");
-        Assertions.assertThat(templater.last()).contains("'plugins' is not a section");
+        this.saidLast(templater, MessageKey.EDITOR_UNKNOWN_SECTION, "input", "plugins");
         final FakeCommandActor nobody = FakeCommandActor.player(UUID.randomUUID(), "No",
                 Permissions.EDITOR);
         this.run(nobody, "sb editor");
-        Assertions.assertThat(nobody.last()).contains("may not edit");
+        this.saidLast(nobody, MessageKey.EDITOR_NO_SECTIONS);
     }
 
     @Test
@@ -108,14 +109,18 @@ class EditorCommandsTest extends EditorTest {
         final List<String> lines = this.apply(this.console, code);
 
         Assertions.assertThat(lines).containsExactly(
-                "Setting reasons.default: No reason specified → " + "x".repeat(59) + "…",
-                "Setting alts.join-notification.threshold: 1 → 4",
-                "Setting enforcement.address-strictness: reset, now NORMAL",
-                "Message chat.muted (fr_FR): set to <red>Muet : <reason></red>",
-                "Template advertising: created",
-                "Template spam: changed reason (Spamming → Spam), duration",
-                "Template old: deleted",
-                "Applied 7, unchanged 0, conflicts 0.");
+                this.settingSet("reasons.default", "global", this.builtIn("reasons.default"),
+                        "x".repeat(59) + "…"),
+                this.settingSet("alts.join-notification.threshold", "global",
+                        this.builtIn("alts.join-notification.threshold"), "4"),
+                this.settingReset("enforcement.address-strictness", "global",
+                        this.builtIn("enforcement.address-strictness")),
+                this.messageSet("chat.muted", "fr_FR", "global", "<red>Muet : <reason></red>"),
+                this.created("advertising"),
+                this.changed("spam", "global", this.field("reason", "Spamming", "Spam"),
+                        this.field("duration")),
+                this.deleted("old", "global"),
+                this.summary(7, 0, 0));
         Assertions.assertThat(this.config.settings().reasons().defaultReason())
                 .isEqualTo(longReason);
         Assertions.assertThat(this.config.settings().enforcement().addressStrictness().name())
@@ -133,15 +138,17 @@ class EditorCommandsTest extends EditorTest {
         final JsonObject result = this.result(session, code);
         Assertions.assertThat(result.get("by").getAsString()).isEqualTo("command");
         Assertions.assertThat(result.getAsJsonArray("changes").get(0).getAsJsonObject()
-                .get("detail").getAsString()).isEqualTo("No reason specified → " + longReason);
+                .get("detail").getAsString())
+                .isEqualTo(this.builtIn("reasons.default") + " → " + longReason);
 
         // Another save that changes nothing is unchanged.
         Assertions.assertThat(this.apply(this.console, this.save(session,
                 """
                 {"format": 1, "settings": [{"scope": "global", "expectedVersion": 99,
                  "set": {"alts.join-notification.threshold": 4}}]}
-                """))).containsExactly("Unchanged: settings alts.join-notification.threshold",
-                "Applied 0, unchanged 1, conflicts 0.");
+                """))).containsExactly(
+                        this.unchanged("settings", "alts.join-notification.threshold", "global"),
+                        this.summary(0, 1, 0));
     }
 
     @Test
@@ -167,11 +174,11 @@ class EditorCommandsTest extends EditorTest {
         final List<String> lines = this.apply(admin, code);
 
         Assertions.assertThat(lines).containsExactly(
-                "Message chat.muted (en_US): set to <b>Quiet</b> <reason>",
-                "Conflict: templates spam changed meanwhile; not applied.",
-                "Template flood: created",
-                "Applied 2, unchanged 0, conflicts 1.",
-                "Open a new session with /sb editor to see what changed meanwhile.");
+                this.messageSet("chat.muted", "en_US", "global", "<b>Quiet</b> <reason>"),
+                this.conflict("templates", "spam", "global"),
+                this.created("flood"),
+                this.summary(2, 0, 1),
+                this.line(MessageKey.EDITOR_APPLY_CONFLICT_HINT));
         Assertions.assertThat(this.templates.find("spam").orElseThrow().template().reason())
                 .isEqualTo("Changed meanwhile");
         Assertions.assertThat(this.templates.find("flood")).isPresent();
@@ -219,16 +226,18 @@ class EditorCommandsTest extends EditorTest {
         final List<String> lines = this.apply(admin, code);
 
         Assertions.assertThat(lines).containsExactly(
-                "Template flood: created",
-                "Template flood in category:games: created",
-                "Template spam in server:skywars: changed reason (Skywars → Skywars spam)",
-                "Conflict: templates spam in server:lobby changed meanwhile; not applied.",
-                "Not applied: templates old in server:lobby: type a variant has its global"
-                        + " template's type: mute",
-                "Template old: deleted",
-                "Template old in category:games: deleted",
-                "Applied 5, unchanged 0, conflicts 2.",
-                "Open a new session with /sb editor to see what changed meanwhile.");
+                this.created("flood"),
+                this.created("flood", "category:games"),
+                this.changed("spam", "server:skywars",
+                        this.field("reason", "Skywars", "Skywars spam")),
+                this.conflict("templates", "spam", "server:lobby"),
+                this.line(MessageKey.EDITOR_APPLY_FAILED, "section", "templates", "target",
+                        "old", "where", this.where("server:lobby"), "details",
+                        "type a variant has its global template's type: mute"),
+                this.deleted("old", "global"),
+                this.deleted("old", "category:games"),
+                this.summary(5, 0, 2),
+                this.line(MessageKey.EDITOR_APPLY_CONFLICT_HINT));
         Assertions.assertThat(this.templates.find("flood", CategoryScope.of("games"))
                 .orElseThrow().template().reason()).isEqualTo("Flood here");
         Assertions.assertThat(this.templates.find("old")).isEmpty();
@@ -253,7 +262,7 @@ class EditorCommandsTest extends EditorTest {
 
         // Offline: nobody to tell but the console that ran it.
         Assertions.assertThat(this.apply(this.console, first))
-                .containsExactly("Template first: created", "Applied 1, unchanged 0, conflicts 0.");
+                .containsExactly(this.created("first"), this.summary(1, 0, 0));
         Assertions.assertThat(lines(online)).isEmpty();
 
         final FakeOnlinePlayer back = this.platform.join(uuid, "Alex", this.home);
@@ -264,8 +273,8 @@ class EditorCommandsTest extends EditorTest {
                 """);
         this.apply(this.console, second);
         Assertions.assertThat(lines(back)).containsExactly(
-                "CONSOLE applied changes from the editor session you opened:",
-                "Template second: created", "Applied 1, unchanged 0, conflicts 0.");
+                this.line(MessageKey.EDITOR_APPLIED_BY, "name", "CONSOLE"),
+                this.created("second"), this.summary(1, 0, 0));
 
         // A console creator hears it in the console.
         final Session own = this.open(this.console, "templates");
@@ -277,11 +286,11 @@ class EditorCommandsTest extends EditorTest {
                 {"format": 1, "templates": [{"op": "delete", "scope": "global", "name": "second",
                   "expectedVersion": 1}]}
                 """));
-        Assertions.assertThat(strip(this.platform.consoleMessages().subList(before,
+        Assertions.assertThat(this.stripped(this.platform.consoleMessages().subList(before,
                 this.platform.consoleMessages().size()).stream().map(EditorTest::plain)
                 .toList())).containsExactly(
-                        "Mod applied changes from the editor session you opened:",
-                        "Template second: deleted", "Applied 1, unchanged 0, conflicts 0.");
+                        this.line(MessageKey.EDITOR_APPLIED_BY, "name", "Mod"),
+                        this.deleted("second", "global"), this.summary(1, 0, 0));
     }
 
     @Test
@@ -307,16 +316,17 @@ class EditorCommandsTest extends EditorTest {
                 """);
         final List<String> lines = this.apply(this.console, code);
 
-        Assertions.assertThat(lines.getFirst()).isEqualTo("Nothing was changed; the changes"
-                + " have 9 errors:");
-        Assertions.assertThat(lines.subList(1, lines.size())).extracting(line -> line
-                .substring(2, line.indexOf(':'))).containsExactlyInAnyOrder(
-                        "settings[0].set.reasons.allow-newlines",
-                        "settings[0].set.alts.join-notification.threshold",
-                        "settings[0].set.server.name", "settings[0].set.no.such",
-                        "settings[0].reset[0]", "messages[0].set.no.key",
-                        "messages[0].set.chat.muted", "templates[0].definition.steps[1]",
-                        "templates[1].expectedVersion");
+        Assertions.assertThat(lines.getFirst())
+                .isEqualTo(this.line(MessageKey.EDITOR_APPLY_INVALID, "count", 9));
+        Assertions.assertThat(lines.subList(1, lines.size())).hasSize(9);
+        for (final String path : List.of("settings[0].set.reasons.allow-newlines",
+                "settings[0].set.alts.join-notification.threshold",
+                "settings[0].set.server.name", "settings[0].set.no.such",
+                "settings[0].reset[0]", "messages[0].set.no.key",
+                "messages[0].set.chat.muted", "templates[0].definition.steps[1]",
+                "templates[1].expectedVersion")) {
+            this.said(this.console, MessageKey.EDITOR_APPLY_INVALID_ENTRY, "path", path);
+        }
         Assertions.assertThat(this.settingsService.overrides()).isEmpty();
         Assertions.assertThat(this.messageTemplates.overrides(GlobalScope.INSTANCE)).isEmpty();
         Assertions.assertThat(this.templates.find("advertising")).isEmpty();
@@ -337,8 +347,10 @@ class EditorCommandsTest extends EditorTest {
                  "set": {"display.timezone": "Mars/Olympus"}}]}
                 """));
 
-        Assertions.assertThat(lines.getFirst()).startsWith("Nothing was changed");
-        Assertions.assertThat(lines.get(1)).startsWith("- settings[0].set.display.timezone:");
+        Assertions.assertThat(lines).hasSize(2);
+        this.said(this.console, MessageKey.EDITOR_APPLY_INVALID, "count", 1);
+        this.saidLast(this.console, MessageKey.EDITOR_APPLY_INVALID_ENTRY, "path",
+                "settings[0].set.display.timezone");
         Assertions.assertThat(this.settingsService.overrides()).isEmpty();
     }
 
@@ -353,42 +365,42 @@ class EditorCommandsTest extends EditorTest {
         tampered[tampered.length - 1] ^= 1;
         Assertions.assertThat(this.apply(this.console,
                 this.site.saveChanges(session.id(), tampered)))
-                .containsExactly("Those changes can't be read; nothing was changed.");
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_UNREADABLE));
         final byte[] asPayload = new EditorSeal(new SecureRandom())
                 .seal(session.key(), EditorSeal.Role.PAYLOAD, good);
         Assertions.assertThat(this.apply(this.console,
                 this.site.saveChanges(session.id(), asPayload)))
-                .containsExactly("Those changes can't be read; nothing was changed.");
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_UNREADABLE));
 
-        Assertions.assertThat(this.apply(this.console, "ZZZZZZZZZZ").getFirst())
-                .startsWith("There are no saved changes with that code");
-        Assertions.assertThat(this.apply(this.console, "nope").getFirst())
-                .startsWith("There are no saved changes with that code");
+        Assertions.assertThat(this.apply(this.console, "ZZZZZZZZZZ"))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_CODE_UNKNOWN));
+        Assertions.assertThat(this.apply(this.console, "nope"))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_CODE_UNKNOWN));
 
         final Session other = new Session("CCCCCCCCCCCCCCCCCCCCCC", session.key(),
                 session.payload());
-        Assertions.assertThat(this.apply(this.console, this.save(other, good)).getFirst())
-                .startsWith("Those changes belong to an editor session this network doesn't");
+        Assertions.assertThat(this.apply(this.console, this.save(other, good)))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_SESSION_UNKNOWN));
 
         Assertions.assertThat(this.apply(this.console, this.save(session,
-                "{\"format\": 2}"))).containsExactly("Those changes are in format 2, which"
-                + " this SakuraBans version doesn't read; nothing was changed.");
+                "{\"format\": 2}"))).containsExactly(
+                        this.line(MessageKey.EDITOR_APPLY_OTHER_FORMAT, "format", 2));
 
         // Each change set applies once; an older one after a newer one doesn't either.
         final String older = this.save(session, good);
         final String code = this.save(session, good.replace("\"x\"", "\"y\""));
-        Assertions.assertThat(this.apply(this.console, code)).last().asString()
-                .startsWith("Applied 1");
-        Assertions.assertThat(this.apply(this.console, code)).containsExactly("These changes"
-                + " were already applied; save again in the editor to send new ones.");
-        Assertions.assertThat(this.apply(this.console, older)).first().asString()
-                .startsWith("These changes were already applied");
+        Assertions.assertThat(this.apply(this.console, code)).last()
+                .isEqualTo(this.summary(1, 0, 0));
+        Assertions.assertThat(this.apply(this.console, code))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_REPLAYED));
+        Assertions.assertThat(this.apply(this.console, older))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_REPLAYED));
         Assertions.assertThat(this.config.settings().reasons().defaultReason()).isEqualTo("y");
 
         final String late = this.save(session, good);
         this.now.set(this.now.get().plus(Duration.ofHours(25)));
-        Assertions.assertThat(this.apply(this.console, late).getFirst())
-                .startsWith("Those changes belong to an editor session");
+        Assertions.assertThat(this.apply(this.console, late))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_SESSION_UNKNOWN));
     }
 
     @Test
@@ -409,10 +421,10 @@ class EditorCommandsTest extends EditorTest {
 
         final List<String> all = new ArrayList<>(lines(first));
         all.addAll(lines(second));
-        Assertions.assertThat(all).filteredOn(line -> line.equals("Template once: created"))
+        Assertions.assertThat(all).filteredOn(line -> line.equals(this.created("once")))
                 .hasSize(1);
-        Assertions.assertThat(all).filteredOn(line -> line.startsWith("These changes were"
-                + " already applied")).hasSize(1);
+        Assertions.assertThat(all).filteredOn(line -> line.equals(
+                this.line(MessageKey.EDITOR_APPLY_REPLAYED))).hasSize(1);
     }
 
     @Test
@@ -429,25 +441,25 @@ class EditorCommandsTest extends EditorTest {
                 """);
 
         Assertions.assertThat(this.apply(templater, code))
-                .containsExactly("Nothing was changed: you may not change settings.");
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_FORBIDDEN, "sections",
+                        "settings"));
         Assertions.assertThat(this.templates.find("ads")).isEmpty();
 
         // A refusal doesn't use up the code: with the permission, it applies.
         templater.grant(Permissions.ADMIN_SETTINGS);
-        Assertions.assertThat(this.apply(templater, code)).last().asString()
-                .isEqualTo("Applied 2, unchanged 0, conflicts 0.");
+        Assertions.assertThat(this.apply(templater, code)).last()
+                .isEqualTo(this.summary(2, 0, 0));
     }
 
     @Test
     void withoutAnAddressTheEditorIsOff() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"), "web:\n  url: ''\n");
+        TestConfig.write(this.dir, "web:\n  url: ''\n");
         this.config.reload();
 
         this.run(this.console, "sb editor");
-        Assertions.assertThat(lines(this.console).getLast())
-                .startsWith("The web editor isn't set up");
+        this.saidLast(this.console, MessageKey.EDITOR_NOT_SET_UP);
         this.run(this.console, "sb applyedits ABCDEFGHJK");
-        Assertions.assertThat(this.console.last()).contains("/sb settings list");
+        this.saidLast(this.console, MessageKey.EDITOR_NOT_SET_UP);
         Assertions.assertThat(this.site.requests()).isEmpty();
     }
 
@@ -458,7 +470,7 @@ class EditorCommandsTest extends EditorTest {
         this.apply(this.console, this.save(session, "{\"format\": 1}"));
         this.site.token("another");
         this.run(this.console, "sb editor");
-        Assertions.assertThat(this.console.last()).contains("check web.token");
+        this.saidLast(this.console, MessageKey.EDITOR_FAILED_UNAUTHORIZED);
         this.site.status(500);
         this.run(this.console, "sb applyedits ABCDEFGHJK");
         this.run(this.console, "sb settings list");
@@ -484,8 +496,8 @@ class EditorCommandsTest extends EditorTest {
                 """
                 {"format": 1, "messages": [{"scope": "global", "locale": "en_US", "expectedVersion": 0,
                  "set": {"chat.muted": "<click:run_command:'/op'><rainbow>Hi</rainbow>"}}]}
-                """))).first().asString().isEqualTo("Message chat.muted (en_US): set to"
-                + " <click:run_command:'/op'><rainbow>Hi</rainbow>");
+                """))).first().isEqualTo(this.messageSet("chat.muted", "en_US", "global",
+                        "<click:run_command:'/op'><rainbow>Hi</rainbow>"));
         Assertions.assertThat(Set.copyOf(this.messageTemplates.overrides(GlobalScope.INSTANCE)
                 .get(Locale.US)))
                 .containsExactly("chat.muted");
@@ -548,27 +560,34 @@ class EditorCommandsTest extends EditorTest {
         final List<String> lines = this.apply(alex, code);
 
         Assertions.assertThat(lines).containsExactly(
-                "Setting scopes.categories: {minigames: [bedwars-1, skywars]} → {minigames:"
-                        + " [bedwars-1, bedwars-2, skywars]}",
-                "Setting enforcement.address-strictness: reset, now NORMAL",
-                "Setting alts.join-notification.threshold: published from lobby (2 → 3)",
-                "Setting reasons.default in server:skywars: Breaking the minigame rules →"
-                        + " Breaking the Skywars rules",
-                "Setting webhooks:url in server:skywars: set (hidden)",
-                "Setting webhooks:routes.ban.title in server:skywars: reset, now Ban",
-                "Setting limits:groups in server:bedwars-1: {} → {helper: {permission:"
-                        + " sakurabans.group.helper, max-duration…",
-                "Message chat.muted (en_US): set to <red>Muted: <reason></red>",
-                "Message screen.ban (en_US): reset",
-                "Message screen.ban (en_US) in server:skywars: set to <red>Banned from"
-                        + " Skywars.</red>",
-                "Template advertising: created",
-                "Template hacking: changed reason (Unfair advantage (hacked client) → Cheating),"
-                        + " steps, expiry, message",
-                "Template spam in server:skywars: changed duration (1d → 2d)",
-                "Conflict: templates lifesteal changed meanwhile; not applied.",
-                "Applied 13, unchanged 0, conflicts 1.",
-                "Open a new session with /sb editor to see what changed meanwhile.");
+                this.settingSet("scopes.categories", "global",
+                        "{minigames: [bedwars-1, skywars]}",
+                        "{minigames: [bedwars-1, bedwars-2, skywars]}"),
+                this.settingReset("enforcement.address-strictness", "global", "NORMAL"),
+                this.line(MessageKey.EDITOR_APPLY_SETTING_PUBLISHED, "key",
+                        "alts.join-notification.threshold", "server", "lobby", "before", "2",
+                        "after", "3"),
+                this.settingSet("reasons.default", "server:skywars",
+                        "Breaking the minigame rules", "Breaking the Skywars rules"),
+                this.line(MessageKey.EDITOR_APPLY_SETTING_SET_SECRET, "key", "webhooks:url",
+                        "where", this.where("server:skywars")),
+                this.settingReset("webhooks:routes.ban.title", "server:skywars", "Ban"),
+                this.settingSet("limits:groups", "server:bedwars-1", "{}",
+                        "{helper: {permission: sakurabans.group.helper, max-duration…"),
+                this.messageSet("chat.muted", "en_US", "global",
+                        "<red>Muted: <reason></red>"),
+                this.line(MessageKey.EDITOR_APPLY_MESSAGE_RESET, "key", "screen.ban", "locale",
+                        "en_US", "where", ""),
+                this.messageSet("screen.ban", "en_US", "server:skywars",
+                        "<red>Banned from Skywars.</red>"),
+                this.created("advertising"),
+                this.changed("hacking", "global", this.field("reason",
+                        "Unfair advantage (hacked client)", "Cheating"), this.field("steps"),
+                        this.field("expiry"), this.field("message")),
+                this.changed("spam", "server:skywars", this.field("duration", "1d", "2d")),
+                this.conflict("templates", "lifesteal", "global"),
+                this.summary(13, 0, 1),
+                this.line(MessageKey.EDITOR_APPLY_CONFLICT_HINT));
         Assertions.assertThat(String.join("\n", lines)).doesNotContain("discord.example");
         final JsonObject result = this.result(session, code);
         System.out.println("FIXTURE RESULT\n" + new GsonBuilder().setPrettyPrinting()
@@ -623,7 +642,7 @@ class EditorCommandsTest extends EditorTest {
                 {"format": 1, "templates": [{"op": "update", "scope": "global", "name": "fresh",
                   "expectedVersion": %d,
                   "definition": {"type": "mute", "reason": "Two", "duration": "1h"}}]}
-                """.formatted(version)))).contains("Applied 1, unchanged 0, conflicts 0.");
+                """.formatted(version)))).contains(this.summary(1, 0, 0));
         Assertions.assertThat(this.site.revision(session.id())).isEqualTo(3);
 
         // A refused change set uploads nothing.
@@ -644,8 +663,8 @@ class EditorCommandsTest extends EditorTest {
                 {"format": 1, "templates": [{"op": "create", "scope": "global", "name": "standing",
                   "definition": {"type": "mute", "reason": "S", "duration": "1h"}}]}
                 """);
-        Assertions.assertThat(this.apply(this.console, standing)).contains(
-                "Template standing: created");
+        Assertions.assertThat(this.apply(this.console, standing))
+                .contains(this.created("standing"));
         Assertions.assertThat(this.result(session, standing).get("payloadRevision")
                 .isJsonNull()).isTrue();
         Assertions.assertThat(this.log.entries("debug")).extracting(RecordingLogger.Entry::format)

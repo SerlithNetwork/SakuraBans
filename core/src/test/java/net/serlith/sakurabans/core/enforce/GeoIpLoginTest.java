@@ -8,12 +8,14 @@ import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.geoip.Country;
 import net.serlith.sakurabans.core.geoip.CountryLookup;
 import net.serlith.sakurabans.core.geoip.GeoIpService;
 import net.serlith.sakurabans.core.geoip.GeoIpTestFiles;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.OfflinePermissions;
 import net.serlith.sakurabans.core.permission.Permissions;
@@ -26,8 +28,6 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetAddress;
-import java.nio.file.Files;
-import java.time.Duration;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -75,7 +75,7 @@ class GeoIpLoginTest extends ServiceTest {
     }
 
     private void lists(final String geoipLines, final String otherSections) throws IOException {
-        Files.writeString(this.dir.resolve("config.yml"), this.baseConfigYaml()
+        TestConfig.write(this.dir, this.baseConfigYaml()
                 + "geoip:\n  enabled: true\n" + geoipLines.indent(2) + otherSections);
         Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
     }
@@ -106,9 +106,8 @@ class GeoIpLoginTest extends ServiceTest {
                             .isEqualTo(PlayerDenyEvent.Denial.LOGIN_GEOIP_BLOCKED);
                     Assertions.assertThat(denied.punishment()).isNull();
                     Assertions.assertThat(denied.fallback()).isEmpty();
-                    Assertions.assertThat(plain(denied.screen())).startsWith("SakuraBans\n")
-                            .contains("\n\nYou can't join this server from where you are.\n"
-                                    + "Country: United Kingdom\n\n");
+                    Assertions.assertThat(plain(denied.screen())).isEqualTo(this.rendered(
+                            MessageKey.SCREEN_GEOIP, "country", "United Kingdom"));
                 });
         Assertions.assertThat(this.events(PlayerDenyEvent.class)).singleElement()
                 .satisfies(event -> {
@@ -118,9 +117,8 @@ class GeoIpLoginTest extends ServiceTest {
                     Assertions.assertThat(event.address()).isEqualTo(BRITISH);
                 });
         Assertions.assertThat(this.staff.messages()).hasSize(before + 1);
-        Assertions.assertThat(this.lastNotice()).isEqualTo(
-                "SakuraBans ...🖉 Steve tried to join from a country that isn't allowed:"
-                        + " United Kingdom");
+        Assertions.assertThat(this.lastNotice()).isEqualTo(this.rendered(
+                MessageKey.NOTIFY_ATTEMPT_GEOIP, "name", "Steve", "country", "United Kingdom"));
         Assertions.assertThat(this.mutes.loaded(STEVE)).isFalse();
         Assertions.assertThat(this.login(ALEX, "Alex", SWEDISH))
                 .isInstanceOf(LoginDecision.Allowed.class);
@@ -151,7 +149,7 @@ class GeoIpLoginTest extends ServiceTest {
         this.login(STEVE, "Steve", BRITISH);
         Assertions.assertThat(this.staff.messages()).hasSize(before + 1);
 
-        this.now.set(this.now.get().plus(Duration.ofSeconds(30)));
+        this.now.set(this.now.get().plus(TestConfig.ATTEMPT_THROTTLE));
         this.login(STEVE, "Steve", BRITISH);
         Assertions.assertThat(this.staff.messages()).hasSize(before + 2);
     }
@@ -212,10 +210,11 @@ class GeoIpLoginTest extends ServiceTest {
         Assertions.assertThat(denial(unlisted))
                 .isEqualTo(PlayerDenyEvent.Denial.LOGIN_GEOIP_BLOCKED);
         Assertions.assertThat(denial(lan)).isEqualTo(PlayerDenyEvent.Denial.LOGIN_GEOIP_BLOCKED);
+        final String unknown = this.rendered(MessageKey.GEOIP_UNKNOWN_COUNTRY);
         Assertions.assertThat(plain(((LoginDecision.Denied) unlisted).screen()))
-                .contains("\nCountry: unknown\n");
-        Assertions.assertThat(this.lastNotice()).isEqualTo(
-                "SakuraBans ...🖉 Alex tried to join from a country that isn't allowed: unknown");
+                .isEqualTo(this.rendered(MessageKey.SCREEN_GEOIP, "country", unknown));
+        Assertions.assertThat(this.lastNotice()).isEqualTo(this.rendered(
+                MessageKey.NOTIFY_ATTEMPT_GEOIP, "name", "Alex", "country", unknown));
         Assertions.assertThat(this.login(MOD, "Mod", SWEDISH))
                 .isInstanceOf(LoginDecision.Allowed.class);
     }
@@ -304,7 +303,8 @@ class GeoIpLoginTest extends ServiceTest {
 
         Assertions.assertThat(denial(this.login(STEVE, "Steve", BRITISH)))
                 .isEqualTo(PlayerDenyEvent.Denial.LOGIN_BANNED);
-        Assertions.assertThat(this.lastNotice()).contains("tried to join but is banned");
+        Assertions.assertThat(this.lastNotice())
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve"));
     }
 
     @Test

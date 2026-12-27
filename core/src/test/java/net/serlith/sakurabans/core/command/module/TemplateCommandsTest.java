@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -63,12 +64,13 @@ class TemplateCommandsTest extends CommandTest {
     @Test
     void wrongTypesPermissionsAndShortcutsAreHandled() {
         this.run(this.console, "mute Steve -t hacking");
-        Assertions.assertThat(this.console.last()).contains("hacking is a template of type ban");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_TYPE, "name", "hacking",
+                "type", this.rendered(MessageKey.TYPE_BAN), "command", "ban");
 
         final FakeCommandActor mod = FakeCommandActor.player(UUID.randomUUID(), "Mod")
                 .grant(Permissions.punish(PunishmentType.BAN));
         this.run(mod, "ban Steve --template secret");
-        Assertions.assertThat(mod.last()).contains("can't use the template secret");
+        this.saidLast(mod, MessageKey.PUNISH_FAILURE_TEMPLATE_NO_PERMISSION, "name", "secret");
         mod.grant(Permissions.template("secret"));
         this.run(mod, "ban Steve --template secret");
         Assertions.assertThat(this.all()).hasSize(1);
@@ -82,8 +84,8 @@ class TemplateCommandsTest extends CommandTest {
     @Test
     void templatesAreListedImportedAndExported() throws Exception {
         this.run(this.console, "sakurabans templates list");
-        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("hacking", "ban", "7d"));
+        this.said(this.console, MessageKey.TEMPLATES_LIST_ENTRY, "name", "hacking", "type",
+                this.rendered(MessageKey.TYPE_BAN), "ladder", "7d");
 
         Files.writeString(this.dir.resolve("templates.yml"),
                 """
@@ -98,19 +100,19 @@ class TemplateCommandsTest extends CommandTest {
                     steps: [warn, kick, ban 7d]
                 """);
         this.run(this.console, "sakurabans templates import");
-        Assertions.assertThat(this.console.last()).contains("--confirm");
+        this.saidLast(this.console, MessageKey.TEMPLATES_IMPORT_CONFIRM, "count", 2);
         Assertions.assertThat(this.templates.template("spam")).isEmpty();
         this.run(this.console, "sakurabans templates import --confirm");
-        Assertions.assertThat(this.console.last()).contains("2 new, 0 updated");
+        this.saidLast(this.console, MessageKey.TEMPLATES_IMPORT_DONE, "created", 2, "updated", 0);
         Assertions.assertThat(this.templates.template("spam")).isPresent();
         this.console.clear();
         this.run(this.console, "sakurabans templates list");
-        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("misconduct", "ladder",
-                        "warn → kick → ban 7d"));
+        this.said(this.console, MessageKey.TEMPLATES_LIST_ENTRY, "name", "misconduct", "type",
+                this.rendered(MessageKey.TEMPLATES_LIST_LADDER), "ladder",
+                "warn → kick → ban 7d");
 
         this.run(this.console, "sakurabans templates export");
-        Assertions.assertThat(this.console.last()).contains("Exported 4 templates to exports/");
+        this.saidLast(this.console, MessageKey.TEMPLATES_EXPORT_DONE, "count", 4);
         try (var files = Files.list(this.dir.resolve("exports"))) {
             Assertions.assertThat(files).hasSize(1);
         }
@@ -122,25 +124,24 @@ class TemplateCommandsTest extends CommandTest {
                 .reason("Hacking in Skywars").variant(ServerScope.of("skywars")).build(),
                 CONSOLE).join();
         this.run(this.console, "sakurabans templates list");
-        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("variants: server:skywars"));
+        this.said(this.console, MessageKey.TEMPLATES_LIST_VARIANTS, "scopes",
+                "server:skywars");
         this.console.clear();
         this.run(this.console, "sakurabans templates list server:skywars");
-        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("variants in server:skywars", "(1)"));
-        Assertions.assertThat(this.console.texts()).anySatisfy(line ->
-                Assertions.assertThat(line).contains("hacking", "Hacking in Skywars"));
+        this.said(this.console, MessageKey.TEMPLATES_LIST_HEADER_SCOPE, "scope",
+                "server:skywars", "count", 1);
+        this.said(this.console, MessageKey.TEMPLATES_LIST_ENTRY, "name", "hacking", "reason",
+                "Hacking in Skywars");
         this.run(this.console, "sakurabans templates list category:none");
-        Assertions.assertThat(this.console.last()).contains("No template has a variant in"
-                + " category:none");
+        this.saidLast(this.console, MessageKey.TEMPLATES_LIST_EMPTY_SCOPE, "scope",
+                "category:none");
 
         this.run(this.console, "sakurabans templates export server:skywars");
-        Assertions.assertThat(this.console.last()).contains("Exported 1 templates");
+        this.saidLast(this.console, MessageKey.TEMPLATES_EXPORT_DONE, "count", 1);
         this.run(this.console, "sakurabans templates export");
-        Assertions.assertThat(this.console.last()).as("none means global")
-                .contains("Exported 2 templates");
+        this.saidLast(this.console, MessageKey.TEMPLATES_EXPORT_DONE, "count", 2);
         this.run(this.console, "sakurabans templates export --all");
-        Assertions.assertThat(this.console.last()).contains("Exported 3 templates");
+        this.saidLast(this.console, MessageKey.TEMPLATES_EXPORT_DONE, "count", 3);
 
         Files.writeString(this.dir.resolve("templates.yml"),
                 """
@@ -156,7 +157,7 @@ class TemplateCommandsTest extends CommandTest {
                 Assertions.assertThat(line).contains("needs one"));
         this.run(this.console, "sakurabans templates import --all");
         this.run(this.console, "sakurabans templates import --all --confirm");
-        Assertions.assertThat(this.console.last()).contains("2 new, 0 updated");
+        this.saidLast(this.console, MessageKey.TEMPLATES_IMPORT_DONE, "created", 2, "updated", 0);
         Assertions.assertThat(this.templates.find("spam", CategoryScope.of("games"))
                 .orElseThrow().template().reason()).isEqualTo("Spamming in games");
     }

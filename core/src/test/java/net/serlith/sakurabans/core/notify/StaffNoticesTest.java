@@ -1,6 +1,5 @@
 package net.serlith.sakurabans.core.notify;
 
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
@@ -10,6 +9,7 @@ import net.serlith.sakurabans.core.enforce.ChatDecision;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.enforce.SyncReceiver;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * Attempt and alt notices: the origin throttles, tells its staff and publishes once;
@@ -95,8 +96,8 @@ class StaffNoticesTest extends ServiceTest {
         return this.platform.consoleMessages().stream().map(ServiceTest::plain).toList();
     }
 
-    private long consoleLines(final String text) {
-        return this.console().stream().filter(line -> line.contains(text)).count();
+    private long consoleLines(final Predicate<String> line) {
+        return this.console().stream().filter(line).count();
     }
 
     private void handle(final SyncPacket packet) {
@@ -120,8 +121,9 @@ class StaffNoticesTest extends ServiceTest {
         Assertions.assertThat(this.login(STEVE, "Steve")).isInstanceOf(LoginDecision.Denied.class);
 
         Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
-                .contains("Steve tried to join but is banned");
-        Assertions.assertThat(this.consoleLines("tried to join")).isOne();
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve"));
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN))).isOne();
         Assertions.assertThat(this.bystander.messages()).isEmpty();
         Assertions.assertThat(this.notices()).containsExactly(
                 new SyncPacket.JoinAttemptPacket(ban.id(), STEVE, "Steve", null));
@@ -140,8 +142,10 @@ class StaffNoticesTest extends ServiceTest {
                 .isInstanceOf(ChatDecision.Denied.class);
 
         Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
-                .contains("Steve tried to chat but is muted", "buy gold");
-        Assertions.assertThat(this.consoleLines("tried to chat")).isOne();
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Steve", "message",
+                        "buy gold"));
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT))).isOne();
         Assertions.assertThat(this.notices()).containsExactly(
                 new SyncPacket.ChatAttemptPacket(mute.id(), STEVE, "Steve", "buy gold"));
     }
@@ -158,7 +162,8 @@ class StaffNoticesTest extends ServiceTest {
         this.notifications.joinedWithAlts(STEVE, "Steve", List.of(), null, 20, null);
 
         Assertions.assertThat(texts(altStaff)).singleElement().asString()
-                .contains("Steve joined with 2 known alts", "Alex", "Bob");
+                .matches(this.saying(MessageKey.NOTIFY_ALTS_JOIN, "name", "Steve", "count", 2))
+                .contains("Alex", "Bob");
         Assertions.assertThat(this.notices()).singleElement()
                 .isInstanceOfSatisfying(SyncPacket.AltsJoinPacket.class, alts -> {
                     Assertions.assertThat(alts.all().count()).isEqualTo(2);
@@ -183,17 +188,19 @@ class StaffNoticesTest extends ServiceTest {
         Assertions.assertThat(this.login(STEVE, "Steve")).isInstanceOf(LoginDecision.Denied.class);
         Assertions.assertThat(this.chatGate.checkChat(alex, "hello"))
                 .isInstanceOfSatisfying(ChatDecision.Denied.class, denied ->
-                        Assertions.assertThat(plain(denied.message())).contains("muted"));
+                        Assertions.assertThat(plain(denied.message()))
+                                .matches(this.saying(MessageKey.CHAT_MUTED)));
         Assertions.assertThat(this.chatGate.checkCommand(alex, "/msg Steve hello"))
                 .isInstanceOf(ChatDecision.Denied.class);
 
         // --quiet kept the two commands to themselves; these come later and aren't theirs.
         Assertions.assertThat(console).as("the quiet commands told the console nothing").isZero();
         Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
-                .contains("Steve tried to join");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve"));
         // The command right after the message is throttled, as for any mute.
         Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
-                .contains("Alex tried to chat", "hello");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Alex", "message",
+                        "hello"));
         Assertions.assertThat(this.platform.consoleMessages()).hasSize(2);
         Assertions.assertThat(this.notices()).satisfiesExactly(
                 notice -> Assertions.assertThat(notice)
@@ -216,9 +223,9 @@ class StaffNoticesTest extends ServiceTest {
         this.chatGate.checkChat(alex, "hello");
 
         Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
-                .contains("Steve tried to join");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve"));
         Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
-                .contains("Alex tried to chat");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Alex"));
         Assertions.assertThat(this.notices()).hasSize(2);
     }
 
@@ -239,17 +246,22 @@ class StaffNoticesTest extends ServiceTest {
         // A punishment that is gone by now: nothing to render.
         this.handle(new SyncPacket.JoinAttemptPacket(404, STEVE, "Steve", null));
 
+        final String refused = this.rendered(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve",
+                "duration", this.rendered(MessageKey.TIME_PERMANENT), "operator", "Mod",
+                "reason", "xray");
         Assertions.assertThat(texts(this.joinStaff)).containsExactly(
-                "SakuraBans ...🖉 Steve tried to join but is banned (permanent, by Mod): xray",
-                "SakuraBans ...🖉 Steve tried to join but is banned (permanent, by Mod): xray",
-                "SakuraBans ...🖉 Steve tried to join from a country that isn't allowed:"
-                        + " unknown");
+                refused, refused, this.rendered(MessageKey.NOTIFY_ATTEMPT_GEOIP, "name", "Steve",
+                        "country", this.rendered(MessageKey.GEOIP_UNKNOWN_COUNTRY)));
         Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
-                .contains("Steve tried to chat but is muted", "hi there");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Steve", "message",
+                        "hi there"));
         Assertions.assertThat(this.bystander.messages()).isEmpty();
-        Assertions.assertThat(this.consoleLines("tried to join but is banned")).isEqualTo(2);
-        Assertions.assertThat(this.consoleLines("tried to chat")).isOne();
-        Assertions.assertThat(this.consoleLines("country that isn't allowed")).isOne();
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN))).isEqualTo(2);
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT))).isOne();
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ATTEMPT_GEOIP))).isOne();
         Assertions.assertThat(this.published).isEmpty();
 
         // The receiver kept no throttle: its own attempt is announced and published.
@@ -270,9 +282,10 @@ class StaffNoticesTest extends ServiceTest {
         this.handle(new SyncPacket.ChatAttemptPacket(mute.id(), STEVE, "Steve", "hi there"));
 
         Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
-                .contains("Steve tried to join");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve"));
         Assertions.assertThat(texts(this.chatStaff)).singleElement().asString()
-                .contains("Steve tried to chat", "hi there");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Steve", "message",
+                        "hi there"));
     }
 
     @Test
@@ -297,6 +310,11 @@ class StaffNoticesTest extends ServiceTest {
 
     @Test
     void receivedAltNoticesKeepThePerViewerRule() {
+        Assertions.assertThat(this.messageTemplates.update(Locale.US,
+                Map.of("notify.alts.punished-name", "[<name>]", "notify.alts.name", "<name>"),
+                this.messageTemplates.version(Locale.US), CONSOLE).join())
+                .isInstanceOf(AdminResult.Ok.class);
+        this.published.clear();
         final FakeOnlinePlayer all = this.join("All", Permissions.ALTS_NOTIFY,
                 Permissions.ALTS_VIEW_HIDDEN);
         final FakeOnlinePlayer some = this.join("Some", Permissions.ALTS_NOTIFY);
@@ -310,12 +328,13 @@ class StaffNoticesTest extends ServiceTest {
                 new SyncPacket.AltsJoinPacket.Alts(4, List.of(alex, bob)), "Japan"));
 
         Assertions.assertThat(texts(all)).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Steve joined with 5 known alts: Alex, Bob, Hidden");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_ALTS_JOIN, "name", "Steve", "count",
+                        5, "alts", "[Alex], Bob, Hidden"));
         Assertions.assertThat(texts(some)).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Steve joined with 4 known alts: Alex, Bob");
-        final String marked = MiniMessage.miniMessage().serialize(some.messages().getFirst());
-        Assertions.assertThat(marked).contains("<red>Alex").contains("<white>Bob");
-        Assertions.assertThat(this.consoleLines("5 known alts")).isOne();
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_ALTS_JOIN, "name", "Steve", "count",
+                        4, "alts", "[Alex], Bob"));
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ALTS_JOIN, "count", 5))).isOne();
         Assertions.assertThat(this.joinStaff.messages()).isEmpty();
 
         // Nothing for staff without viewhidden (a hidden player joined), all for the others.
@@ -323,7 +342,8 @@ class StaffNoticesTest extends ServiceTest {
                 new SyncPacket.AltsJoinPacket.Alts(1, List.of(hidden)), null, null));
         Assertions.assertThat(all.messages()).hasSize(2);
         Assertions.assertThat(some.messages()).hasSize(1);
-        Assertions.assertThat(this.consoleLines("1 known alts")).isOne();
+        Assertions.assertThat(this.consoleLines(
+                this.saying(MessageKey.NOTIFY_ALTS_JOIN, "count", 1))).isOne();
         Assertions.assertThat(this.published).isEmpty();
     }
 
@@ -343,7 +363,7 @@ class StaffNoticesTest extends ServiceTest {
         this.now.set(this.now.get().plusSeconds(2));
         this.login(STEVE, "Steve");
         Assertions.assertThat(texts(this.joinStaff)).singleElement().asString()
-                .contains("tried to join");
+                .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN));
         Assertions.assertThat(this.notices()).hasSize(1);
     }
 
@@ -389,7 +409,7 @@ class StaffNoticesTest extends ServiceTest {
         this.now.set(this.now.get().plusSeconds(5));
         this.login(STEVE, "Steve");
         Assertions.assertThat(texts(this.joinStaff)).hasSize(2)
-                .allSatisfy(text -> Assertions.assertThat(text).contains("Alex tried to join"));
+                .allMatch(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Alex"));
 
         this.now.set(this.now.get().plus(NotificationService.FALLBACK_WINDOW));
         this.login(STEVE, "Steve");

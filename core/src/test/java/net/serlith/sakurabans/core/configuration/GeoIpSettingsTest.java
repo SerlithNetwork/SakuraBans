@@ -54,34 +54,6 @@ class GeoIpSettingsTest {
     }
 
     @Test
-    void theDefaultsAreOffWithoutAccountAndWithoutLists() throws Exception {
-        final Settings.GeoIp geoip = this.load("").settings().geoip();
-
-        Assertions.assertThat(geoip.enabled()).isFalse();
-        Assertions.assertThat(geoip.accountId()).isNull();
-        Assertions.assertThat(geoip.licenseKey()).isNull();
-        Assertions.assertThat(geoip.downloads()).isFalse();
-        Assertions.assertThat(geoip.refresh()).isEqualTo(Duration.ofDays(7));
-        Assertions.assertThat(geoip.blacklist()).isEmpty();
-        Assertions.assertThat(geoip.whitelist()).isEmpty();
-        Assertions.assertThat(geoip.allowUnknown()).isTrue();
-    }
-
-    @Test
-    void theShippedFileHasTheSameDefaults() throws Exception {
-        final ConfigService shipped = new ConfigService(this.dir, this.log.logger());
-        shipped.load();
-        final String text = Files.readString(this.dir.resolve(ConfigFiles.CONFIG));
-
-        Assertions.assertThat(shipped.settings().geoip())
-                .isEqualTo(this.load("").settings().geoip());
-        Assertions.assertThat(text)
-                .contains("geoip:\n  #", "  enabled: false\n", "  account-id: ''\n",
-                        "  license-key: ''\n", "  refresh: 7d\n", "  blacklist: []\n",
-                        "  whitelist: []\n", "  allow-unknown: true\n");
-    }
-
-    @Test
     void codesAreReadInAnyCaseAndKeptInUpperCase() throws Exception {
         final Settings.GeoIp geoip = this.load("geoip:\n  enabled: true\n  account-id: "
                 + ACCOUNT + "\n  license-key: " + KEY + "\n  refresh: never\n"

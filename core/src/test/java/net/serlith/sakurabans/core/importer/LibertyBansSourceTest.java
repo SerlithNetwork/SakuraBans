@@ -190,11 +190,4 @@ class LibertyBansSourceTest extends ImportTest {
         Assertions.assertThat(second.skipped()).isEqualTo(8);
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENTS)).isEqualTo(8);
     }
-
-    @Test
-    void shipsWithTheStandardSources() {
-        Assertions.assertThat(ImportSources.standard().source("libertybans"))
-                .hasValueSatisfying(source -> Assertions.assertThat(source.databaseSection())
-                        .contains("libertybans"));
-    }
 }

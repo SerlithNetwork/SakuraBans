@@ -1,11 +1,12 @@
 package net.serlith.sakurabans.core.command.module;
 
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
-import java.nio.file.Files;
 
 /**
  * {@code web.token} against a running editor site started with an upload token. Opt in with
@@ -31,14 +32,15 @@ class EditorSiteTokenInteropTest extends CommandTest {
 
     @Test
     void theUploadTokenIsSentAndWrongOrMissingOnesAreUnauthorized() throws Exception {
-        Assertions.assertThat(this.open()).contains("Open the editor: " + SITE + "/editor/");
+        Assertions.assertThat(this.open()).matches(this.saying(MessageKey.EDITOR_READY))
+                .contains(SITE + "/editor/");
 
         for (final String token : new String[] {"wrong-token", ""}) {
-            Files.writeString(this.dir.resolve("config.yml"), "web:\n  url: '" + SITE
+            TestConfig.write(this.dir, "web:\n  url: '" + SITE
                     + "'\n  token: '" + token + "'\n");
             this.config.reload();
             Assertions.assertThat(this.open()).as("token '%s'", token)
-                    .contains("The web editor refused the upload: check web.token");
+                    .matches(this.saying(MessageKey.EDITOR_FAILED_UNAUTHORIZED));
         }
     }
 }

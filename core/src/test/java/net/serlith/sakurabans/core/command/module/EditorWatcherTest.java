@@ -2,17 +2,18 @@ package net.serlith.sakurabans.core.command.module;
 
 import com.google.gson.JsonObject;
 import net.serlith.sakurabans.api.model.PlayerOperator;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.admin.EditorSocket;
 import net.serlith.sakurabans.core.admin.EditorWatcher;
 import net.serlith.sakurabans.core.admin.FakeEditorSockets;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -71,10 +72,10 @@ class EditorWatcherTest extends EditorTest {
         socket.frame("{\"type\":\"changes\",\"code\":\"" + code + "\"}");
 
         eventually(() -> this.templates.find("live").isPresent());
-        eventually(() -> lines(this.online()).size() >= 3);
-        Assertions.assertThat(lines(this.online())).containsSubsequence(
-                "Applied changes saved in the editor session you opened:",
-                "Template live: created", "Applied 1, unchanged 0, conflicts 0.");
+        eventually(() -> this.lines(this.online()).size() >= 3);
+        Assertions.assertThat(this.lines(this.online())).containsSubsequence(
+                this.line(MessageKey.EDITOR_APPLIED_LIVE), this.created("live"),
+                this.summary(1, 0, 0));
         eventually(() -> this.site.result(code) != null);
         final JsonObject result = this.result(session, code);
         Assertions.assertThat(result.get("by").getAsString()).isEqualTo("live");
@@ -107,8 +108,8 @@ class EditorWatcherTest extends EditorTest {
         // A notice for a code a command applied already: nothing more to say.
         final String third = this.save(session, create("third"));
         this.apply(this.console, third);
-        Assertions.assertThat(lines(this.online())).contains(
-                "CONSOLE applied changes from the editor session you opened:");
+        Assertions.assertThat(this.lines(this.online())).contains(
+                this.line(MessageKey.EDITOR_APPLIED_BY, "name", "CONSOLE"));
         final int told = this.online().messages().size();
         this.editorSockets.last().frame("{\"type\":\"changes\",\"code\":\"" + third + "\"}");
         this.editorSockets.last().frame("{\"type\":\"changes\",\"code\":\"" + first + "\"}");
@@ -132,8 +133,8 @@ class EditorWatcherTest extends EditorTest {
 
         this.editorSockets.last().frame("{\"type\":\"changes\",\"code\":\"" + code + "\"}");
 
-        eventually(() -> lines(this.online()).contains(
-                "Nothing was changed: you may not change settings."));
+        eventually(() -> this.lines(this.online()).contains(
+                this.line(MessageKey.EDITOR_APPLY_FORBIDDEN, "sections", "settings")));
         eventually(() -> this.site.result(code) != null);
         Assertions.assertThat(this.result(session, code).get("outcome").getAsString())
                 .isEqualTo("refused");
@@ -206,20 +207,20 @@ class EditorWatcherTest extends EditorTest {
     @Test
     void settingsDecideWhetherToWatch() throws Exception {
         this.watched();
-        Files.writeString(this.dir.resolve("config.yml"), "web:\n  url: '" + this.site.url()
+        TestConfig.write(this.dir, "web:\n  url: '" + this.site.url()
                 + "'\n  token: other\n");
         this.config.reload();
         this.editorWatcher.check();
         Assertions.assertThat(this.watching()).as("the token changed").isFalse();
 
-        Files.writeString(this.dir.resolve("config.yml"), "web:\n  url: '" + this.site.url()
+        TestConfig.write(this.dir, "web:\n  url: '" + this.site.url()
                 + "'\n  token: other\n  live-apply: false\n");
         this.config.reload();
         this.site.token("other");
         final int connections = this.editorSockets.connections().size();
         this.open(this.alex, "");
         Assertions.assertThat(this.editorSockets.connections()).hasSize(connections);
-        Assertions.assertThat(lines(this.alex)).noneMatch(line -> line.contains("by itself"));
+        this.neverSaid(this.alex, MessageKey.EDITOR_LIVE);
         Assertions.assertThat(this.watching()).isFalse();
     }
 
@@ -229,23 +230,25 @@ class EditorWatcherTest extends EditorTest {
         this.editorSockets.last().drop(EditorSocket.ABNORMAL);
         eventually(() -> this.editorSockets.connections().size() == 2);
         this.editorSockets.refusing(true);
+        final int down = this.editorSockets.attempts();
         this.editorSockets.last().drop(EditorSocket.ABNORMAL);
-        Thread.sleep(100);
+        // Tried again and again while the site is down, and connected once it is back.
+        eventually(() -> this.editorSockets.attempts() >= down + 2);
         this.editorSockets.refusing(false);
         eventually(() -> this.editorSockets.connections().size() == 3);
         Assertions.assertThat(this.log.entries("warn")).hasSizeLessThanOrEqualTo(2);
 
+        // A stopped watch never connects again, so the count is final once it is gone.
+        final int replaced = this.editorSockets.attempts();
         this.editorSockets.last().drop(EditorSocket.REPLACED);
-        Thread.sleep(100);
-        Assertions.assertThat(this.editorSockets.connections()).hasSize(3);
-        Assertions.assertThat(this.watching()).isFalse();
+        eventually(() -> !this.watching());
+        Assertions.assertThat(this.editorSockets.attempts()).isEqualTo(replaced);
 
         this.watched();
-        final int connections = this.editorSockets.connections().size();
+        final int expired = this.editorSockets.attempts();
         this.editorSockets.last().drop(EditorSocket.EXPIRED);
-        Thread.sleep(100);
-        Assertions.assertThat(this.editorSockets.connections()).hasSize(connections);
-        Assertions.assertThat(this.watching()).isFalse();
+        eventually(() -> !this.watching());
+        Assertions.assertThat(this.editorSockets.attempts()).isEqualTo(expired);
     }
 
     @Test
@@ -254,10 +257,10 @@ class EditorWatcherTest extends EditorTest {
             this.editorSockets.refuseWith(status);
             final int before = this.editorSockets.attempts();
             this.open(this.alex, "");
-            Thread.sleep(100);
+            // Refused for good: the watch is gone after its one attempt, so none can follow.
+            eventually(() -> this.editorSockets.attempts() > before && !this.watching());
             Assertions.assertThat(this.editorSockets.attempts()).as("%s", status)
                     .isEqualTo(before + 1);
-            Assertions.assertThat(this.watching()).isFalse();
         }
         this.editorSockets.refuseWith(429);
         final int before = this.editorSockets.attempts();

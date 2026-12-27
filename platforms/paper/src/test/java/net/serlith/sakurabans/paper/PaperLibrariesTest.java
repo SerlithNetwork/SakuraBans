@@ -23,7 +23,8 @@ class PaperLibrariesTest {
     @Test
     void geoIpsReaderIsResolvedByPaper() throws IOException {
         // Eager, like the other libraries; only loaded where geoip.enabled is true.
-        Assertions.assertThat(libraries()).contains("com.maxmind.db:maxmind-db:4.2.0");
+        Assertions.assertThat(libraries())
+                .anyMatch(line -> line.startsWith("com.maxmind.db:maxmind-db:"));
     }
 
     @Test

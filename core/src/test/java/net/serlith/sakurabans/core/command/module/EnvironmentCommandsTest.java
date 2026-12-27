@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.command.module;
 
 import net.serlith.sakurabans.core.RecordingLogger;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -38,21 +39,28 @@ class EnvironmentCommandsTest extends EditorTest {
         return this.console.texts();
     }
 
+    private String fromEnvironment(final String source, final String key, final String value) {
+        return this.rendered(MessageKey.SETTINGS_EFFECTIVE_ENVIRONMENT_ENTRY, "source", source,
+                "key", key, "value", value);
+    }
+
     @Test
     void effectiveListsTheEnvironmentByNameWithoutSecrets() {
         final List<String> lines = this.lines("sb settings list --effective");
 
+        final String hidden = this.rendered(MessageKey.SETTINGS_SECRET_SET);
         Assertions.assertThat(lines).contains(
-                "SakuraBans ...🖉 Set by the environment (3; file-level settings, they win over"
-                        + " config.yml and storage.yml)",
-                " - SAKURABANS_SERVER_CATEGORIES sets server.categories: [survival]",
-                " - SAKURABANS_STORAGE_PASSWORD sets storage.password: (set, hidden)",
-                " - SAKURABANS_WEB_TOKEN sets web.token: (set, hidden)");
+                this.rendered(MessageKey.SETTINGS_EFFECTIVE_ENVIRONMENT_HEADER, "count", 3),
+                this.fromEnvironment("SAKURABANS_SERVER_CATEGORIES", "server.categories",
+                        "[survival]"),
+                this.fromEnvironment("SAKURABANS_STORAGE_PASSWORD", "storage.password", hidden),
+                this.fromEnvironment("SAKURABANS_WEB_TOKEN", "web.token", hidden));
         Assertions.assertThat(String.join("\n", lines)).doesNotContain(PASSWORD, TOKEN);
         // The environment decided the server's categories, so the scopes follow.
         Assertions.assertThat(this.config.settings().server().categories())
                 .containsExactly("survival");
-        Assertions.assertThat(lines.getFirst()).contains("category:survival");
+        Assertions.assertThat(lines.getFirst()).matches(this.saying(
+                MessageKey.SETTINGS_EFFECTIVE_HEADER)).contains("category:survival");
     }
 
     @Test

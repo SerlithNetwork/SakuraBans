@@ -105,11 +105,12 @@ class PunishmentCountsTest extends ServiceTest {
         Assertions.assertThat(this.counts.totals().orElseThrow().totalBans()).isZero();
         this.punish(PunishmentType.BAN);
 
-        this.now.set(this.now.get().plus(Duration.ofMinutes(1)));
+        final Duration half = this.config.settings().placeholders().refresh().dividedBy(2);
+        this.now.set(this.now.get().plus(half));
         this.counts.refreshIfDue().join();
         Assertions.assertThat(this.counts.totals().orElseThrow().totalBans()).isZero();
 
-        this.now.set(this.now.get().plus(Duration.ofMinutes(1)));
+        this.now.set(this.now.get().plus(half));
         this.counts.refreshIfDue().join();
         Assertions.assertThat(this.counts.totals().orElseThrow().totalBans()).isOne();
     }

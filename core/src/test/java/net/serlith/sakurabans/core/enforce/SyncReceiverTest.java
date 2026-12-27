@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.Lockdown;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.model.SubjectType;
@@ -81,8 +82,8 @@ class SyncReceiverTest extends ServiceTest {
 
         Assertions.assertThat(this.steve.disconnectReason()).isPresent();
         Assertions.assertThat(texts(this.banStaff)).hasSize(before + 1).last()
-                .satisfies(text -> Assertions.assertThat(text).contains("Mod", "banned",
-                        "Steve"));
+                .matches(this.saying(MessageKey.NOTIFY_BAN, "silent", "", "operator", "Mod",
+                        "victim", "Steve"));
     }
 
     @ParameterizedTest
@@ -106,14 +107,15 @@ class SyncReceiverTest extends ServiceTest {
         Assertions.assertThat(silentBanStaff.messages()).hasSize(silent + (told ? 1 : 0));
         if (visibility == Visibility.SILENT) {
             Assertions.assertThat(texts(silentBanStaff)).last()
-                    .satisfies(text -> Assertions.assertThat(text).contains("[Silent]",
-                            "banned", "Steve"));
+                    .matches(this.saying(MessageKey.NOTIFY_BAN, "silent",
+                            this.rendered(MessageKey.NOTIFY_SILENT_TAG), "victim", "Steve"));
         }
         Assertions.assertThat(this.platform.consoleMessages())
                 .hasSize(console + (visibility == Visibility.QUIET ? 0 : 1));
         if (visibility == Visibility.HIDDEN) {
             Assertions.assertThat(plain(this.platform.consoleMessages().getLast()))
-                    .contains("[Hidden]", "banned", "Steve");
+                    .matches(this.saying(MessageKey.NOTIFY_BAN, "silent",
+                            this.rendered(MessageKey.NOTIFY_HIDDEN_TAG), "victim", "Steve"));
         }
     }
 
@@ -126,7 +128,7 @@ class SyncReceiverTest extends ServiceTest {
         this.handle(new SyncPacket.PunishmentEnforcePacket(warn.id(), null, visibility));
 
         final long warned = texts(this.steve).stream().skip(before)
-                .filter(text -> text.contains("Warned")).count();
+                .filter(this.saying(MessageKey.VICTIM_WARNED)).count();
         Assertions.assertThat(warned).isEqualTo(visibility == Visibility.QUIET ? 0 : 1);
     }
 
@@ -148,8 +150,8 @@ class SyncReceiverTest extends ServiceTest {
         Assertions.assertThat(this.service.cachedMute(STEVE)).isEmpty();
         Assertions.assertThat(this.revokeStaff.messages()).hasSize(revoke);
         Assertions.assertThat(texts(this.silentRevokeStaff)).hasSize(silent + 1).last()
-                .satisfies(text -> Assertions.assertThat(text).contains("unmuted", "Steve",
-                        "[Silent]"));
+                .matches(this.saying(MessageKey.NOTIFY_UNMUTE, "silent",
+                        this.rendered(MessageKey.NOTIFY_SILENT_TAG), "victim", "Steve"));
     }
 
     @Test

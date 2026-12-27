@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.ActorSources;
 import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.LoginAttempt;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 class NotificationServiceTest extends ServiceTest {
 
@@ -80,20 +82,51 @@ class NotificationServiceTest extends ServiceTest {
         return this.platform.consoleMessages().stream().map(ServiceTest::plain).toList();
     }
 
+    private String silent() {
+        return this.rendered(MessageKey.NOTIFY_SILENT_TAG);
+    }
+
+    private String hidden() {
+        return this.rendered(MessageKey.NOTIFY_HIDDEN_TAG);
+    }
+
+    /** What staff read of a ban of Steve: {@code tag} is empty for a loud one. */
+    private Predicate<String> banned(final String operator, final String tag) {
+        return this.saying(MessageKey.NOTIFY_BAN, "silent", tag, "operator", operator, "victim",
+                "Steve");
+    }
+
+    private Predicate<String> unbanned(final String revoker, final String tag) {
+        return this.saying(MessageKey.NOTIFY_UNBAN, "silent", tag, "revoker", revoker, "victim",
+                "Steve");
+    }
+
+    /** The public line of a revocation by Mod. */
+    private String lifted(final MessageKey key, final String suffix) {
+        return this.rendered(key, "victim", "Steve", "revoker", "Mod", "revoke_reason_suffix",
+                suffix);
+    }
+
+    /** {@code <revoke_reason_suffix>} of a notice or a public line. */
+    private String because(final MessageKey suffix, final String reason) {
+        return this.rendered(suffix, "revoke_reason", reason);
+    }
+
     @Test
     void normalPunishmentsReachNotifyHolders() {
         this.ban(Visibility.NORMAL);
 
-        Assertions.assertThat(texts(this.normalStaff)).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("Mod", "banned", "Steve", "xray")
-                        .doesNotContain("[Silent]"));
+        Assertions.assertThat(texts(this.normalStaff)).singleElement()
+                .matches(this.saying(MessageKey.NOTIFY_BAN, "silent", "", "operator", "Mod",
+                        "victim", "Steve", "reason", "xray"));
         Assertions.assertThat(texts(this.silentStaff)).hasSize(1);
         // Without the notify node, the public line.
         Assertions.assertThat(texts(this.silentOnlyStaff)).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Steve was banned by Mod (permanent): xray");
+                .isEqualTo(this.rendered(MessageKey.BROADCAST_BAN, "victim", "Steve",
+                        "operator", "Mod", "duration", this.rendered(MessageKey.TIME_PERMANENT),
+                        "reason", "xray"));
         Assertions.assertThat(texts(this.player)).isEqualTo(texts(this.silentOnlyStaff));
-        Assertions.assertThat(this.console()).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("Mod banned Steve"));
+        Assertions.assertThat(this.console()).singleElement().matches(this.banned("Mod", ""));
     }
 
     @Test
@@ -102,11 +135,10 @@ class NotificationServiceTest extends ServiceTest {
 
         Assertions.assertThat(this.normalStaff.messages()).isEmpty();
         Assertions.assertThat(texts(this.silentStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text)
-                        .startsWith("SakuraBans ...🖉 [Silent]"));
+                .matches(this.banned("Mod", this.silent()));
         Assertions.assertThat(texts(this.silentOnlyStaff)).hasSize(1);
         Assertions.assertThat(this.console()).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("[Silent]"));
+                .matches(this.banned("Mod", this.silent()));
     }
 
     @Test
@@ -116,9 +148,7 @@ class NotificationServiceTest extends ServiceTest {
         Assertions.assertThat(this.normalStaff.messages()).isEmpty();
         Assertions.assertThat(this.silentStaff.messages()).isEmpty();
         Assertions.assertThat(this.console()).singleElement()
-                .satisfies(text -> Assertions.assertThat(text)
-                        .startsWith("SakuraBans ...🖉 [Hidden] Mod banned Steve")
-                        .doesNotContain("[Silent]"));
+                .matches(this.banned("Mod", this.hidden()));
     }
 
     @Test
@@ -145,11 +175,12 @@ class NotificationServiceTest extends ServiceTest {
         this.revoke(ban, Visibility.NORMAL);
 
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text)
-                        .isEqualTo("SakuraBans ...🖉 Mod unbanned Steve"));
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_UNBAN, "silent", "", "revoker",
+                        "Mod", "victim", "Steve", "revoke_reason_suffix", ""));
         Assertions.assertThat(texts(this.silentStaff)).hasSize(1);
         Assertions.assertThat(texts(this.silentOnlyStaff)).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Steve was unbanned by Mod");
+                .isEqualTo(this.rendered(MessageKey.BROADCAST_UNBAN, "victim", "Steve",
+                        "revoker", "Mod", "revoke_reason_suffix", ""));
         Assertions.assertThat(texts(this.player)).isEqualTo(texts(this.silentOnlyStaff));
     }
 
@@ -159,13 +190,12 @@ class NotificationServiceTest extends ServiceTest {
 
         // One notice each, of the ban; none of the revocation for the basic node.
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("banned"));
+                .matches(this.banned("Mod", ""));
         // The silent-only holder got the public line of the ban, then the silent notice.
         Assertions.assertThat(texts(this.silentOnlyStaff)).hasSize(2).last()
-                .satisfies(text -> Assertions.assertThat(text)
-                        .startsWith("SakuraBans ...🖉 [Silent] Mod unbanned Steve"));
+                .matches(this.unbanned("Mod", this.silent()));
         Assertions.assertThat(texts(this.silentStaff)).hasSize(2).last()
-                .satisfies(text -> Assertions.assertThat(text).contains("[Silent]", "unbanned"));
+                .matches(this.unbanned("Mod", this.silent()));
     }
 
     @Test
@@ -174,18 +204,19 @@ class NotificationServiceTest extends ServiceTest {
 
         Assertions.assertThat(this.normalStaff.messages()).isEmpty();
         Assertions.assertThat(this.silentOnlyStaff.messages()).isEmpty();
-        Assertions.assertThat(this.console()).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("[Hidden] Mod unbanned Steve"));
+        Assertions.assertThat(this.console()).singleElement()
+                .matches(this.unbanned("Mod", this.hidden()));
     }
 
     @Test
     void revocationsShowTheirReasonWhenThereIsOne() {
         this.revoke(this.ban(Visibility.QUIET), Visibility.NORMAL, "appealed");
 
-        Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Mod unbanned Steve: appealed");
-        Assertions.assertThat(this.console()).singleElement()
-                .isEqualTo("SakuraBans ...🖉 Mod unbanned Steve: appealed");
+        final String notice = this.rendered(MessageKey.NOTIFY_UNBAN, "silent", "", "revoker",
+                "Mod", "victim", "Steve", "revoke_reason_suffix",
+                this.because(MessageKey.NOTIFY_REVOKE_REASON_SUFFIX, "appealed"));
+        Assertions.assertThat(texts(this.normalStaff)).containsExactly(notice);
+        Assertions.assertThat(this.console()).containsExactly(notice);
     }
 
     @Test
@@ -215,20 +246,20 @@ class NotificationServiceTest extends ServiceTest {
 
         // Online staff are told; the console only got its reply.
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("Console banned Steve"));
+                .matches(this.banned(this.consoleName(), ""));
         Assertions.assertThat(this.console()).isEmpty();
 
         // Another instance's console has no reply: it prints the notice.
         this.notifications.created(ban, Visibility.NORMAL,
                 NotificationService.Origin.OTHER_INSTANCE);
         Assertions.assertThat(this.console()).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("Console banned Steve"));
+                .matches(this.banned(this.consoleName(), ""));
 
         this.service.revoke(RevocationRequest.builder(RevocationTarget.ById.of(ban.id()),
                 CONSOLE).build()).join();
         Assertions.assertThat(this.console()).hasSize(1);
         Assertions.assertThat(texts(this.normalStaff)).hasSize(3).last()
-                .satisfies(text -> Assertions.assertThat(text).contains("Console unbanned"));
+                .matches(this.unbanned(this.consoleName(), ""));
     }
 
     @Test
@@ -243,7 +274,7 @@ class NotificationServiceTest extends ServiceTest {
                 .grant(Permissions.notify(PunishmentType.BAN));
         this.ban(Actor.of(PlayerOperator.of(ALEX, "Alex"), "api:hydra"), Visibility.NORMAL);
         Assertions.assertThat(texts(operator)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("Alex banned Steve"));
+                .matches(this.banned("Alex", ""));
         Assertions.assertThat(this.console()).hasSize(2);
     }
 
@@ -262,8 +293,7 @@ class NotificationServiceTest extends ServiceTest {
 
         eventually(() -> this.normalStaff.messages().size() == 1);
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("Mod banned Alex")
-                        .doesNotContain(ALEX.toString()));
+                .matches(this.saying(MessageKey.NOTIFY_BAN, "operator", "Mod", "victim", "Alex"));
         Assertions.assertThat(this.names.name(ALEX)).contains("Alex");
 
         // Unknown everywhere: the UUID, as before.
@@ -281,10 +311,11 @@ class NotificationServiceTest extends ServiceTest {
 
         // Not the type of its node: the public line.
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text)
-                        .startsWith("SakuraBans ...🖉 Steve was warned by Mod"));
+                .matches(this.saying(MessageKey.BROADCAST_WARN, "victim", "Steve", "operator",
+                        "Mod"));
         Assertions.assertThat(this.console()).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("warned"));
+                .matches(this.saying(MessageKey.NOTIFY_WARN, "operator", "Mod", "victim",
+                        "Steve"));
     }
 
     @Test
@@ -322,8 +353,10 @@ class NotificationServiceTest extends ServiceTest {
         this.notifications.attemptedChat(steve, mute, "hello");
 
         Assertions.assertThat(texts(watcher)).satisfiesExactly(
-                text -> Assertions.assertThat(text).contains("Steve tried to join"),
-                text -> Assertions.assertThat(text).contains("Steve tried to chat", "hello"));
+                text -> Assertions.assertThat(text)
+                        .matches(this.saying(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve")),
+                text -> Assertions.assertThat(text).matches(this.saying(
+                        MessageKey.NOTIFY_ATTEMPT_CHAT, "name", "Steve", "message", "hello")));
         Assertions.assertThat(this.console()).hasSize(2);
         Assertions.assertThat(this.published).satisfiesExactly(
                 packet -> Assertions.assertThat(packet)
@@ -348,16 +381,16 @@ class NotificationServiceTest extends ServiceTest {
         Assertions.assertThat(this.normalStaff.messages()).isEmpty();
         Assertions.assertThat(this.player.messages()).isEmpty();
         Assertions.assertThat(texts(this.silentOnlyStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("[Silent]", "banned"));
+                .matches(this.banned("Mod", this.silent()));
         Assertions.assertThat(this.console()).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("[Silent]"));
+                .matches(this.banned("Mod", this.silent()));
 
         this.notifications.created(ban, Visibility.HIDDEN,
                 NotificationService.Origin.OTHER_INSTANCE);
         Assertions.assertThat(this.normalStaff.messages()).isEmpty();
         Assertions.assertThat(this.silentOnlyStaff.messages()).hasSize(1);
         Assertions.assertThat(this.console()).hasSize(2).last()
-                .satisfies(text -> Assertions.assertThat(text).contains("[Hidden]"));
+                .matches(this.banned("Mod", this.hidden()));
     }
 
     private void publicTypes(final String... types) {
@@ -385,13 +418,14 @@ class NotificationServiceTest extends ServiceTest {
         this.punish(PunishmentType.MUTE, Visibility.NORMAL);
 
         Assertions.assertThat(texts(steve)).hasSize(2)
-                .anySatisfy(text -> Assertions.assertThat(text).contains("Muted", "Staff: Mod"))
-                .anySatisfy(text -> Assertions.assertThat(text)
-                        .isEqualTo("SakuraBans ...🖉 Steve was muted by Mod (permanent): xray"));
+                .anyMatch(this.saying(MessageKey.VICTIM_MUTED, "operator", "Mod"))
+                .contains(this.rendered(MessageKey.BROADCAST_MUTE, "victim", "Steve",
+                        "operator", "Mod", "duration", this.rendered(MessageKey.TIME_PERMANENT),
+                        "reason", "xray"));
         // The operator got the command reply, not the line.
         Assertions.assertThat(this.platform.online(MOD).orElseThrow().messages()).isEmpty();
-        Assertions.assertThat(this.console()).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("Mod muted Steve"));
+        Assertions.assertThat(this.console()).singleElement().matches(this.saying(
+                MessageKey.NOTIFY_MUTE, "operator", "Mod", "victim", "Steve"));
     }
 
     @Test
@@ -401,10 +435,10 @@ class NotificationServiceTest extends ServiceTest {
         this.punish(PunishmentType.KICK, Visibility.NORMAL);
 
         Assertions.assertThat(texts(this.player)).hasSize(2)
-                .satisfiesExactly(text -> Assertions.assertThat(text)
-                                .startsWith("SakuraBans ...🖉 Steve was warned by Mod"),
-                        text -> Assertions.assertThat(text)
-                                .startsWith("SakuraBans ...🖉 Steve was kicked by Mod"));
+                .satisfiesExactly(text -> Assertions.assertThat(text).matches(this.saying(
+                                MessageKey.BROADCAST_WARN, "victim", "Steve", "operator", "Mod")),
+                        text -> Assertions.assertThat(text).matches(this.saying(
+                                MessageKey.BROADCAST_KICK, "victim", "Steve", "operator", "Mod")));
     }
 
     @Test
@@ -414,11 +448,11 @@ class NotificationServiceTest extends ServiceTest {
         this.ban(Visibility.NORMAL);
         Assertions.assertThat(this.player.messages()).isEmpty();
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("Mod banned Steve"));
+                .matches(this.banned("Mod", ""));
 
         this.punish(PunishmentType.MUTE, Visibility.NORMAL);
         Assertions.assertThat(texts(this.player)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("was muted"));
+                .matches(this.saying(MessageKey.BROADCAST_MUTE, "victim", "Steve"));
     }
 
     @Test
@@ -474,10 +508,12 @@ class NotificationServiceTest extends ServiceTest {
         this.revoke(warn, Visibility.NORMAL, "mistake");
 
         Assertions.assertThat(texts(this.player)).containsExactly(
-                "SakuraBans ...🖉 Steve was unbanned by Mod",
-                "SakuraBans ...🖉 Steve was unbanned by Mod: appealed",
-                "SakuraBans ...🖉 Steve was unmuted by Mod",
-                "SakuraBans ...🖉 A warning of Steve was removed by Mod: mistake");
+                this.lifted(MessageKey.BROADCAST_UNBAN, ""),
+                this.lifted(MessageKey.BROADCAST_UNBAN,
+                        this.because(MessageKey.NOTIFY_REVOKE_REASON_SUFFIX, "appealed")),
+                this.lifted(MessageKey.BROADCAST_UNMUTE, ""),
+                this.lifted(MessageKey.BROADCAST_UNWARN,
+                        this.because(MessageKey.NOTIFY_REVOKE_REASON_SUFFIX, "mistake")));
     }
 
     @Test
@@ -496,14 +532,14 @@ class NotificationServiceTest extends ServiceTest {
                 ServerScope.of("survival"), false);
 
         Assertions.assertThat(texts(this.normalStaff)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("banned"));
+                .matches(this.banned("Mod", ""));
         Assertions.assertThat(texts(this.player)).singleElement()
-                .satisfies(text -> Assertions.assertThat(text).contains("was banned"));
+                .matches(this.saying(MessageKey.BROADCAST_BAN, "victim", "Steve"));
 
         this.punish(PunishmentType.WARN, PlayerVictim.of(STEVE), MODERATOR, Visibility.NORMAL,
                 ServerScope.of("lobby"), false);
         Assertions.assertThat(texts(this.player)).last()
-                .satisfies(text -> Assertions.assertThat(text).contains("was warned"));
+                .matches(this.saying(MessageKey.BROADCAST_WARN, "victim", "Steve"));
     }
 
     @Test
@@ -543,8 +579,8 @@ class NotificationServiceTest extends ServiceTest {
                 Visibility.NORMAL, null, false);
 
         Assertions.assertThat(texts(this.player)).singleElement().satisfies(text ->
-                Assertions.assertThat(text).contains("was banned").doesNotContain("203.")
-                        .contains("*.*.*.*"));
+                Assertions.assertThat(text).matches(this.saying(MessageKey.BROADCAST_BAN))
+                        .doesNotContain("203.").contains("*.*.*.*"));
         Assertions.assertThat(texts(viewer)).isEqualTo(texts(this.player));
         // The staff notice still shows it in full to who may.
         Assertions.assertThat(texts(staff)).singleElement()
@@ -562,9 +598,11 @@ class NotificationServiceTest extends ServiceTest {
                 Visibility.NORMAL, NotificationService.Origin.OTHER_INSTANCE);
 
         Assertions.assertThat(texts(this.player)).hasSize(4).satisfiesExactly(
-                text -> Assertions.assertThat(text).contains("was banned"),
-                text -> Assertions.assertThat(text).contains("was banned"),
-                text -> Assertions.assertThat(text).contains("was unbanned"),
-                text -> Assertions.assertThat(text).contains("was unbanned"));
+                text -> Assertions.assertThat(text).matches(this.saying(MessageKey.BROADCAST_BAN)),
+                text -> Assertions.assertThat(text).matches(this.saying(MessageKey.BROADCAST_BAN)),
+                text -> Assertions.assertThat(text)
+                        .matches(this.saying(MessageKey.BROADCAST_UNBAN)),
+                text -> Assertions.assertThat(text)
+                        .matches(this.saying(MessageKey.BROADCAST_UNBAN)));
     }
 }

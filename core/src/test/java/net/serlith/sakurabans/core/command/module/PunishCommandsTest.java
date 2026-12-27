@@ -2,11 +2,13 @@ package net.serlith.sakurabans.core.command.module;
 
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.command.PunishFlags;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
@@ -46,7 +48,8 @@ class PunishCommandsTest extends CommandTest {
         Assertions.assertThat(ban.expiresAt()).contains(this.now.get().plus(Duration.ofDays(7)));
         Assertions.assertThat(ban.operator()).isEqualTo(ConsoleOperator.INSTANCE);
         Assertions.assertThat(ban.source()).isEqualTo("console");
-        Assertions.assertThat(this.console.last()).contains("Banned Steve", "griefing at spawn");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve", "reason",
+                "griefing at spawn");
         Assertions.assertThat(online.disconnectReason()).isPresent();
     }
 
@@ -56,7 +59,7 @@ class PunishCommandsTest extends CommandTest {
                 Permissions.temporary(PunishmentType.BAN));
 
         this.run(helper, "ban Steve -r spam");
-        Assertions.assertThat(helper.last()).contains("don't have permission");
+        this.saidLast(helper, MessageKey.ERROR_NO_PERMISSION);
         this.run(helper, "tempban Steve 1h -r spam");
 
         Assertions.assertThat(this.only().expiresAt()).isPresent();
@@ -73,7 +76,8 @@ class PunishCommandsTest extends CommandTest {
         });
         this.run(this.console, "ban Alex griefing");
         // A bare word is neither a flag nor a reason: Cloud shows the usage.
-        Assertions.assertThat(this.console.last()).contains("Usage: /ban <target>");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_EXCEPTION_INVALID_SYNTAX)).contains("/ban <target>");
     }
 
     @Test
@@ -84,7 +88,8 @@ class PunishCommandsTest extends CommandTest {
         for (final String flag : List.of("-s", "--hide", "-o", "--skip", "-I", "--shadow")) {
             mod.clear();
             this.run(mod, "mute Steve " + flag + " -r spam");
-            Assertions.assertThat(mod.last()).as(flag).contains("You can't use the flag");
+            Assertions.assertThat(mod.last()).as(flag).matches(this.holding(
+                    MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         }
         Assertions.assertThat(this.all()).isEmpty();
 
@@ -101,7 +106,8 @@ class PunishCommandsTest extends CommandTest {
                 Permissions.flag(PunishmentType.MUTE, PunishFlags.SHADOW));
 
         this.run(mod, "ban Steve --shadow -r spam");
-        Assertions.assertThat(mod.last()).contains("Unknown flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_UNKNOWN));
         this.run(mod, "mute Steve -r spam");
         Assertions.assertThat(this.only().shadow()).isFalse();
         this.run(this.console, "unmute Steve");
@@ -138,14 +144,15 @@ class PunishCommandsTest extends CommandTest {
         final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod",
                 Permissions.punish(PunishmentType.WARN));
         this.run(mod, "warn Steve --sender Discord -r spam");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
 
         this.run(this.console, "warn Steve --sender Discord -r spam");
         Assertions.assertThat(this.only().operator()).isEqualTo(CustomOperator.of("Discord", null));
 
         this.console.clear();
         this.run(this.console, "warn Steve --sender-uuid " + MOD + " -r again");
-        Assertions.assertThat(this.console.last()).contains("--sender-uuid needs --sender");
+        this.saidLast(this.console, MessageKey.COMMAND_SENDER_NEEDS_NAME);
         this.run(this.console, "warn Steve --sender Mod --sender-uuid " + MOD + " -r again");
         Assertions.assertThat(this.all().getFirst().operator())
                 .isEqualTo(PlayerOperator.of(MOD, "Mod"));
@@ -153,11 +160,11 @@ class PunishCommandsTest extends CommandTest {
 
     @Test
     void reasonsAreRequiredWhenConfigured() {
-        // The default config requires none; PunishmentRulesTest covers REASON_REQUIRED itself.
+        // The tests' config requires none; PunishmentRulesTest covers REASON_REQUIRED itself.
         this.platform.join(STEVE, "Steve", this.home);
         this.run(this.console, "kick Steve");
 
-        Assertions.assertThat(this.only().reason()).isEqualTo("No reason specified");
+        Assertions.assertThat(this.only().reason()).isEqualTo(TestConfig.DEFAULT_REASON);
     }
 
     @Test
@@ -171,7 +178,7 @@ class PunishCommandsTest extends CommandTest {
 
         this.console.clear();
         this.run(this.console, "ban 10.0.0.0/8 -r spam");
-        Assertions.assertThat(this.console.last()).contains("Banned 10.0.0.0/8");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "10.0.0.0/8");
     }
 
     @Test
@@ -182,7 +189,8 @@ class PunishCommandsTest extends CommandTest {
 
         this.console.clear();
         this.run(this.console, "ban Steve --server survival -r hacking");
-        Assertions.assertThat(this.console.last()).contains("already has an active ban");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_ALREADY_PUNISHED, "victim",
+                "Steve", "type", this.rendered(MessageKey.TYPE_BAN));
         this.run(this.console, "ban Steve --server survival -o -r hacking");
         Assertions.assertThat(this.all()).hasSize(2);
     }
@@ -194,15 +202,15 @@ class PunishCommandsTest extends CommandTest {
         this.console.clear();
 
         this.run(this.console, "ban Steve -d 1d --if-longer -r hacking");
-        Assertions.assertThat(this.console.last()).contains("isn't longer")
-                .doesNotContain("Use -o");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NOT_LONGER, "victim", "Steve");
 
         this.run(this.console, "ban Steve -d 30d --if-longer -r hacking");
-        Assertions.assertThat(this.console.last()).contains("Banned Steve",
-                "(replaced #" + first + ")");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve", "replaced",
+                this.rendered(MessageKey.PUNISH_REPLACED, "display_id", first));
 
         this.run(this.console, "ban Steve -d 1d -r hacking");
-        Assertions.assertThat(this.console.last()).contains("Use -o to replace it");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_ALREADY_PUNISHED, "victim",
+                "Steve");
     }
 
     @Test
@@ -218,8 +226,8 @@ class PunishCommandsTest extends CommandTest {
         this.now.set(this.now.get().plus(Duration.ofSeconds(30)));
         this.run(this.console, "mute Steve -r spam");
 
-        Assertions.assertThat(this.console.last())
-                .contains("Wait 4 minutes and 30 seconds before punishing again");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_COOLDOWN, "remaining",
+                this.lasting(Duration.ofSeconds(270)));
     }
 
     @Test
@@ -236,8 +244,8 @@ class PunishCommandsTest extends CommandTest {
         Assertions.assertThat(mute.operator()).isEqualTo(ConsoleOperator.INSTANCE);
         Assertions.assertThat(mute.source()).isEqualTo("rcon");
         this.run(rcon, "sakurabans audit");
-        Assertions.assertThat(String.join("\n", rcon.texts()))
-                .contains("by Console (remote console)");
+        this.said(rcon, MessageKey.AUDIT_ENTRY, "actor", this.consoleName(), "source",
+                this.rendered(MessageKey.SOURCE_RCON));
     }
 
     @Test
@@ -245,21 +253,20 @@ class PunishCommandsTest extends CommandTest {
         this.platform.join(STEVE, "Steve", this.home);
         this.run(this.console, "kick Steve -r being rude");
 
-        Assertions.assertThat(this.console.last()).contains("Kicked Steve: being rude #"
-                + this.only().displayId());
+        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason",
+                "being rude", "display_id", this.only().displayId());
     }
 
     @Test
     void unknownPlayersAndTemplatesAreExplained() {
         this.run(this.console, "ban Nobody");
-        Assertions.assertThat(this.console.last()).contains("Nobody is known as Nobody");
+        this.saidLast(this.console, MessageKey.COMMAND_UNKNOWN_TARGET, "input", "Nobody");
 
         this.run(this.console, "ban Steve --template spam");
-        Assertions.assertThat(this.console.last())
-                .contains("no template or reason shortcut called spam");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_NO_TEMPLATE, "name", "spam");
 
         this.run(this.console, "ban #3 -r spam");
-        Assertions.assertThat(this.console.last()).contains("not a punishment id");
+        this.saidLast(this.console, MessageKey.COMMAND_ID_NOT_ALLOWED);
     }
 
     @Test
@@ -283,7 +290,8 @@ class PunishCommandsTest extends CommandTest {
     void invalidEvidencePunishesNobody() {
         this.run(this.console, "ban Steve -e nonsense -r xray");
 
-        Assertions.assertThat(this.console.last()).contains("That doesn't work", "nonsense");
+        this.saidLast(this.console, MessageKey.COMMAND_INVALID);
+        Assertions.assertThat(this.console.last()).contains("nonsense");
         Assertions.assertThat(this.all()).isEmpty();
         this.run(this.console, "ban Steve -e https://example.com/ok -e nonsense -r xray");
         Assertions.assertThat(this.all()).isEmpty();
@@ -295,7 +303,8 @@ class PunishCommandsTest extends CommandTest {
                 Permissions.punish(PunishmentType.BAN));
 
         this.run(mod, "ban Steve -e https://example.com/clip -r xray");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         Assertions.assertThat(this.all()).isEmpty();
 
         mod.grant(Permissions.flag(PunishmentType.BAN, PunishFlags.EVIDENCE));
@@ -313,27 +322,29 @@ class PunishCommandsTest extends CommandTest {
                 Permissions.temporary(PunishmentType.MUTE));
 
         this.run(helper, "tempban Steve 1h -r spam");
-        Assertions.assertThat(helper.last()).contains("Banned Steve");
+        this.saidLast(helper, MessageKey.PUNISH_BAN, "victim", "Steve");
         this.run(helper, "tempmute Steve 1h -r spam");
-        Assertions.assertThat(helper.last()).contains("Muted Steve");
+        this.saidLast(helper, MessageKey.PUNISH_MUTE, "victim", "Steve");
         Assertions.assertThat(this.all()).hasSize(2).allSatisfy(punishment ->
                 Assertions.assertThat(punishment.expiresAt()).isPresent());
 
         this.known(ALEX, "Alex");
         this.run(helper, "ban Alex -d 1h -r spam");
-        Assertions.assertThat(helper.last()).contains("don't have permission");
+        this.saidLast(helper, MessageKey.ERROR_NO_PERMISSION);
         Assertions.assertThat(this.all()).hasSize(2);
     }
 
     @Test
     void durationsOverThousandYearsAreRefused() {
         this.run(this.console, "tempban Steve 106751991166d -r x");
-        Assertions.assertThat(this.console.last())
-                .contains("'106751991166d' is not a duration");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_DURATION, "input", "106751991166d"));
         this.run(this.console, "tempban Steve 100000000d -r x");
-        Assertions.assertThat(this.console.last()).contains("'100000000d' is not a duration");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_DURATION, "input", "100000000d"));
         this.run(this.console, "ban Steve -d 1001y -r x");
-        Assertions.assertThat(this.console.last()).contains("'1001y' is not a duration");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_DURATION, "input", "1001y"));
         Assertions.assertThat(this.all()).isEmpty();
 
         this.run(this.console, "tempban Steve 1000y -r x");
@@ -348,10 +359,10 @@ class PunishCommandsTest extends CommandTest {
             this.console.clear();
             this.run(this.console, "ban Steve " + flag + " -r x");
             Assertions.assertThat(this.console.last()).as(flag)
-                    .contains("is not a server or category name");
+                    .matches(this.saying(MessageKey.COMMAND_SCOPE_INVALID_NAME));
         }
         this.run(this.console, "ban Steve --server \"a:b\" -r x");
-        Assertions.assertThat(this.console.last()).contains("'a:b' is not a server");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_INVALID_NAME, "input", "a:b");
         // In quotes a good name is still that name.
         this.platform.join(STEVE, "Steve", this.home);
         this.run(this.console, "kick Steve --server \"lobby\" -r x");
@@ -360,17 +371,17 @@ class PunishCommandsTest extends CommandTest {
         this.run(this.console, "sb delete " + this.only().id() + " --confirm");
 
         this.run(this.console, "ban Steve --server nowhere -r x");
-        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER, "input", "nowhere");
         this.run(this.console, "ban Steve --category nothing -r x");
-        Assertions.assertThat(this.console.last()).contains("No category is called nothing");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_CATEGORY, "input", "nothing");
         this.run(this.console, "ban Steve --scope server:nowhere -r x");
-        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER, "input", "nowhere");
         this.run(this.console, "ban Steve --scope category:nothing -r x");
-        Assertions.assertThat(this.console.last()).contains("No category is called nothing");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_CATEGORY, "input", "nothing");
         this.run(this.console, "tempmute Steve 1h --server nowhere -r x");
-        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER, "input", "nowhere");
         this.run(this.console, "warn Steve -g --server nowhere -r x");
-        Assertions.assertThat(this.console.last()).contains("No server is called nowhere");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER, "input", "nowhere");
         Assertions.assertThat(this.all()).isEmpty();
     }
 
@@ -383,7 +394,7 @@ class PunishCommandsTest extends CommandTest {
         Assertions.assertThat(this.all()).hasSize(2);
 
         this.run(this.console, "warn Steve --server survival -r x");
-        Assertions.assertThat(this.console.last()).contains("No server is called survival");
+        this.saidLast(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER, "input", "survival");
         this.network("survival");
         this.run(this.console, "warn Steve --server survival -r x");
         this.run(this.console, "warn Steve --scope server:survival -r y");
@@ -394,18 +405,17 @@ class PunishCommandsTest extends CommandTest {
         // Lifting keeps taking what no server has: old punishments stay reachable.
         this.console.clear();
         this.run(this.console, "unban Steve --scope server:nowhere");
-        Assertions.assertThat(String.join("\n", this.console.texts()))
-                .doesNotContain("No server is called");
+        this.neverSaid(this.console, MessageKey.COMMAND_SCOPE_UNKNOWN_SERVER);
     }
 
     @Test
     void rangesOfOneAddressAreRefused() {
         this.run(this.console, "ban 203.0.113.9/32 -r x");
-        Assertions.assertThat(this.console.last())
-                .contains("203.0.113.9/32 is a single address", "punish 203.0.113.9 instead");
+        this.saidLast(this.console, MessageKey.COMMAND_RANGE_SINGLE_ADDRESS, "input",
+                "203.0.113.9/32", "address", "203.0.113.9");
         this.run(this.console, "ipmute \"2001:db8::1/128\" -r x");
-        Assertions.assertThat(this.console.last())
-                .contains("is a single address", "punish 2001:db8:0:0:0:0:0:1 instead");
+        this.saidLast(this.console, MessageKey.COMMAND_RANGE_SINGLE_ADDRESS, "address",
+                "2001:db8:0:0:0:0:0:1");
         Assertions.assertThat(this.all()).isEmpty();
 
         this.run(this.console, "ban 203.0.113.0/31 -r x");
@@ -413,8 +423,7 @@ class PunishCommandsTest extends CommandTest {
         // Looking up and lifting still take the form.
         this.console.clear();
         this.run(this.console, "unban 203.0.113.9/32");
-        Assertions.assertThat(String.join("\n", this.console.texts()))
-                .doesNotContain("is a single address");
+        this.neverSaid(this.console, MessageKey.COMMAND_RANGE_SINGLE_ADDRESS);
     }
 
     @Test
@@ -425,7 +434,7 @@ class PunishCommandsTest extends CommandTest {
             this.console.clear();
             this.run(this.console, "ban Steve -d 7d " + flags + " -r second");
             Assertions.assertThat(this.console.last()).as(flags)
-                    .contains("Give only one of -o", "-N");
+                    .matches(this.saying(MessageKey.COMMAND_OVERRIDE_CONFLICT));
         }
         Assertions.assertThat(this.only().reason()).isEqualTo("first");
     }
@@ -437,11 +446,11 @@ class PunishCommandsTest extends CommandTest {
                 .isEqualTo(this.config.settings().reasons().defaultReason())
                 .doesNotContain("\"");
 
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 "server:\n  name: lobby\nreasons:\n  require:\n    mute: true\n");
         Assertions.assertThat(this.config.reload()).isInstanceOf(ReloadResult.Reloaded.class);
         this.run(this.console, "mute Steve -r \"\"");
-        Assertions.assertThat(this.console.last()).contains("Give a reason");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_REASON_REQUIRED);
         // Quotes around words are still part of the text.
         this.run(this.console, "mute Steve -r \"said\" this");
         Assertions.assertThat(this.all()).filteredOn(p -> p.type() == PunishmentType.MUTE)
@@ -459,19 +468,20 @@ class PunishCommandsTest extends CommandTest {
                 "checkban -D_dash", "punish -D_dash misconduct"}) {
             this.console.clear();
             this.run(this.console, line);
-            Assertions.assertThat(this.console.last()).as(line)
-                    .contains("'-D_dash' starts with -", "in double quotes: \"-D_dash\"");
+            Assertions.assertThat(this.console.last()).as(line).matches(this.holding(
+                    MessageKey.COMMAND_CAPTION_SAKURABANS_TARGET_DASH, "input", "-D_dash"));
         }
         // A flag's short name where the target belongs is the same refusal, never a flag.
         this.run(this.console, "ban -s Steve -r x");
-        Assertions.assertThat(this.console.last()).contains("'-s' starts with -");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_TARGET_DASH, "input", "-s"));
         Assertions.assertThat(this.all()).isEmpty();
 
         this.run(this.console, "ban \"-D_dash\" -r x");
-        Assertions.assertThat(this.console.last()).contains("Banned -D_dash");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "-D_dash");
         Assertions.assertThat(this.only().victim()).isEqualTo(PlayerVictim.of(dashed));
         this.run(this.console, "unban \"-D_dash\"");
-        Assertions.assertThat(this.console.last()).contains("Unbanned -D_dash");
+        this.saidLast(this.console, MessageKey.REVOKE_BAN, "target", "-D_dash");
     }
 
     @Test
@@ -482,11 +492,11 @@ class PunishCommandsTest extends CommandTest {
         this.known(ALEX, "D-dash");
 
         this.run(this.console, "ban .D_dot -r x");
-        Assertions.assertThat(this.console.last()).contains("Banned .D_dot");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", ".D_dot");
         this.run(this.console, "mute D-dash -r x");
-        Assertions.assertThat(this.console.last()).contains("Muted D-dash");
+        this.saidLast(this.console, MessageKey.PUNISH_MUTE, "victim", "D-dash");
         this.run(this.console, "unban .D_dot");
-        Assertions.assertThat(this.console.last()).contains("Unbanned .D_dot");
+        this.saidLast(this.console, MessageKey.REVOKE_BAN, "target", ".D_dot");
     }
 
     @Test
@@ -507,17 +517,21 @@ class PunishCommandsTest extends CommandTest {
                         PunishFlags.OVERRIDE), "sakurabans.group.helper");
 
         this.run(helper, "ban Steve -d 2h -r x");
-        Assertions.assertThat(helper.last()).contains("Banned Steve (1 hour",
-                "(you asked for 2 hours; your limit shortened it to 1 hour)");
+        final String hour = this.lasting(Duration.ofHours(1));
+        final String hours = this.lasting(Duration.ofHours(2));
+        this.saidLast(helper, MessageKey.PUNISH_BAN, "victim", "Steve", "duration", hour,
+                "shortened", this.rendered(MessageKey.PUNISH_SHORTENED, "asked", hours,
+                        "duration", hour));
         this.run(helper, "ban Steve -o -r x");
-        Assertions.assertThat(helper.last())
-                .contains("(you asked for permanent; your limit shortened it to 1 hour)");
+        this.saidLast(helper, MessageKey.PUNISH_BAN, "shortened", this.rendered(
+                MessageKey.PUNISH_SHORTENED, "asked", this.rendered(MessageKey.TIME_PERMANENT),
+                "duration", hour));
         this.run(helper, "ban Steve -d 30m -o -r x");
-        Assertions.assertThat(helper.last()).contains("Banned Steve (30 minutes")
-                .doesNotContain("you asked for");
+        this.saidLast(helper, MessageKey.PUNISH_BAN, "victim", "Steve", "duration",
+                this.lasting(Duration.ofMinutes(30)), "shortened", "");
         // The console has no limit.
         this.run(this.console, "ban Steve -d 2h -o -r x");
-        Assertions.assertThat(this.console.last()).contains("Banned Steve (2 hours")
-                .doesNotContain("you asked for");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve", "duration", hours,
+                "shortened", "");
     }
 }

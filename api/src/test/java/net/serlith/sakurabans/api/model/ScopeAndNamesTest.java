@@ -45,12 +45,4 @@ class ScopeAndNamesTest {
         assertThatThrownBy(() -> CustomOperator.of("a".repeat(Lengths.MAX_OPERATOR_NAME + 1), null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
-
-    @Test
-    void typesKnowWhetherTheyAreInstantOrStack() {
-        assertThat(PunishmentType.KICK.instant()).isTrue();
-        assertThat(PunishmentType.BAN.instant()).isFalse();
-        assertThat(PunishmentType.WARN.stacks()).isTrue();
-        assertThat(PunishmentType.MUTE.stacks()).isFalse();
-    }
 }

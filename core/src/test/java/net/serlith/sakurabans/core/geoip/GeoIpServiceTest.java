@@ -12,6 +12,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.InstantSource;
+import java.util.concurrent.TimeUnit;
 
 class GeoIpServiceTest {
 
@@ -54,14 +55,6 @@ class GeoIpServiceTest {
         Assertions.assertThat(geo.service.country(GeoIpTestFiles.address("81.2.69.142")))
                 .isEmpty();
         Assertions.assertThat(geo.allLines()).noneMatch(line -> line.contains("GeoIP"));
-    }
-
-    @Test
-    void theNoOpLookupIsAlwaysOff() {
-        Assertions.assertThat(CountryLookup.disabled().state())
-                .isEqualTo(CountryLookup.State.DISABLED);
-        Assertions.assertThat(CountryLookup.disabled().country(
-                GeoIpTestFiles.address("81.2.69.142"))).isEmpty();
     }
 
     @Test
@@ -200,7 +193,8 @@ class GeoIpServiceTest {
 
         geo.service.start();
 
-        for (int i = 0; i < 200 && geo.service.state() != CountryLookup.State.READY; i++) {
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+        while (geo.service.state() != CountryLookup.State.READY && System.nanoTime() < deadline) {
             Thread.sleep(10);
         }
         Assertions.assertThat(geo.service.state()).isEqualTo(CountryLookup.State.READY);

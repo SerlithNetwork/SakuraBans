@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
@@ -43,12 +44,14 @@ class StrictBanScreenTest extends ServiceTest {
         Assertions.assertThat(this.login(ALEX, "Alex"))
                 .isInstanceOfSatisfying(LoginDecision.Denied.class, denied ->
                         Assertions.assertThat(plain(denied.screen()))
-                                .contains("Reason: cheating", "Expiration: permanent")
-                                .doesNotContain("Username", "Steve"));
+                                .matches(this.saying(MessageKey.SCREEN_IPBAN, "reason",
+                                        "cheating"))
+                                .doesNotContain("Steve"));
         Assertions.assertThat(this.login(STEVE, "Steve"))
                 .isInstanceOfSatisfying(LoginDecision.Denied.class, denied ->
                         Assertions.assertThat(plain(denied.screen()))
-                                .contains("Username: Steve", "Reason: cheating"));
+                                .matches(this.saying(MessageKey.SCREEN_BAN, "victim", "Steve",
+                                        "reason", "cheating")));
     }
 
     @Test
@@ -62,10 +65,13 @@ class StrictBanScreenTest extends ServiceTest {
 
         eventually(() -> steve.disconnectReason().isPresent()
                 && alex.disconnectReason().isPresent());
+        final String day = this.lasting(Duration.ofDays(1));
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .contains("Username: Steve", "Expiration: 1 day");
+                .matches(this.saying(MessageKey.SCREEN_BAN_TEMPORARY, "victim", "Steve",
+                        "remaining", day));
         Assertions.assertThat(plain(alex.disconnectReason().orElseThrow()))
-                .contains("Reason: cheating", "Expiration: 1 day")
-                .doesNotContain("Username", "Steve");
+                .matches(this.saying(MessageKey.SCREEN_IPBAN_TEMPORARY, "reason", "cheating",
+                        "remaining", day))
+                .doesNotContain("Steve");
     }
 }

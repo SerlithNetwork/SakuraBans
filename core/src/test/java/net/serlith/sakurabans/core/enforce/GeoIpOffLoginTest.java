@@ -9,6 +9,7 @@ import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.geoip.Country;
 import net.serlith.sakurabans.core.geoip.CountryLookup;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -60,7 +61,7 @@ class GeoIpOffLoginTest extends ServiceTest {
         Assertions.assertThat(this.loginGate.check(new LoginAttempt(STEVE, "Steve", this.home,
                 null)).join()).isInstanceOf(LoginDecision.Allowed.class);
         eventually(() -> staff.messages().stream()
-                .anyMatch(message -> plain(message).contains("known alts")));
+                .anyMatch(this.showing(MessageKey.NOTIFY_ALTS_JOIN)));
 
         this.service.punish(DraftPunishment.builder(PunishmentType.BAN, PlayerVictim.of(STEVE),
                 MODERATOR).reason("cheating").build(), PunishOptions.defaults()).join();
@@ -70,8 +71,9 @@ class GeoIpOffLoginTest extends ServiceTest {
                 Assertions.assertThat(denied.denial())
                         .isEqualTo(PlayerDenyEvent.Denial.LOGIN_BANNED));
         Assertions.assertThat(plain(staff.messages().getLast()))
-                .isEqualTo("SakuraBans ...🖉 Steve tried to join but is banned (permanent, by Mod):"
-                        + " cheating");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve",
+                        "duration", this.rendered(MessageKey.TIME_PERMANENT), "operator", "Mod",
+                        "reason", "cheating"));
 
         Assertions.assertThat(this.lookups.get()).isZero();
     }

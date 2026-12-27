@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.ServerScope;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -100,8 +101,9 @@ class EditorScopesTest extends EditorTest {
                 {"format": 1, "settings": [{"scope": "server:skywars", "expectedVersion": 0,
                   "set": {"enforcement.address-strictness": "STRICT"}}]}
                 """));
-        Assertions.assertThat(level).element(1).asString()
-                .startsWith("- settings[0].set.enforcement.address-strictness:");
+        Assertions.assertThat(level).hasSize(2);
+        this.saidLast(this.console, MessageKey.EDITOR_APPLY_INVALID_ENTRY, "path",
+                "settings[0].set.enforcement.address-strictness");
     }
 
     @Test
@@ -129,17 +131,19 @@ class EditorScopesTest extends EditorTest {
 
         final String code = this.save(session, pin.formatted(0, URL));
         Assertions.assertThat(this.apply(this.console, code)).containsExactly(
-                "Setting reasons.default in server:lobby: Global → Global",
-                "Setting webhooks:url in server:lobby: set (hidden)",
-                "Applied 2, unchanged 0, conflicts 0.");
+                this.settingSet("reasons.default", "server:lobby", "Global", "Global"),
+                this.line(MessageKey.EDITOR_APPLY_SETTING_SET_SECRET, "key", "webhooks:url",
+                        "where", this.where("server:lobby")),
+                this.summary(2, 0, 0));
         Assertions.assertThat(this.settingsService.overrides(ServerScope.of("lobby")))
                 .containsOnlyKeys("reasons.default", "webhooks:url");
         Assertions.assertThat(this.result(session, code).toString())
                 .doesNotContain("hidden-token");
 
         Assertions.assertThat(this.apply(this.console, this.save(session, pin.formatted(1,
-                URL)))).containsExactly("Unchanged: settings reasons.default in server:lobby",
-                "Unchanged: settings webhooks:url in server:lobby",
-                "Applied 0, unchanged 2, conflicts 0.");
+                URL)))).containsExactly(
+                        this.unchanged("settings", "reasons.default", "server:lobby"),
+                        this.unchanged("settings", "webhooks:url", "server:lobby"),
+                        this.summary(0, 2, 0));
     }
 }

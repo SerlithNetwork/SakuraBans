@@ -1,12 +1,12 @@
 package net.serlith.sakurabans.core.admin;
 
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.fake.FakePlatform;
 import net.serlith.sakurabans.core.storage.DatabaseTest;
 import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
 
@@ -41,7 +41,7 @@ class InstanceRegistryTest extends DatabaseTest {
         registry.stop();
 
         // The id survives a restart; a reload updates the row.
-        Files.writeString(this.dir.resolve("config.yml"), "server:\n  name: hub-1\n");
+        TestConfig.write(this.dir, "server:\n  name: hub-1\n");
         this.config.reload();
         final InstanceRegistry again = this.registry();
         again.start().join();

@@ -4,6 +4,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
@@ -67,7 +68,8 @@ class VictimNoticesTest extends ServiceTest {
         Assertions.assertThat(this.service.cachedMute(STEVE)).isPresent();
         Assertions.assertThat(this.chatGate.checkChat(this.steve, "hello"))
                 .isInstanceOfSatisfying(ChatDecision.Denied.class, denied ->
-                        Assertions.assertThat(plain(denied.message())).contains("muted"));
+                        Assertions.assertThat(plain(denied.message()))
+                                .matches(this.saying(MessageKey.CHAT_MUTED)));
     }
 
     @Test
@@ -92,8 +94,10 @@ class VictimNoticesTest extends ServiceTest {
         this.punish(PunishmentType.WARN, visibility);
 
         Assertions.assertThat(this.texts()).hasSize(2).satisfiesExactly(
-                mute -> Assertions.assertThat(mute).contains("Muted", "spam"),
-                warn -> Assertions.assertThat(warn).contains("Warned", "spam"));
+                mute -> Assertions.assertThat(mute)
+                        .matches(this.saying(MessageKey.VICTIM_MUTED, "reason", "spam")),
+                warn -> Assertions.assertThat(warn)
+                        .matches(this.saying(MessageKey.VICTIM_WARNED, "reason", "spam")));
     }
 
     @ParameterizedTest
@@ -106,8 +110,12 @@ class VictimNoticesTest extends ServiceTest {
         this.revoke(warn, visibility, null);
 
         Assertions.assertThat(this.texts()).containsExactly(
-                "SakuraBans ...🖉 Your mute was lifted by Mod: appealed.",
-                "SakuraBans ...🖉 A warning of yours was removed by Mod.");
+                this.rendered(MessageKey.VICTIM_UNMUTED, "revoker", "Mod",
+                        "revoke_reason_suffix", this.rendered(
+                                MessageKey.VICTIM_REVOKE_REASON_SUFFIX, "revoke_reason",
+                                "appealed")),
+                this.rendered(MessageKey.VICTIM_UNWARNED, "revoker", "Mod",
+                        "revoke_reason_suffix", ""));
         Assertions.assertThat(this.service.cachedMute(STEVE)).isEmpty();
     }
 
@@ -143,8 +151,10 @@ class VictimNoticesTest extends ServiceTest {
                 Visibility.SILENT)).join();
 
         Assertions.assertThat(this.texts()).satisfiesExactly(
-                warn -> Assertions.assertThat(warn).contains("Warned", "spam"),
-                told -> Assertions.assertThat(told).contains("Muted", "spam"));
+                warn -> Assertions.assertThat(warn)
+                        .matches(this.saying(MessageKey.VICTIM_WARNED, "reason", "spam")),
+                told -> Assertions.assertThat(told)
+                        .matches(this.saying(MessageKey.VICTIM_MUTED, "reason", "spam")));
     }
 
     private Punishment unenforced(final PunishmentType type) {
@@ -181,7 +191,9 @@ class VictimNoticesTest extends ServiceTest {
                 .join();
 
         Assertions.assertThat(this.texts()).containsExactly(
-                "SakuraBans ...🖉 Your mute was lifted by Mod: ok.");
+                this.rendered(MessageKey.VICTIM_UNMUTED, "revoker", "Mod",
+                        "revoke_reason_suffix", this.rendered(
+                                MessageKey.VICTIM_REVOKE_REASON_SUFFIX, "revoke_reason", "ok")));
         Assertions.assertThat(this.service.cachedMute(STEVE)).isEmpty();
     }
 }

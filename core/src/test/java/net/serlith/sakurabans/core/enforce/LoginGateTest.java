@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.InetAddresses;
@@ -84,8 +85,9 @@ class LoginGateTest extends ServiceTest {
         Assertions.assertThat(this.mutes.loaded(STEVE)).isFalse();
         Assertions.assertThat(staff.messages()).hasSize(before + 1);
         Assertions.assertThat(plain(staff.messages().getLast()))
-                .isEqualTo("SakuraBans ...🖉 Steve tried to join but is banned (permanent, by Mod):"
-                        + " cheating");
+                .isEqualTo(this.rendered(MessageKey.NOTIFY_ATTEMPT_JOIN, "name", "Steve",
+                        "duration", this.rendered(MessageKey.TIME_PERMANENT), "operator", "Mod",
+                        "reason", "cheating"));
     }
 
     @Test

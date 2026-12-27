@@ -8,6 +8,7 @@ import net.serlith.sakurabans.core.admin.*;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.repository.EditorSessionRepository;
 import org.assertj.core.api.Assertions;
@@ -206,6 +207,16 @@ class EditorSiteInteropTest extends CommandTest {
                 """.formatted(name);
     }
 
+    private String created(final String name, final String where) {
+        return this.line(MessageKey.EDITOR_APPLY_TEMPLATE_CREATED, "name", name, "where",
+                where);
+    }
+
+    private String summary(final int applied) {
+        return this.line(MessageKey.EDITOR_APPLY_SUMMARY, "applied", applied, "unchanged", 0,
+                "conflicts", 0);
+    }
+
     @Test
     void uploadLiveApplyCommandApplyAndReplay() throws Exception {
         // a. The upload: the browser opens what the plugin built.
@@ -237,26 +248,24 @@ class EditorSiteInteropTest extends CommandTest {
         Assertions.assertThat(liveResult.get("outcome").getAsString()).isEqualTo("applied");
         Assertions.assertThat(liveResult.getAsJsonArray("changes").get(0).getAsJsonObject()
                 .get("action").getAsString()).isEqualTo("created");
-        Assertions.assertThat(EditorTest.lines(this.online())).contains(
-                "Applied changes saved in the editor session you opened:",
-                "Template interop_live: created");
+        Assertions.assertThat(this.lines(this.online())).contains(
+                this.line(MessageKey.EDITOR_APPLIED_LIVE), this.created("interop_live", ""));
 
         // d. The command, with the watcher gone.
         this.editorWatcher.stop();
         final String command = this.save(session, create("interop_command"));
         Thread.sleep(300);
         Assertions.assertThat(this.templates.find("interop_command")).isEmpty();
-        final List<String> lines = EditorTest.lines(this.applied(command));
-        Assertions.assertThat(lines).contains("Template interop_command: created");
+        final List<String> lines = this.lines(this.applied(command));
+        Assertions.assertThat(lines).contains(this.created("interop_command", ""));
         waitFor("the command's result notice", () -> browser.saw(
                 "{\"type\":\"result\",\"code\":\"" + command + "\"}"));
         Assertions.assertThat(this.result(session, command).get("by").getAsString())
                 .isEqualTo("command");
 
         // e. A replay is refused.
-        Assertions.assertThat(EditorTest.lines(this.applied(command)))
-                .containsExactly("These changes were already applied; save again in the"
-                        + " editor to send new ones.");
+        Assertions.assertThat(this.lines(this.applied(command)))
+                .containsExactly(this.line(MessageKey.EDITOR_APPLY_REPLAYED));
     }
 
     @Test
@@ -285,16 +294,25 @@ class EditorSiteInteropTest extends CommandTest {
                    "definition": {"type": "ladder", "reason": "Mixed",
                                   "steps": ["kick", "mute 1h", "ban 7d"]}}]}
                 """.formatted(secret));
-        final List<String> lines = EditorTest.lines(this.applied(code));
+        final List<String> lines = this.lines(this.applied(code));
 
+        final String inSkywars = this.rendered(MessageKey.EDITOR_APPLY_IN_SCOPE, "scope",
+                "server:skywars");
         Assertions.assertThat(lines).contains(
-                "Setting alts.join-notification.threshold: published from lobby (1 → 4)",
-                "Setting reasons.default in server:skywars: No reason specified → Skywars rules",
-                "Setting webhooks:url in server:skywars: set (hidden)",
-                "Message chat.muted (en_US) in category:minigames: set to <red>Minigames</red>",
-                "Template interop_mixed: created",
-                "Template interop_mixed in server:skywars: created",
-                "Applied 6, unchanged 0, conflicts 0.");
+                this.line(MessageKey.EDITOR_APPLY_SETTING_PUBLISHED, "key",
+                        "alts.join-notification.threshold", "server", "lobby", "before",
+                        this.builtIn("alts.join-notification.threshold"), "after", "4"),
+                this.line(MessageKey.EDITOR_APPLY_SETTING_SET, "key", "reasons.default",
+                        "where", inSkywars, "before", this.builtIn("reasons.default"),
+                        "after", "Skywars rules"),
+                this.line(MessageKey.EDITOR_APPLY_SETTING_SET_SECRET, "key", "webhooks:url",
+                        "where", inSkywars),
+                this.line(MessageKey.EDITOR_APPLY_MESSAGE_SET, "key", "chat.muted", "locale",
+                        "en_US", "where", this.rendered(MessageKey.EDITOR_APPLY_IN_SCOPE,
+                                "scope", "category:minigames"), "text", "<red>Minigames</red>"),
+                this.created("interop_mixed", ""),
+                this.created("interop_mixed", inSkywars),
+                this.summary(6));
         final JsonObject result = this.result(session, code);
         Assertions.assertThat(result.getAsJsonArray("changes").asList()).extracting(change ->
                 change.getAsJsonObject().get("scope").getAsString() + " "
@@ -409,10 +427,10 @@ class EditorSiteInteropTest extends CommandTest {
         for (final String code : codes) {
             waitFor("a result for " + code, () -> this.resultExists(code));
         }
-        Assertions.assertThat(EditorTest.lines(this.online()).stream()
-                .filter(line -> line.startsWith("Template pending_")).toList())
-                .containsExactly("Template pending_a: created", "Template pending_b: created",
-                        "Template pending_c: created", "Template pending_d: created");
+        Assertions.assertThat(this.lines(this.online()).stream()
+                .filter(line -> line.contains("pending_")).toList())
+                .containsExactly(this.created("pending_a", ""), this.created("pending_b", ""),
+                        this.created("pending_c", ""), this.created("pending_d", ""));
     }
 
     /** The current payload and its {@code X-Revision}. */
@@ -477,8 +495,7 @@ class EditorSiteInteropTest extends CommandTest {
         Assertions.assertThat(third.revision()).isEqualTo(3);
         final String command = this.save(session, update("rebased", third.version("rebased"),
                 "Command"));
-        Assertions.assertThat(EditorTest.lines(this.applied(command)))
-                .contains("Applied 1, unchanged 0, conflicts 0.");
+        Assertions.assertThat(this.lines(this.applied(command))).contains(this.summary(1));
         Assertions.assertThat(this.snapshot(session).revision()).isEqualTo(4);
         Assertions.assertThat(this.templates.find("rebased").orElseThrow().template().reason())
                 .isEqualTo("Command");

@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.command.module;
 import net.serlith.sakurabans.api.model.GlobalScope;
 import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class ScopedSettingsCommandsTest extends CommandTest {
     private List<String> lines(final String command) {
         this.console.clear();
         this.run(this.console, command);
-        return EditorTest.lines(this.console);
+        return this.lines(this.console);
     }
 
     @Test
@@ -30,23 +31,28 @@ class ScopedSettingsCommandsTest extends CommandTest {
                 Set.of(), 0, CONSOLE).join();
 
         Assertions.assertThat(this.lines("sb settings list")).containsExactly(
-                "No setting is overridden in global.");
+                this.line(MessageKey.SETTINGS_LIST_EMPTY, "scope", "global"));
         Assertions.assertThat(this.lines("sb settings list server:lobby")).containsExactly(
-                "Settings overridden in server:lobby (1; they win over the layers below and"
-                        + " config.yml)",
-                " - reasons.default: this server's file From the file, override Lobby");
+                this.line(MessageKey.SETTINGS_LIST_HEADER, "scope", "server:lobby", "count", 1),
+                this.line(MessageKey.SETTINGS_LIST_ENTRY, "key", "reasons.default", "file",
+                        "From the file", "database", "Lobby"));
         Assertions.assertThat(this.lines("sb settings list --effective")).contains(
-                "This server's settings (layers: server:lobby, global, then config.yml)",
-                " - reasons.default: Lobby (server:lobby)",
-                " - lockdown.persist: true (file)");
+                this.line(MessageKey.SETTINGS_EFFECTIVE_HEADER, "scopes",
+                        "server:lobby, global"),
+                this.line(MessageKey.SETTINGS_EFFECTIVE_ENTRY, "key", "reasons.default",
+                        "value", "Lobby", "layer", "server:lobby"),
+                this.line(MessageKey.SETTINGS_EFFECTIVE_ENTRY, "key", "lockdown.persist",
+                        "value", "true", "layer", "file"));
         Assertions.assertThat(this.lines("sb settings list local")).singleElement().asString()
-                .contains("is not a scope");
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_SAKURABANS_SCOPE, "input",
+                        "local"));
 
         Assertions.assertThat(this.lines("sb settings reset reasons.default")).containsExactly(
-                "reasons.default isn't overridden in global.");
+                this.line(MessageKey.SETTINGS_NOT_OVERRIDDEN, "key", "reasons.default",
+                        "scope", "global"));
         Assertions.assertThat(this.lines("sb settings reset reasons.default server:lobby"))
-                .containsExactly("Removed the override of reasons.default in server:lobby; the"
-                        + " next layer applies again.");
+                .containsExactly(this.line(MessageKey.SETTINGS_RESET_DONE, "key",
+                        "reasons.default", "scope", "server:lobby"));
         Assertions.assertThat(this.config.settings().reasons().defaultReason())
                 .isEqualTo("From the file");
     }
@@ -54,27 +60,30 @@ class ScopedSettingsCommandsTest extends CommandTest {
     @Test
     void publishShowsTheDiffAndWritesOnConfirm() {
         Assertions.assertThat(this.lines("sb settings publish reasons.default")).containsExactly(
-                "Publishing the files of lobby as global overrides would change 1 settings:",
-                " - reasons.default: No reason specified → From the file",
-                "Run it again with --confirm within 30 seconds to publish these.");
+                this.line(MessageKey.SETTINGS_PUBLISH_HEADER, "server", "lobby", "count", 1),
+                this.line(MessageKey.SETTINGS_PUBLISH_ENTRY, "key", "reasons.default",
+                        "before", this.builtIn("reasons.default"), "after", "From the file"),
+                this.line(MessageKey.SETTINGS_PUBLISH_CONFIRM));
         Assertions.assertThat(this.settingsService.overrides()).isEmpty();
 
         Assertions.assertThat(this.lines("sb settings publish reasons.default --confirm"))
-                .last().isEqualTo("Published 1 settings of lobby as global overrides.");
+                .last().isEqualTo(this.line(MessageKey.SETTINGS_PUBLISH_DONE, "count", 1,
+                        "server", "lobby"));
         Assertions.assertThat(this.settingsService.overrides(GlobalScope.INSTANCE))
                 .containsOnlyKeys("reasons.default");
         Assertions.assertThat(this.lines("sb settings publish reasons.default"))
-                .containsExactly("The files of lobby give the same values as the global layer.");
+                .containsExactly(this.line(MessageKey.SETTINGS_PUBLISH_NONE, "server", "lobby"));
     }
 
     @Test
     void publishWithoutKeysPublishesEveryDifferenceOnConfirm() {
         Assertions.assertThat(this.lines("sb settings publish")).contains(
-                " - reasons.default: No reason specified → From the file",
-                "Run it again with --confirm within 30 seconds to publish these.");
+                this.line(MessageKey.SETTINGS_PUBLISH_ENTRY, "key", "reasons.default",
+                        "before", this.builtIn("reasons.default"), "after", "From the file"),
+                this.line(MessageKey.SETTINGS_PUBLISH_CONFIRM));
 
-        Assertions.assertThat(this.lines("sb settings publish --confirm"))
-                .last().asString().startsWith("Published ").endsWith(" as global overrides.");
+        this.run(this.console, "sb settings publish --confirm");
+        this.saidLast(this.console, MessageKey.SETTINGS_PUBLISH_DONE, "server", "lobby");
         Assertions.assertThat(this.settingsService.overrides(GlobalScope.INSTANCE))
                 .containsKey("reasons.default");
     }

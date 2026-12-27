@@ -5,6 +5,7 @@ import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.InetAddresses;
 import org.assertj.core.api.Assertions;
@@ -27,8 +28,8 @@ class MaintenanceCommandsTest extends CommandTest {
     void addLoginRecordsTheProfileTheNameAndTheAddress() {
         this.run(this.console, "sb addlogin Newbie " + NEW_PLAYER + " 198.51.100.77");
 
-        Assertions.assertThat(this.console.last()).contains("Recorded a login of Newbie")
-                .doesNotContain("198.51.100.77");
+        this.saidLast(this.console, MessageKey.ADDLOGIN_DONE, "name", "Newbie");
+        Assertions.assertThat(this.console.last()).doesNotContain("198.51.100.77");
         final PlayerProfileView profile = this.players.profile(NEW_PLAYER).join().orElseThrow();
         Assertions.assertThat(profile.name()).isEqualTo("Newbie");
         Assertions.assertThat(profile.lastAddress()).contains(address("198.51.100.77"));
@@ -48,16 +49,16 @@ class MaintenanceCommandsTest extends CommandTest {
     void addLoginTakesValidNamesAndAddressesAndNeedsItsPermission() {
         this.run(this.console, "sb addlogin seventeen_letters " + NEW_PLAYER
                 + " 198.51.100.77");
-        Assertions.assertThat(this.console.last()).contains("is not a player name");
+        this.saidLast(this.console, MessageKey.ADDLOGIN_INVALID_NAME);
         this.run(this.console, "sb addlogin nämé " + NEW_PLAYER + " 198.51.100.77");
-        Assertions.assertThat(this.console.last()).contains("is not a player name");
+        this.saidLast(this.console, MessageKey.ADDLOGIN_INVALID_NAME);
         this.run(this.console, "sb addlogin Newbie " + NEW_PLAYER + " nowhere");
-        Assertions.assertThat(this.console.last()).contains("is not an IP address");
+        this.saidLast(this.console, MessageKey.ADDLOGIN_INVALID_ADDRESS);
         Assertions.assertThat(this.players.profile(NEW_PLAYER).join()).isEmpty();
 
         final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", Permissions.PUNISH);
         this.run(mod, "sb addlogin Newbie " + NEW_PLAYER + " 198.51.100.77");
-        Assertions.assertThat(mod.last()).contains("don't have permission");
+        this.saidLast(mod, MessageKey.ERROR_NO_PERMISSION);
         mod.grant(Permissions.ADMIN_ADDLOGIN);
         this.run(mod, "sb addlogin Newbie " + NEW_PLAYER + " 198.51.100.77");
         Assertions.assertThat(this.players.profile(NEW_PLAYER).join()).isPresent();
@@ -87,7 +88,7 @@ class MaintenanceCommandsTest extends CommandTest {
     @Test
     void addLoginTakesEveryVanillaName() {
         this.run(this.console, "sb addlogin .D_dot " + NEW_PLAYER + " 198.51.100.77");
-        Assertions.assertThat(this.console.last()).contains("Recorded a login of .D_dot");
+        this.saidLast(this.console, MessageKey.ADDLOGIN_DONE, "name", ".D_dot");
         Assertions.assertThat(this.players.profile(".d_dot").join()).isPresent();
 
         // In quotes the quotes aren't part of the name.

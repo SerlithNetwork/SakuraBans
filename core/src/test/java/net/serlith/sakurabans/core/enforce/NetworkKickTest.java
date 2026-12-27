@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,8 @@ class NetworkKickTest extends ServiceTest {
         eventually(() -> steve.disconnectReason().isPresent());
         Assertions.assertThat(steve.networkKicked()).isTrue();
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .contains("Expiration: permanent");
+                .matches(this.saying(MessageKey.SCREEN_BAN, "remaining",
+                        this.rendered(MessageKey.TIME_PERMANENT)));
     }
 
     @Test

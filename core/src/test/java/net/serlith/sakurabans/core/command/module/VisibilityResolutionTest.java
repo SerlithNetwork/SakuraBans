@@ -10,6 +10,7 @@ import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.sync.SyncPacket;
@@ -143,21 +144,21 @@ abstract class VisibilityResolutionTest extends CommandTest {
         for (final String other : List.of("-s", "--hide", "--quiet")) {
             this.console.clear();
             this.run(this.console, "ban Steve -p " + other + " -r x");
-            Assertions.assertThat(this.console.last()).contains("Give only one of --public");
+            this.saidLast(this.console, MessageKey.COMMAND_VISIBILITY_CONFLICT);
         }
         this.console.clear();
         this.run(this.console, "ban Steve -r x");
         this.run(this.console, "unban Steve --public -s");
-        Assertions.assertThat(this.console.last()).contains("Give only one of --public");
+        this.saidLast(this.console, MessageKey.COMMAND_VISIBILITY_CONFLICT);
         this.console.clear();
         this.run(this.console, "mute Steve -s --public -r x");
-        Assertions.assertThat(this.console.last()).contains("Give only one of --public");
+        this.saidLast(this.console, MessageKey.COMMAND_VISIBILITY_CONFLICT);
         Assertions.assertThat(this.service.query(PunishmentQuery.builder().pageSize(10).build())
                 .join().items()).singleElement()
                 .satisfies(ban -> Assertions.assertThat(ban.type())
                         .isEqualTo(PunishmentType.BAN));
         this.run(this.console, "punish Steve nothing -p -s");
-        Assertions.assertThat(this.console.last()).contains("Give only one of --public");
+        this.saidLast(this.console, MessageKey.COMMAND_VISIBILITY_CONFLICT);
     }
 
     @Test
@@ -166,12 +167,14 @@ abstract class VisibilityResolutionTest extends CommandTest {
                 Permissions.punish(PunishmentType.BAN), Permissions.revoke(PunishmentType.BAN));
 
         this.run(mod, "ban Steve -p -r x");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
         Assertions.assertThat(this.service.query(PunishmentQuery.builder().pageSize(10).build())
                 .join().items()).isEmpty();
         this.run(mod, "ban Steve -r x");
         this.run(mod, "unban Steve -p");
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
 
         mod.grant(Permissions.flag(PunishmentType.BAN, "public"));
         this.run(mod, "unban Steve -p");

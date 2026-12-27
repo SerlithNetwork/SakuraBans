@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.parser.TokenParsers;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -141,10 +142,11 @@ class BrigadierSuggestionsTest extends CommandTest {
         this.known(STEVE, "Steve");
 
         this.run(this.console, "ban Steve -t toxicity");
-        Assertions.assertThat(this.console.last()).doesNotContain("Banned", "Kicked");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_LADDER, "name",
+                "toxicity");
         // A preset that leaves the duration open takes the command's.
         this.run(this.console, "ban Steve -t hacking -d 1h");
-        Assertions.assertThat(this.console.last()).contains("Banned Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve");
     }
 
     @Test

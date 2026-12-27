@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.fake.FakePlatform;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,6 @@ class ProxyJoinBanCheckTest extends ServiceTest {
         // Banned everywhere: no fallback takes them.
         eventually(() -> steve.disconnectReason().isPresent());
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .contains("Reason: griefing");
+                .matches(this.saying(MessageKey.SCREEN_BAN, "reason", "griefing"));
     }
 }

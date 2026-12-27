@@ -144,8 +144,6 @@ class ScopedSettingsTest extends ServiceTest {
     void publicAnnouncementsAreScopedAndListFixedChoices() {
         Assertions.assertThat(SettingsSchema.entry("notifications.public").orElseThrow().level())
                 .isEqualTo(SettingsSchema.Level.SCOPED);
-        Assertions.assertThat(this.config.settings().notifications().publicTypes())
-                .containsExactlyInAnyOrder(PunishmentType.values());
 
         this.set(LOBBY, "notifications.public", List.of("ban"));
         Assertions.assertThat(this.config.settings().notifications().publicTypes())
@@ -204,11 +202,5 @@ class ScopedSettingsTest extends ServiceTest {
                 CONSOLE).join()).isInstanceOf(AdminResult.Ok.class);
         Assertions.assertThat(this.config.settings().alts().joinNotification().threshold())
                 .isEqualTo(2);
-    }
-
-    @Test
-    void oneAltIsEnoughForTheJoinNoticeByDefault() {
-        Assertions.assertThat(this.config.settings().alts().joinNotification().threshold())
-                .isEqualTo(1);
     }
 }

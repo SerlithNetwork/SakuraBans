@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
@@ -95,12 +96,11 @@ class IssuedAddressTest extends CommandTest {
 
         final String full = this.home.getHostAddress();
         Assertions.assertThat(String.join("\n", censored.texts()))
-                .contains("Address when punished: " + censoredHome())
+                .contains(this.rendered(MessageKey.INFO_ISSUED_ADDRESS, "address",
+                        censoredHome()))
                 .doesNotContain(full);
-        Assertions.assertThat(String.join("\n", allowed.texts()))
-                .contains("Address when punished: " + full);
-        Assertions.assertThat(String.join("\n", this.console.texts()))
-                .contains("Address when punished: " + full);
+        this.said(allowed, MessageKey.INFO_ISSUED_ADDRESS, "address", full);
+        this.said(this.console, MessageKey.INFO_ISSUED_ADDRESS, "address", full);
     }
 
     @Test
@@ -109,8 +109,7 @@ class IssuedAddressTest extends CommandTest {
 
         this.run(this.console, "sb info " + ban.id());
 
-        Assertions.assertThat(String.join("\n", this.console.texts()))
-                .doesNotContain("Address when punished");
+        this.neverSaid(this.console, MessageKey.INFO_ISSUED_ADDRESS);
     }
 
     private String censoredHome() {

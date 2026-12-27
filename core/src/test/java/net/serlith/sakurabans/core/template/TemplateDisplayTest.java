@@ -12,8 +12,10 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.enforce.ChatDecision;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
@@ -67,9 +69,11 @@ class TemplateDisplayTest extends ServiceTest {
 
         eventually(() -> !steve.notices().isEmpty());
         Assertions.assertThat(steve.notices()).singleElement().satisfies(notice -> {
-            Assertions.assertThat(plain(notice.title())).isEqualTo("You were muted");
+            Assertions.assertThat(plain(notice.title()))
+                    .isEqualTo(this.rendered(MessageKey.DIALOG_MUTED_TITLE));
             Assertions.assertThat(plain(notice.body())).isEqualTo("Quiet (Spam)");
-            Assertions.assertThat(plain(notice.button())).isEqualTo("Close");
+            Assertions.assertThat(plain(notice.button()))
+                    .isEqualTo(this.rendered(MessageKey.DIALOG_CLOSE));
         });
         Assertions.assertThat(steve.messages()).extracting(ServiceTest::plain)
                 .as("shown once, as the dialog").doesNotContain("Quiet (Spam)");
@@ -98,11 +102,12 @@ class TemplateDisplayTest extends ServiceTest {
 
         eventually(() -> !steve.notices().isEmpty());
         Assertions.assertThat(steve.notices()).singleElement().satisfies(notice -> {
-            Assertions.assertThat(plain(notice.title())).isEqualTo("You were warned");
-            Assertions.assertThat(plain(notice.body()))
-                    .as("the network's dialog text: the banner, then the lines")
-                    .startsWith("■■■■■■■\n")
-                    .endsWith("\n\nWarned\nStaff: Mod\nExpiration: 30 days\nReason: Language");
+            Assertions.assertThat(plain(notice.title()))
+                    .isEqualTo(this.rendered(MessageKey.DIALOG_WARNED_TITLE));
+            Assertions.assertThat(plain(notice.body())).as("the network's dialog text")
+                    .matches(this.saying(MessageKey.DIALOG_WARNED, "operator", "Mod",
+                            "remaining", this.lasting(TestConfig.WARNING_EXPIRY), "reason",
+                            "Language"));
         });
         Assertions.assertThat(steve.messages()).isEmpty();
     }
@@ -114,16 +119,9 @@ class TemplateDisplayTest extends ServiceTest {
 
         eventually(() -> !steve.messages().isEmpty());
         Assertions.assertThat(steve.notices()).isEmpty();
-        Assertions.assertThat(plain(steve.messages().getFirst())).isEqualTo(
-                """
-                ■■■■■■■
-                ■■■■■■■  Warned
-                ■■■■■■■
-                ■■■■■■■  Staff: Mod
-                ■■■■■■■  Expiration: 30 days
-                ■■■■■■■  Reason: Language
-                ■■■■■■■\
-                """);
+        Assertions.assertThat(plain(steve.messages().getFirst()))
+                .matches(this.saying(MessageKey.VICTIM_WARNED, "operator", "Mod", "remaining",
+                        this.lasting(TestConfig.WARNING_EXPIRY), "reason", "Language"));
     }
 
     @Test
@@ -133,23 +131,17 @@ class TemplateDisplayTest extends ServiceTest {
         this.preset(PunishmentType.MUTE, STEVE, "flood");
 
         eventually(() -> !steve.notices().isEmpty());
+        final String hour = this.lasting(Duration.ofHours(1));
         Assertions.assertThat(plain(steve.notices().getFirst().body()))
-                .startsWith("■■■■■■■\n")
-                .endsWith("\n\nMuted for 1 hour\nStaff: Mod\nExpiration: 1 hour\nReason: Flood");
+                .matches(this.saying(MessageKey.DIALOG_MUTED_TEMPORARY, "duration", hour,
+                        "operator", "Mod", "remaining", hour, "reason", "Flood"));
 
         final FakeOnlinePlayer alex = this.platform.join(ALEX, "Alex", this.home);
         this.preset(PunishmentType.MUTE, ALEX, "flood");
         eventually(() -> !alex.messages().isEmpty());
-        Assertions.assertThat(plain(alex.messages().getFirst())).isEqualTo(
-                """
-                ■■■■■■■
-                ■■■■■■■  Muted for 1 hour
-                ■■■■■■■
-                ■■■■■■■  Staff: Mod
-                ■■■■■■■  Expiration: 1 hour
-                ■■■■■■■  Reason: Flood
-                ■■■■■■■\
-                """);
+        Assertions.assertThat(plain(alex.messages().getFirst()))
+                .matches(this.saying(MessageKey.VICTIM_MUTED_TEMPORARY, "duration", hour,
+                        "operator", "Mod", "remaining", hour, "reason", "Flood"));
     }
 
     @Test
@@ -182,7 +174,7 @@ class TemplateDisplayTest extends ServiceTest {
                 MODERATOR).build(), PunishOptions.defaults()).join();
         eventually(() -> !steve.notices().isEmpty());
         Assertions.assertThat(plain(steve.notices().getFirst().title()))
-                .isEqualTo("You were warned");
+                .isEqualTo(this.rendered(MessageKey.DIALOG_WARNED_TITLE));
 
         this.service.applyLadder(LadderRequest.builder("conduct", PlayerVictim.of(STEVE),
                 MODERATOR).build(), PunishOptions.defaults()).join();

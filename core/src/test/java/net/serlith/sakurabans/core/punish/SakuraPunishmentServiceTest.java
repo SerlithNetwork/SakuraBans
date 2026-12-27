@@ -8,9 +8,11 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.*;
 import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.event.SakuraPunishmentRevokedEvent;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.SakuraRevokeResult;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.model.TemplateKind;
@@ -61,14 +63,16 @@ class SakuraPunishmentServiceTest extends ServiceTest {
 
         Assertions.assertThat(ban.shadow()).isFalse();
         Assertions.assertThat(ban.scope()).isEqualTo(GlobalScope.INSTANCE);
-        Assertions.assertThat(ban.reason()).isEqualTo("No reason specified");
+        Assertions.assertThat(ban.reason()).isEqualTo(TestConfig.DEFAULT_REASON);
         Assertions.assertThat(ban.permanent()).isTrue();
         Assertions.assertThat(ban.originServer()).contains("lobby");
         Assertions.assertThat(ban.source()).isEqualTo("in-game");
         Assertions.assertThat(this.service.byId(ban.id()).join()).contains(ban);
         Assertions.assertThat(steve.disconnectReason()).hasValueSatisfying(screen ->
-                Assertions.assertThat(plain(screen))
-                        .contains("Staff: Mod", "Expiration: permanent"));
+                Assertions.assertThat(plain(screen)).matches(this.saying(
+                        MessageKey.SCREEN_BAN, "operator", "Mod", "reason",
+                        TestConfig.DEFAULT_REASON, "remaining",
+                        this.rendered(MessageKey.TIME_PERMANENT))));
         Assertions.assertThat(this.published)
                 .containsExactly(SyncPacket.PunishmentEnforcePacket.of(ban.id()));
         Assertions.assertThat(this.events).hasSize(2);
@@ -160,7 +164,8 @@ class SakuraPunishmentServiceTest extends ServiceTest {
     void warningsExpireAfterTheConfiguredTime() {
         final Punishment warn = this.punished(this.draft(PunishmentType.WARN));
 
-        Assertions.assertThat(warn.expiresAt()).contains(this.now.get().plus(Duration.ofDays(30)));
+        Assertions.assertThat(warn.expiresAt())
+                .contains(this.now.get().plus(TestConfig.WARNING_EXPIRY));
         Assertions.assertThat(this.punished(this.draft(PunishmentType.WARN)).id())
                 .isNotEqualTo(warn.id());
     }
@@ -259,8 +264,8 @@ class SakuraPunishmentServiceTest extends ServiceTest {
         Assertions.assertThat(seen).singleElement().satisfies(draft -> {
             Assertions.assertThat(draft.shadow()).isFalse();
             Assertions.assertThat(draft.scope()).contains(GlobalScope.INSTANCE);
-            Assertions.assertThat(draft.reason()).contains("No reason specified");
-            Assertions.assertThat(draft.duration()).contains(Duration.ofDays(30));
+            Assertions.assertThat(draft.reason()).contains(TestConfig.DEFAULT_REASON);
+            Assertions.assertThat(draft.duration()).contains(TestConfig.WARNING_EXPIRY);
         });
     }
 

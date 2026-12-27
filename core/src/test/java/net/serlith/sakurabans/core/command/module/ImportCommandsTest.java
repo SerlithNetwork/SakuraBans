@@ -6,6 +6,7 @@ import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.importer.FakeSource;
 import net.serlith.sakurabans.core.importer.ImportSources;
 import net.serlith.sakurabans.core.importer.ImportedPunishment;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import org.assertj.core.api.Assertions;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** /sb import. */
 class ImportCommandsTest extends CommandTest {
@@ -35,23 +37,24 @@ class ImportCommandsTest extends CommandTest {
     void unknownSourcesListTheKnownOnes() {
         this.run(this.console, "sb import nope");
 
-        Assertions.assertThat(this.console.last())
-                .contains("There is no import source nope", "self, fake");
+        Assertions.assertThat(this.console.last()).matches(this.saying(
+                MessageKey.IMPORT_UNKNOWN_SOURCE, "source", "nope")).contains("self, fake");
     }
 
     @Test
     void anImportShowsWhatItReadsAndRunsOnceConfirmed() {
         this.run(this.console, "sb import fake");
-        Assertions.assertThat(this.console.last()).contains("reads rows 2", "--confirm");
+        this.saidLast(this.console, MessageKey.IMPORT_CONFIRM, "source", "fake", "rows",
+                "rows 2");
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENTS)).isZero();
 
         this.run(this.console, "sb import fake --confirm");
 
-        Assertions.assertThat(this.console.texts()).anySatisfy(text ->
-                Assertions.assertThat(text).contains("Importing from fake"));
-        eventually(() -> this.console.last().contains("Import from fake done"));
-        Assertions.assertThat(this.console.last()).contains("2 punishments imported",
-                "0 already there");
+        this.said(this.console, MessageKey.IMPORT_STARTED, "source", "fake");
+        eventually(() -> this.saying(MessageKey.IMPORT_REPORT, "source", "fake")
+                .test(this.console.last()));
+        this.saidLast(this.console, MessageKey.IMPORT_REPORT, "source", "fake", "imported", 2,
+                "skipped", 0);
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENTS)).isEqualTo(2);
     }
 
@@ -59,8 +62,9 @@ class ImportCommandsTest extends CommandTest {
     void dryRunsNeedNoConfirmationAndStoreNothing() {
         this.run(this.console, "sb import fake --dry-run");
 
-        eventually(() -> this.console.last().contains("Dry run of fake"));
-        Assertions.assertThat(this.console.last()).contains("2 punishments would be imported");
+        eventually(() -> this.saying(MessageKey.IMPORT_REPORT_DRY_RUN, "source", "fake")
+                .test(this.console.last()));
+        this.saidLast(this.console, MessageKey.IMPORT_REPORT_DRY_RUN, "imported", 2);
         Assertions.assertThat(this.count(SakuraTables.PUNISHMENTS)).isZero();
     }
 
@@ -71,17 +75,17 @@ class ImportCommandsTest extends CommandTest {
         this.run(admin, "sb import fake");
         this.run(admin, "sb import fake --confirm");
 
-        eventually(() -> admin.last().contains("Import from fake done"));
+        final Predicate<String> report = this.saying(MessageKey.IMPORT_REPORT, "source", "fake");
+        eventually(() -> report.test(admin.last()));
         eventually(() -> this.platform.consoleMessages().stream()
-                .anyMatch(message -> plain(message).contains("Import from fake done")));
+                .anyMatch(message -> report.test(plain(message))));
     }
 
     @Test
     void sourcesWithoutSettingsSayWhatToSet() {
         this.run(this.console, "sb import self --confirm");
 
-        Assertions.assertThat(this.console.last())
-                .contains("Set self.jdbc-url in import.yml first.");
+        this.saidLast(this.console, MessageKey.IMPORT_NOT_CONFIGURED, "details", "self");
     }
 
     @Test

@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -99,16 +100,18 @@ class WarningsTest extends ServiceTest {
         this.loginGate.joined(STEVE);
         eventually(() -> steve.messages().size() == 2);
         Assertions.assertThat(steve.messages()).map(ServiceTest::plain).satisfiesExactly(
-                message -> Assertions.assertThat(message).contains("Warned while you were away",
-                        "Mod", "griefing"),
-                message -> Assertions.assertThat(message).contains("spam"));
+                message -> Assertions.assertThat(message).matches(this.saying(
+                        MessageKey.VICTIM_WARNED_AWAY, "operator", "Mod", "reason", "griefing")),
+                message -> Assertions.assertThat(message).matches(this.saying(
+                        MessageKey.VICTIM_WARNED_AWAY, "reason", "spam")));
 
         this.loginGate.joined(STEVE);
         // Online now: a new warning is shown right away and not again at the next join.
         this.warn("language");
         Assertions.assertThat(steve.messages()).hasSize(3);
         Assertions.assertThat(plain(steve.messages().getLast()))
-                .contains("Warned", "Staff: Mod", "Reason: language");
+                .matches(this.saying(MessageKey.VICTIM_WARNED, "operator", "Mod", "reason",
+                        "language"));
         this.loginGate.joined(STEVE);
         Assertions.assertThat(this.punishments.unacknowledgedWarnings(STEVE,
                 this.clock.instant()).join()).isEmpty();

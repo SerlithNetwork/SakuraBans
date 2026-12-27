@@ -13,6 +13,7 @@ import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
 import net.serlith.sakurabans.core.model.SubjectType;
@@ -70,7 +71,7 @@ class ResetCommandsTest extends CommandTest {
 
         this.run(admin, "sb reset --mode delete --confirm");
 
-        Assertions.assertThat(admin.last()).contains("don't have permission");
+        this.saidLast(admin, MessageKey.ERROR_NO_PERMISSION);
         Assertions.assertThat(this.all()).hasSize(6);
     }
 
@@ -78,7 +79,7 @@ class ResetCommandsTest extends CommandTest {
     void modesAreRequired() {
         this.run(this.console, "sb reset");
 
-        Assertions.assertThat(this.console.last()).contains("Choose a mode");
+        this.saidLast(this.console, MessageKey.RESET_NO_MODE);
         Assertions.assertThat(this.all()).hasSize(6);
     }
 
@@ -86,12 +87,14 @@ class ResetCommandsTest extends CommandTest {
     void itShowsWhatWouldHappenAndWaitsForTheConfirmation() {
         this.run(this.console, "sb reset --mode delete");
 
-        Assertions.assertThat(this.console.last()).contains("delete (with their history) 6"
-                + " punishments (4 active, 2 ended) in all scopes", "--confirm");
+        this.saidLast(this.console, MessageKey.RESET_CONFIRM, "action",
+                this.rendered(MessageKey.RESET_ACTION_DELETE), "count", 6, "active", 4, "ended",
+                2, "scope", "all scopes");
         Assertions.assertThat(this.all()).hasSize(6);
         // --confirm alone, for another command line than the one shown, only shows again.
         this.run(this.console, "sb reset --mode prune --confirm");
-        Assertions.assertThat(this.console.last()).contains("delete the ended ones among 2");
+        this.saidLast(this.console, MessageKey.RESET_CONFIRM, "action",
+                this.rendered(MessageKey.RESET_ACTION_PRUNE), "count", 2);
         Assertions.assertThat(this.all()).hasSize(6);
     }
 
@@ -99,7 +102,7 @@ class ResetCommandsTest extends CommandTest {
     void deleteRemovesEverythingWithItsHistoryAndIsAuditedOnce() {
         this.reset("--mode delete");
 
-        Assertions.assertThat(this.console.last()).contains("Deleted 6 punishments");
+        this.saidLast(this.console, MessageKey.RESET_DONE_DELETE, "count", 6);
         Assertions.assertThat(this.all()).isEmpty();
         Assertions.assertThat(this.published).anySatisfy(packet -> Assertions.assertThat(packet)
                 .isInstanceOf(SyncPacket.PunishmentsResetPacket.class));
@@ -110,7 +113,7 @@ class ResetCommandsTest extends CommandTest {
             Assertions.assertThat(entry.newValue()).contains("mode=DELETE", "count=6");
         });
         this.run(this.console, "sb reset --mode delete");
-        Assertions.assertThat(this.console.last()).contains("Nothing matches");
+        this.saidLast(this.console, MessageKey.RESET_NONE);
     }
 
     @Test
@@ -122,7 +125,7 @@ class ResetCommandsTest extends CommandTest {
 
         this.reset("--mode deactivate");
 
-        Assertions.assertThat(this.console.last()).contains("Ended 4 active punishments");
+        this.saidLast(this.console, MessageKey.RESET_DONE_DEACTIVATE, "count", 4);
         Assertions.assertThat(this.active()).isEmpty();
         Assertions.assertThat(this.all()).hasSize(6);
         Assertions.assertThat(this.all().stream().filter(p -> p.end().isPresent()
@@ -134,7 +137,7 @@ class ResetCommandsTest extends CommandTest {
     void pruneRemovesOnlyTheEndedOnes() {
         this.reset("--mode prune");
 
-        Assertions.assertThat(this.console.last()).contains("Deleted 2 ended punishments");
+        this.saidLast(this.console, MessageKey.RESET_DONE_PRUNE, "count", 2);
         Assertions.assertThat(this.all()).hasSize(4).allSatisfy(p ->
                 Assertions.assertThat(p.end()).isEmpty());
     }
@@ -155,7 +158,7 @@ class ResetCommandsTest extends CommandTest {
 
         this.reset("--mode delete --scope server:lobby2");
 
-        Assertions.assertThat(this.console.last()).contains("Deleted 1 punishments");
+        this.saidLast(this.console, MessageKey.RESET_DONE_DELETE, "count", 1);
         Assertions.assertThat(this.all()).hasSize(6);
     }
 

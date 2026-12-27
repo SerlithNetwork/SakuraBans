@@ -67,6 +67,7 @@ class WebhookServiceTest extends ServiceTest {
                 """
                 enabled: true
                 url: "%s"
+                username: Blossom
                 routes:
                   ban:
                     title: "Ban #{display_id}"
@@ -110,7 +111,7 @@ class WebhookServiceTest extends ServiceTest {
         final Punishment ban = this.punish(PunishmentType.BAN, Visibility.NORMAL);
         eventually(() -> this.received.size() == 1);
         Assertions.assertThat(this.received.getFirst()).contains(
-                "\"username\":\"SakuraBans\"",
+                "\"username\":\"Blossom\"",
                 "\"title\":\"Ban #" + ban.displayId() + "\"",
                 "\"description\":\"Steve was banned by Mod\"",
                 "\"color\":16711680",

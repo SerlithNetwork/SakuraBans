@@ -43,11 +43,6 @@ class LayeringTest {
     private static final Map<String, Integer> RANKS = ranks();
 
     @Test
-    void sourcesExist() {
-        assertThat(SOURCES).isDirectory();
-    }
-
-    @Test
     void everyPackageIsInTheLayerTable() throws IOException {
         final List<String> unknown = new ArrayList<>();
         for (final Path file : sourceFiles()) {

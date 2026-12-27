@@ -318,7 +318,22 @@ class SakuraTemplateServiceTest extends ServiceTest {
     }
 
     @Test
-    void theShippedFileIsImportedOnceAndMergedOnRequest() throws Exception {
+    void theFileIsImportedOnceAndMergedOnRequest() throws Exception {
+        Files.writeString(this.dir.resolve("templates.yml"),
+                """
+                templates:
+                  hacking:
+                    type: ban
+                    reason: Hacking
+                    duration: 30d
+                  xray:
+                    type: ban
+                    reason: X-ray
+                    duration: 14d
+                  spam:
+                    type: mute
+                    reason: Spamming
+                """);
         this.templates.start().join();
         Assertions.assertThat(this.templates.templates()).extracting(TemplateInfo::name)
                 .contains("hacking", "spam", "xray");

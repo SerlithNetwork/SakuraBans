@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.command;
 
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.incendo.cloud.context.CommandContext;
@@ -21,21 +22,27 @@ class SakuraCommandsTest extends CommandTest {
     void parserErrorsUseOurCaptionsWithThePrefix() {
         this.run(this.console, "ban seventeen_letters");
 
-        Assertions.assertThat(this.console.last()).startsWith("SakuraBans ...🖉 ")
-                .contains("'seventeen_letters' is not a player, UUID, address or #id.");
+        Assertions.assertThat(this.console.last())
+                .startsWith(this.prefix())
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_SAKURABANS_TARGET,
+                        "input", "seventeen_letters"));
     }
 
     @Test
     void cloudsOwnErrorsComeFromTheLanguageFileToo() {
         this.run(this.console, "tempban Steve forever");
-        Assertions.assertThat(this.console.last()).contains("'forever' is not a duration");
+        Assertions.assertThat(this.console.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_SAKURABANS_DURATION, "input", "forever"));
 
         this.run(this.console, "ban");
-        Assertions.assertThat(this.console.last()).contains("Usage: /ban <target> [--silent");
+        Assertions.assertThat(this.console.last())
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_EXCEPTION_INVALID_SYNTAX))
+                .contains("/ban <target> [--silent");
 
         final FakeCommandActor player = FakeCommandActor.player(MOD, "Mod");
         this.run(player, "ban Steve");
-        Assertions.assertThat(player.last()).contains("You don't have permission to do that.");
+        Assertions.assertThat(player.last())
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_EXCEPTION_NO_PERMISSION));
     }
 
     @Test
@@ -45,7 +52,8 @@ class SakuraCommandsTest extends CommandTest {
 
         this.run(mod, "ban Steve -s -r griefing");
 
-        Assertions.assertThat(mod.last()).contains("You can't use the flag");
+        Assertions.assertThat(mod.last()).matches(this.holding(
+                MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_FLAG_NO_PERMISSION));
     }
 
     @Test
@@ -93,7 +101,7 @@ class SakuraCommandsTest extends CommandTest {
 
         this.run(this.console, "banlist");
 
-        Assertions.assertThat(this.console.last()).contains("still starting");
+        this.saidLast(this.console, MessageKey.ERROR_NOT_READY);
     }
 
     @Test
@@ -112,9 +120,7 @@ class SakuraCommandsTest extends CommandTest {
             this.console.clear();
             this.manager.exceptionController().handleException(context, failure);
             Assertions.assertThat(this.console.last()).as(failure.toString())
-                    .contains("The database didn't answer in time, so nothing was changed."
-                            + " Try again in a moment (incident ")
-                    .doesNotContain("Something went wrong");
+                    .matches(this.saying(MessageKey.ERROR_DATABASE_TIMEOUT));
         }
         final int logged = this.log.entries("error").size();
         Assertions.assertThat(logged).as("logged with the stack trace, as before")
@@ -122,8 +128,7 @@ class SakuraCommandsTest extends CommandTest {
 
         this.manager.exceptionController().handleException(context, new DataAccessException(
                 "SQL [insert]", new SQLException("duplicate key", "23505")));
-        Assertions.assertThat(this.console.last())
-                .contains("Something went wrong. Please tell an administrator (incident ");
+        this.saidLast(this.console, MessageKey.ERROR_INTERNAL);
     }
 
     @Test
@@ -141,8 +146,9 @@ class SakuraCommandsTest extends CommandTest {
         this.run(this.console, "alts Steve nonsense");
 
         Assertions.assertThat(this.console.last())
-                .contains("'nonsense' is not one of ")
-                .contains("lenient, normal, stern, strict")
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_ARGUMENT_PARSE_FAILURE_ENUM,
+                        "input", "nonsense", "acceptable_values",
+                        "lenient, normal, stern, strict"))
                 .doesNotContain("<");
     }
 
@@ -155,15 +161,16 @@ class SakuraCommandsTest extends CommandTest {
                 .handleException(context, new IllegalStateException("boom")))
                 .doesNotThrowAnyException();
 
-        Assertions.assertThat(this.console.last())
-                .contains("Something went wrong. Please tell an administrator (incident ")
-                .doesNotContain("<danger>");
+        this.saidLast(this.console, MessageKey.ERROR_INTERNAL);
+        Assertions.assertThat(this.console.last()).doesNotContain("<danger>");
     }
 
     @Test
     void theUsageLineListsTheFlagsWhenTheInputFailsAtThem() {
         this.run(this.console, "ban Steve 1h -r Griefing");
 
-        Assertions.assertThat(this.console.last()).contains("Usage: /ban <target> [--silent");
+        Assertions.assertThat(this.console.last())
+                .matches(this.holding(MessageKey.COMMAND_CAPTION_EXCEPTION_INVALID_SYNTAX))
+                .contains("/ban <target> [--silent");
     }
 }

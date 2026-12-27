@@ -59,8 +59,6 @@ class CoreBootstrapTest {
         final SakuraBansCore core = CoreBootstrap.create(components);
 
         assertThat(core.state()).isEqualTo(LifecycleState.CREATED);
-        assertThat(this.dir.resolve("config.yml")).isRegularFile();
-        assertThat(this.dir.resolve("lang/en_US.yml")).isRegularFile();
         assertThat(components.platform().bound()).isFalse();
 
         final FakePlatform platform = new FakePlatform();
@@ -187,6 +185,11 @@ class CoreBootstrapTest {
 
         assertThat(core.state()).isEqualTo(LifecycleState.STOPPED);
         assertThat(components.executors().terminated()).isTrue();
+        // A stopped thread is still alive for a moment after its executor has terminated.
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+        while (sakuraThreads() != threadsBefore && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
         assertThat(sakuraThreads()).isEqualTo(threadsBefore);
         core.stop();
         assertThat(this.log.entries("info").stream().map(RecordingLogger.Entry::format)

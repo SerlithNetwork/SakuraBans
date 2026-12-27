@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.ServiceTest;
+import net.serlith.sakurabans.core.TestConfig;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
 import net.serlith.sakurabans.core.model.SubjectType;
@@ -17,7 +18,6 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -83,7 +83,7 @@ class ActionOnlyAuditAndPresetPermissionTest extends ServiceTest {
 
     @Test
     void theEntryNamesTheVariantAndAnAddressVictimByItsAddress() throws Exception {
-        Files.writeString(this.dir.resolve("config.yml"),
+        TestConfig.write(this.dir,
                 """
                 server:
                   name: lobby

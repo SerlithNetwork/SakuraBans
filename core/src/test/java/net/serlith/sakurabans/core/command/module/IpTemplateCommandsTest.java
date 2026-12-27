@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.model.TemplateKind;
 import org.assertj.core.api.Assertions;
@@ -49,15 +50,16 @@ class IpTemplateCommandsTest extends CommandTest {
     @Test
     void anIpPresetIsRefusedWhereNoAddressIsPunished() {
         this.run(this.console, "ban Steve -t evasion");
-        Assertions.assertThat(this.console.last()).contains(
-                "evasion is a template of type IP ban", "punishes an address", "/ipban");
+        final String ipBan = this.rendered(MessageKey.TYPE_IPBAN);
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_ADDRESS, "name",
+                "evasion", "type", ipBan, "command", "ipban");
         this.run(this.console, "mute Steve -t ads");
-        Assertions.assertThat(this.console.last()).contains(
-                "ads is a template of type IP mute", "/ipmute");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_ADDRESS, "name", "ads",
+                "type", this.rendered(MessageKey.TYPE_IPMUTE), "command", "ipmute");
         // Another punishment type altogether: the type is still named as it is.
         this.run(this.console, "mute Steve -t evasion");
-        Assertions.assertThat(this.console.last()).contains(
-                "evasion is a template of type IP ban", "use it with /ipban");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_TEMPLATE_TYPE, "name", "evasion",
+                "type", ipBan, "command", "ipban");
 
         Assertions.assertThat(this.all()).isEmpty();
     }
@@ -67,8 +69,9 @@ class IpTemplateCommandsTest extends CommandTest {
         for (final String line : List.of("ipban Steve -t hacking", "ban Steve --ip -t hacking",
                 "ban 198.51.100.4 -t hacking", "ban 198.51.100.0/24 -t hacking")) {
             this.run(this.console, line);
-            Assertions.assertThat(this.console.last()).as(line).contains(
-                    "hacking is a template of type ban", "an account, not an address", "/ban");
+            Assertions.assertThat(this.console.last()).as(line).isEqualTo(this.rendered(
+                    MessageKey.PUNISH_FAILURE_TEMPLATE_ACCOUNT, "name", "hacking", "type",
+                    this.rendered(MessageKey.TYPE_BAN), "command", "ban"));
         }
 
         Assertions.assertThat(this.all()).isEmpty();
@@ -77,9 +80,9 @@ class IpTemplateCommandsTest extends CommandTest {
     @Test
     void anIpPresetPunishesTheAccountWithItsAddress() {
         this.run(this.console, "ipban Steve -t evasion");
-        Assertions.assertThat(this.console.last()).contains("Banned Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve");
         this.run(this.console, "tempmute Steve 1h --ip -t ads");
-        Assertions.assertThat(this.console.last()).contains("Muted Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_MUTE, "victim", "Steve");
 
         Assertions.assertThat(this.all()).hasSize(2).allSatisfy(punishment -> Assertions
                 .assertThat(punishment.victim()).isEqualTo(CompositeVictim.of(STEVE, this.home)));
@@ -94,7 +97,7 @@ class IpTemplateCommandsTest extends CommandTest {
     void anIpPresetAlsoTakesAnAddress() {
         this.run(this.console, "ipban 198.51.100.4 -t evasion");
 
-        Assertions.assertThat(this.console.last()).contains("Banned 198.51.100.4");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "198.51.100.4");
     }
 
     @Test
@@ -110,15 +113,15 @@ class IpTemplateCommandsTest extends CommandTest {
     @Test
     void anAccountStepIsRefusedWithTheIpFlagAndNotUsedUp() {
         this.run(this.console, "punish Steve mixed -I");
-        Assertions.assertThat(this.console.last()).contains("Muted Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_MUTE, "victim", "Steve");
 
         this.run(this.console, "punish Steve mixed -I");
-        Assertions.assertThat(this.console.last()).contains(
-                "Step 2 of mixed is of type ban", "an account, not an address", "without --ip");
+        this.saidLast(this.console, MessageKey.PUNISH_FAILURE_LADDER_STEP_ACCOUNT, "step", 2,
+                "name", "mixed", "type", this.rendered(MessageKey.TYPE_BAN));
         Assertions.assertThat(this.all()).hasSize(1);
 
         this.run(this.console, "punish Steve mixed");
-        Assertions.assertThat(this.console.last()).contains("Banned Steve");
+        this.saidLast(this.console, MessageKey.PUNISH_BAN, "victim", "Steve");
         Assertions.assertThat(this.all()).hasSize(2);
     }
 }

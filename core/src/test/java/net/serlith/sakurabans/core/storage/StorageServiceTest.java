@@ -55,7 +55,7 @@ class StorageServiceTest extends DatabaseTest {
     }
 
     @Test
-    void oneInstanceHoldsLeasesUntilTheyExpireOrAreReleased() throws InterruptedException {
+    void oneInstanceHoldsLeasesUntilTheyExpireOrAreReleased() {
         final Lease first = new Lease(this.storage, UUID.randomUUID());
         final Lease second = new Lease(this.storage, UUID.randomUUID());
         final Duration ttl = Duration.ofSeconds(30);
@@ -66,9 +66,8 @@ class StorageServiceTest extends DatabaseTest {
 
         first.release("sweeper").join();
         Assertions.assertThat(second.tryAcquire("sweeper", Duration.ofMillis(1)).join()).isTrue();
-        // Expiry is the database's time, so the test waits for it.
-        Thread.sleep(50);
-        Assertions.assertThat(first.tryAcquire("sweeper", ttl).join()).as("expired").isTrue();
+        // Expiry is the database's time, so the test asks until it has passed.
+        eventually(() -> first.tryAcquire("sweeper", ttl).join());
         Assertions.assertThat(second.tryAcquire("sweeper", ttl).join()).isFalse();
 
         second.release("sweeper").join();

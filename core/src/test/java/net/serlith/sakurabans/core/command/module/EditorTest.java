@@ -4,12 +4,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.template.TemplateInfo;
-import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.admin.EditorSeal;
 import net.serlith.sakurabans.core.admin.FakeEditorSite;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
-import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
@@ -96,18 +95,70 @@ abstract class EditorTest extends CommandTest {
         return lines(actor);
     }
 
-    /** The lines without the prefix. */
-    static List<String> lines(final FakeCommandActor actor) {
-        return strip(actor.texts());
+    /** {@code <where>} of the lines of an apply: empty for the global scope. */
+    final String where(final String scope) {
+        return scope.equals("global") ? ""
+                : this.rendered(MessageKey.EDITOR_APPLY_IN_SCOPE, "scope", scope);
     }
 
-    static List<String> lines(final FakeOnlinePlayer player) {
-        return strip(player.messages().stream().map(ServiceTest::plain).toList());
+    final String created(final String name, final String scope) {
+        return this.line(MessageKey.EDITOR_APPLY_TEMPLATE_CREATED, "name", name, "where",
+                this.where(scope));
     }
 
-    static List<String> strip(final List<String> lines) {
-        return lines.stream().map(line -> line.replaceFirst("^SakuraBans \\.{3}🖉 ", ""))
-                .toList();
+    final String created(final String name) {
+        return this.created(name, "global");
+    }
+
+    final String deleted(final String name, final String scope) {
+        return this.line(MessageKey.EDITOR_APPLY_TEMPLATE_DELETED, "name", name, "where",
+                this.where(scope));
+    }
+
+    final String changed(final String name, final String scope, final String... fields) {
+        return this.line(MessageKey.EDITOR_APPLY_TEMPLATE_UPDATED, "name", name, "where",
+                this.where(scope), "fields", String.join(", ", fields));
+    }
+
+    final String field(final String field) {
+        return this.rendered(MessageKey.EDITOR_APPLY_TEMPLATE_FIELD, "field", field);
+    }
+
+    final String field(final String field, final String before, final String after) {
+        return this.rendered(MessageKey.EDITOR_APPLY_TEMPLATE_FIELD_VALUES, "field", field,
+                "before", before, "after", after);
+    }
+
+    final String conflict(final String section, final String target, final String scope) {
+        return this.line(MessageKey.EDITOR_APPLY_CONFLICT, "section", section, "target",
+                target, "where", this.where(scope));
+    }
+
+    final String settingSet(final String key, final String scope, final String before,
+            final String after) {
+        return this.line(MessageKey.EDITOR_APPLY_SETTING_SET, "key", key, "where",
+                this.where(scope), "before", before, "after", after);
+    }
+
+    final String settingReset(final String key, final String scope, final String value) {
+        return this.line(MessageKey.EDITOR_APPLY_SETTING_RESET, "key", key, "where",
+                this.where(scope), "value", value);
+    }
+
+    final String messageSet(final String key, final String locale, final String scope,
+            final String text) {
+        return this.line(MessageKey.EDITOR_APPLY_MESSAGE_SET, "key", key, "locale", locale,
+                "where", this.where(scope), "text", text);
+    }
+
+    final String unchanged(final String section, final String target, final String scope) {
+        return this.line(MessageKey.EDITOR_APPLY_UNCHANGED, "section", section, "target",
+                target, "where", this.where(scope));
+    }
+
+    final String summary(final int applied, final int unchanged, final int conflicts) {
+        return this.line(MessageKey.EDITOR_APPLY_SUMMARY, "applied", applied, "unchanged",
+                unchanged, "conflicts", conflicts);
     }
 
     static TemplateInfo template(final String name, final String reason) {

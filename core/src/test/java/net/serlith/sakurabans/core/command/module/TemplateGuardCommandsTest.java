@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -33,14 +34,11 @@ class TemplateGuardCommandsTest extends CommandTest {
                 Permissions.editOwn(PunishmentType.BAN));
 
         this.run(helper, "unban Steve");
-        Assertions.assertThat(helper.last())
-                .contains("made from a template that needs its permission");
+        this.saidLast(helper, MessageKey.REVOKE_FAILURE_TEMPLATE_PROTECTED);
         this.run(helper, "sb edit " + ban.id() + " reason other");
-        Assertions.assertThat(helper.last())
-                .contains("made from a template that needs its permission");
+        this.saidLast(helper, MessageKey.EDIT_FAILURE_TEMPLATE_PROTECTED);
         this.run(helper, "ban Steve -o -r replaced");
-        Assertions.assertThat(helper.last())
-                .contains("made from a template that needs its permission");
+        this.saidLast(helper, MessageKey.PUNISH_FAILURE_TEMPLATE_PROTECTED);
 
         this.run(this.console, "unban Steve");
         Assertions.assertThat(this.punishments.byId(ban.id()).join().orElseThrow()

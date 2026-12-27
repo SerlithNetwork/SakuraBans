@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -53,8 +54,9 @@ class HiddenAltsTest extends CommandTest {
         final FakeCommandActor mod = this.mod();
         this.run(mod, "alts Steve");
         final String shown = String.join("\n", mod.texts());
-        Assertions.assertThat(shown).contains("Alex", "1 known alts").doesNotContain("Bob", "Carl",
+        Assertions.assertThat(shown).contains("Alex").doesNotContain("Bob", "Carl",
                 "198.51.100.20");
+        this.said(mod, MessageKey.ALTS_HEADER, "name", "Steve", "count", 1);
 
         final FakeCommandActor viewer = this.mod(Permissions.ALTS_VIEW_HIDDEN);
         this.run(viewer, "alts Steve");

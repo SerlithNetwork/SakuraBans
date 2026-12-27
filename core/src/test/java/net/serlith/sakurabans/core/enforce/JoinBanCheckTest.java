@@ -9,6 +9,7 @@ import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.core.ServiceTest;
 import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
+import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
@@ -56,8 +57,8 @@ class JoinBanCheckTest extends ServiceTest {
 
         eventually(() -> steve.disconnectReason().isPresent());
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .as("not the ban the handler let through").contains("Reason: later")
-                .doesNotContain("griefing");
+                .as("not the ban the handler let through")
+                .matches(this.saying(MessageKey.SCREEN_IPBAN, "reason", "later"));
     }
 
     @Test
@@ -75,7 +76,7 @@ class JoinBanCheckTest extends ServiceTest {
 
         eventually(() -> steve.disconnectReason().isPresent());
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .contains("Reason: new ban").doesNotContain("griefing", "Username");
+                .matches(this.saying(MessageKey.SCREEN_IPBAN, "reason", "new ban"));
     }
 
     @Test
@@ -91,7 +92,8 @@ class JoinBanCheckTest extends ServiceTest {
 
         eventually(() -> steve.disconnectReason().isPresent());
         Assertions.assertThat(plain(steve.disconnectReason().orElseThrow()))
-                .contains("Username: Steve", "Reason: griefing");
+                .matches(this.saying(MessageKey.SCREEN_BAN, "victim", "Steve", "reason",
+                        "griefing"));
         Assertions.assertThat(steve.networkKicked()).as("network-kick is off").isFalse();
     }
 
@@ -110,7 +112,7 @@ class JoinBanCheckTest extends ServiceTest {
         Assertions.assertThat(this.loginGate.check(this.steve()).join())
                 .isInstanceOf(LoginDecision.Denied.class);
 
-        Assertions.assertThat(staff.messages()).noneMatch(message ->
-                plain(message).contains("tried to join"));
+        Assertions.assertThat(staff.messages())
+                .noneMatch(this.showing(MessageKey.NOTIFY_ATTEMPT_JOIN));
     }
 }

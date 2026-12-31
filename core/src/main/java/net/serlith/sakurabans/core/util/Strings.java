@@ -10,7 +10,8 @@ public final class Strings {
     // What a vanilla server lets join (StringUtil.isValidPlayerName): 1-16 printable ASCII
     // characters other than the space. Mojang's own accounts only have letters, digits and
     // '_', but an offline-mode server takes the rest.
-    private static final Pattern JAVA_NAME = Pattern.compile("[\\x21-\\x7E]{1,16}");
+    private static final Pattern JAVA_NAME = Pattern.compile("[\\x21-\\x7E]+");
+    public static final int VANILLA_NAME_LENGTH = 16;
     private static final Pattern BEDROCK_NAME = Pattern.compile("[A-Za-z0-9_]{1,31}");
 
     private Strings() {
@@ -34,7 +35,12 @@ public final class Strings {
     }
 
     public static boolean isValidPlayerName(final String name) {
-        return JAVA_NAME.matcher(name).matches();
+        return isValidPlayerName(name, VANILLA_NAME_LENGTH);
+    }
+
+    /** {@code maxLength}: {@code players.max-name-length}. */
+    public static boolean isValidPlayerName(final String name, final int maxLength) {
+        return name.length() <= maxLength && JAVA_NAME.matcher(name).matches();
     }
 
     public static boolean isValidPlayerName(final String name, final String floodgatePrefix) {

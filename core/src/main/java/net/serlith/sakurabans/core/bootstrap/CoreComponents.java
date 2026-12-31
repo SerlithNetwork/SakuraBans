@@ -355,7 +355,8 @@ final class CoreComponents {
                 new ImportCommands(registrar, runner, this.imports, confirmations,
                         this.platform),
                 new MaintenanceCommands(registrar, runner, flags, this.resetService,
-                        this.players, this.names, this.scopeService, confirmations, clock)),
+                        this.players, this.names, this.scopeService, confirmations, clock,
+                        this.config)),
                 registrar, runner, this.messages);
     }
 

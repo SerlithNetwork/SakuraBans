@@ -138,7 +138,7 @@ public abstract class CommandTest extends ServiceTest {
                         new PunishmentResetRepository(this.storage), this.mutes, this.ranges,
                         this.counts, this.syncService, this.clock, this.log.logger()), this.players,
                         this.names, this.scopes, new ConfirmationTracker(this.clock),
-                        this.clock)),
+                        this.clock, this.config)),
                 registrar, runner, this.messages).install(this.manager);
     }
 

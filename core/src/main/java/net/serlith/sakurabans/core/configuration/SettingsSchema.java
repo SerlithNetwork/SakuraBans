@@ -196,6 +196,8 @@ public final class SettingsSchema {
             entry("notifications.public", SettingType.STRING_LIST, Level.SCOPED,
                     "The punishment types announced to players without the notify permission",
                     List.of("ban", "mute", "warn", "kick"), null, null),
+            entry("players.max-name-length", SettingType.INTEGER, Level.GLOBAL,
+                    "The longest player name commands take", List.of(), 16.0, 32.0),
             entry("players.remote-lookup", SettingType.BOOLEAN, Level.FILE,
                     "Whether unknown names are looked up remotely", List.of(), null, null),
             entry("audit.retention", SettingType.STRING, Level.GLOBAL,

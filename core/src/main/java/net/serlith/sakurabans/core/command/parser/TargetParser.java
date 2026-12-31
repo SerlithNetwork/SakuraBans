@@ -66,7 +66,7 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
         if (token.isEmpty()) {
             return QuotedTokens.failure(context, raw);
         }
-        final Optional<TargetInput> parsed = parse(token.get(), this.displayIds);
+        final Optional<TargetInput> parsed = this.target(token.get());
         if (parsed.isEmpty()) {
             return ArgumentParseResult.failure(new TargetException(context, token.get()));
         }
@@ -75,11 +75,11 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
     }
 
     public static Optional<TargetInput> parse(final String token) {
-        return parse(token, null);
+        return parse(token, null, Strings.VANILLA_NAME_LENGTH);
     }
 
     public static Optional<TargetInput> parse(final String token,
-            final @Nullable DisplayIdCodec displayIds) {
+            final @Nullable DisplayIdCodec displayIds, final int maxNameLength) {
         if (token.startsWith("#")) {
             final String text = token.substring(1);
             if (displayIds != null) {
@@ -107,9 +107,14 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
         if (address.isPresent()) {
             return address;
         }
-        return Strings.isValidPlayerName(token)
+        return Strings.isValidPlayerName(token, maxNameLength)
                 ? Optional.of(new TargetInput.NameInput(token))
                 : Optional.empty();
+    }
+
+    /** A target given outside an argument of this parser, such as a flag's value. */
+    public Optional<TargetInput> target(final String token) {
+        return parse(token, this.displayIds, this.config.settings().players().maxNameLength());
     }
 
     @Override

@@ -356,7 +356,7 @@ public final class AuditCommands implements CommandModule {
         if (text == null) {
             return CompletableFuture.completedFuture(null);
         }
-        final Optional<TargetInput> input = TargetParser.parse(text, this.displayIds);
+        final Optional<TargetInput> input = this.targetParser.target(text);
         if (input.isEmpty() || input.get() instanceof TargetInput.IdInput) {
             this.runner.send(actor, MessageKey.COMMAND_UNKNOWN_TARGET,
                     Placeholder.unparsed("input", text));

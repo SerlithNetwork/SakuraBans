@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.model.ServerScope;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.ScopeFilter;
 import net.serlith.sakurabans.core.command.parser.TokenParser;
+import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.NameCache;
@@ -46,11 +47,13 @@ public final class MaintenanceCommands implements CommandModule {
     private final SakuraScopeService scopes;
     private final ConfirmationTracker confirmations;
     private final InstantSource clock;
+    private final ConfigService config;
 
     public MaintenanceCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final PunishFlags flags, final ResetService resets, final PlayerRepository players,
             final NameCache names, final SakuraScopeService scopes,
-            final ConfirmationTracker confirmations, final InstantSource clock) {
+            final ConfirmationTracker confirmations, final InstantSource clock,
+            final ConfigService config) {
         this.registrar = registrar;
         this.runner = runner;
         this.flags = flags;
@@ -60,6 +63,7 @@ public final class MaintenanceCommands implements CommandModule {
         this.scopes = scopes;
         this.confirmations = confirmations;
         this.clock = clock;
+        this.config = config;
     }
 
     @Override
@@ -158,7 +162,8 @@ public final class MaintenanceCommands implements CommandModule {
         final String name = context.get("name");
         final UUID uuid = context.get("uuid");
         final String text = context.get("address");
-        if (!Strings.isValidPlayerName(name)) {
+        if (!Strings.isValidPlayerName(name,
+                this.config.settings().players().maxNameLength())) {
             this.runner.send(actor, MessageKey.ADDLOGIN_INVALID_NAME,
                     Placeholder.unparsed("input", name));
             return CompletableFuture.completedFuture(null);

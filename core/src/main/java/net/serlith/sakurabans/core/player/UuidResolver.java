@@ -45,7 +45,7 @@ public final class UuidResolver {
 
     public CompletableFuture<Optional<UUID>> resolve(final String name) {
         // Floodgate names (prefix + Bedrock name) aren't valid Java names.
-        if (!Strings.isValidPlayerName(name)) {
+        if (!Strings.isValidPlayerName(name, this.config.settings().players().maxNameLength())) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
         if (!this.platform.onlineMode()) {

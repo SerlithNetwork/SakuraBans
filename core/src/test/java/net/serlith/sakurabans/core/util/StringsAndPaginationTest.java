@@ -39,6 +39,14 @@ class StringsAndPaginationTest {
     }
 
     @Test
+    void theLongestNameIsTheLengthGiven() {
+        assertThat(Strings.isValidPlayerName("a".repeat(20), 20)).isTrue();
+        assertThat(Strings.isValidPlayerName("a".repeat(21), 20)).isFalse();
+        assertThat(Strings.isValidPlayerName("", 20)).isFalse();
+        assertThat(Strings.isValidPlayerName("with space", 20)).isFalse();
+    }
+
+    @Test
     void acceptsFloodgateNamesWithTheirPrefix() {
         assertThat(Strings.isValidPlayerName(".Bedrock_Player", ".")).isTrue();
         assertThat(Strings.isValidPlayerName("." + "a".repeat(31), ".")).isTrue();

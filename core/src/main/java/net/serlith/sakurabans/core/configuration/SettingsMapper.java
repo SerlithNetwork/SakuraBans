@@ -289,13 +289,17 @@ final class SettingsMapper {
                 this.durationOrNever("enforcement.ip-ban-decay", enforcement.ipBanDecay())
                         .orElse(null), enforcement.chainUnban());
 
-        final Settings.Alts alts = this.alts(config.alts());
+        final int maxNameLength = config.players().maxNameLength();
+        this.check(maxNameLength >= Strings.VANILLA_NAME_LENGTH
+                        && maxNameLength <= Lengths.MAX_PLAYER_NAME, "players.max-name-length",
+                "must be from " + Strings.VANILLA_NAME_LENGTH + " to " + Lengths.MAX_PLAYER_NAME);
+        final Settings.Alts alts = this.alts(config.alts(), maxNameLength);
         final Settings.Reasons reasons = this.reasons(config.reasons());
         final Settings.Exemption exemption = new Settings.Exemption(
                 config.exemption().provider(), config.exemption().permitSameWeight(),
                 config.exemption().protectsEdits(),
                 config.exemption().protectConsolePunishments(),
-                this.exemptPlayers(config.exemption().players()),
+                this.exemptPlayers(config.exemption().players(), maxNameLength),
                 this.groups("exemption.groups", config.exemption().groups()));
         final Settings.Warnings warnings = this.warnings(config.warnings());
         final Settings.Display display = this.display(config.display());
@@ -306,7 +310,7 @@ final class SettingsMapper {
                 new Settings.Notifications(attemptThrottle,
                         config.notifications().silentByDefault(),
                         this.publicTypes(config.notifications().publicTypes())),
-                new Settings.Players(config.players().remoteLookup()),
+                new Settings.Players(config.players().remoteLookup(), maxNameLength),
                 new Settings.Audit(this.durationOrNever("audit.retention",
                         config.audit().retention()).orElse(null)),
                 this.placeholders(config.placeholders().refresh()),
@@ -417,7 +421,7 @@ final class SettingsMapper {
                 .orElse(false);
     }
 
-    private Settings.Alts alts(final AltsSection alts) {
+    private Settings.Alts alts(final AltsSection alts, final int maxNameLength) {
         final Set<String> servers = new LinkedHashSet<>();
         alts.serversWithoutIpRegistration().forEach(server ->
                 this.identifier("alts.servers-without-ip-registration", server)
@@ -433,12 +437,13 @@ final class SettingsMapper {
                         .orElse(null),
                 new Settings.JoinNotification(join.enabled(), join.onlyIfPunished(),
                         join.threshold(), join.limit()),
-                this.hiddenPlayers(alts.hiddenPlayers()), alts.autoBan(),
+                this.hiddenPlayers(alts.hiddenPlayers(), maxNameLength), alts.autoBan(),
                 alts.autoBanConfirmAbove());
     }
 
     // Names, UUIDs, addresses and ranges (10.0.0.0/8, 10.0.*.*).
-    private Settings.HiddenPlayers hiddenPlayers(final List<String> entries) {
+    private Settings.HiddenPlayers hiddenPlayers(final List<String> entries,
+            final int maxNameLength) {
         final Set<UUID> uuids = new LinkedHashSet<>();
         final Set<String> names = new LinkedHashSet<>();
         final List<AddressRangeVictim> addresses = new ArrayList<>();
@@ -459,7 +464,7 @@ final class SettingsMapper {
                         normalized.getAddress().length * 8));
             } else if (range.isPresent()) {
                 addresses.add(range.get());
-            } else if (!rangeLike && Strings.isValidPlayerName(text)) {
+            } else if (!rangeLike && Strings.isValidPlayerName(text, maxNameLength)) {
                 names.add(text.toLowerCase(Locale.ROOT));
             } else {
                 // The entry is not echoed: it may be an address.
@@ -471,7 +476,8 @@ final class SettingsMapper {
     }
 
     // "Steve", "Steve:mute", a UUID with or without dashes, "<uuid>:ban".
-    private List<Settings.ExemptPlayer> exemptPlayers(final List<String> entries) {
+    private List<Settings.ExemptPlayer> exemptPlayers(final List<String> entries,
+            final int maxNameLength) {
         final List<Settings.ExemptPlayer> players = new ArrayList<>();
         for (final String entry : entries) {
             final String text = entry.strip();
@@ -489,7 +495,7 @@ final class SettingsMapper {
             final Optional<UUID> uuid = Uuids.parse(who);
             if (uuid.isPresent()) {
                 players.add(new Settings.ExemptPlayer(uuid.get(), null, type));
-            } else if (Strings.isValidPlayerName(who)) {
+            } else if (Strings.isValidPlayerName(who, maxNameLength)) {
                 players.add(new Settings.ExemptPlayer(null, who.toLowerCase(Locale.ROOT), type));
             } else {
                 this.error("exemption.players", "\"" + entry + "\" is not a player name or UUID,"

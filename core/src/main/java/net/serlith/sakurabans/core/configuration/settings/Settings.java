@@ -164,7 +164,7 @@ public record Settings(
             Set<PunishmentType> publicTypes) {
     }
 
-    public record Players(boolean remoteLookup) {
+    public record Players(boolean remoteLookup, int maxNameLength) {
     }
 
     public record Audit(@Nullable Duration retention) {

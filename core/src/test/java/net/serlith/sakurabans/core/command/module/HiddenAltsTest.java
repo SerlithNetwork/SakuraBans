@@ -94,7 +94,24 @@ class HiddenAltsTest extends CommandTest {
     }
 
     @Test
+    void ipReportLeavesHiddenPlayersOutOfTheOfflineAccounts() {
+        this.platform.join(STEVE, "Steve", this.home);
+
+        final FakeCommandActor mod = this.mod();
+        this.run(mod, "ipreport");
+        Assertions.assertThat(mod.last())
+                .contains(this.rendered(MessageKey.IPREPORT_OFFLINE, "names", "Alex"))
+                .doesNotContain("Bob");
+
+        final FakeCommandActor viewer = this.mod(Permissions.ALTS_VIEW_HIDDEN);
+        this.run(viewer, "ipreport");
+        Assertions.assertThat(viewer.last())
+                .contains(this.rendered(MessageKey.IPREPORT_OFFLINE, "names", "Alex, Bob"));
+    }
+
+    @Test
     void theJoinNoticeShowsOnlyVisibleAltsAndNothingAboutHiddenPlayers() {
+
         final FakeOnlinePlayer staff = this.platform.join(UUID.randomUUID(), "Staff",
                 this.office).grant(Permissions.ALTS_NOTIFY);
         final FakeOnlinePlayer viewer = this.platform.join(UUID.randomUUID(), "Viewer",

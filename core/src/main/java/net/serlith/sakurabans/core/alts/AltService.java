@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.alts;
 
 import net.serlith.sakurabans.api.model.AddressStrictness;
+import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
@@ -61,6 +62,12 @@ public final class AltService implements AltLookup {
                             .map(AltEntry.class::cast)
                             .toList());
         });
+    }
+
+    /** The accounts recorded on each of {@code addresses}, under the alt policy. */
+    public CompletableFuture<Map<InetAddress, List<PlayerProfileView>>> recordedOn(
+            final Collection<InetAddress> addresses) {
+        return this.players.recordedOn(addresses, this.policy, this.clock.instant());
     }
 
     private CompletableFuture<Map<UUID, SakuraAltEntry>> own(final UUID uuid,

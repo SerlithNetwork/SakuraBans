@@ -526,9 +526,10 @@ unlink:
   not-address: '<prefix><danger>''<input>'' is not an address.</danger>'
 
 ipreport:
-  none: '<prefix><main>No two online players share an address.</main>'
-  header: '<prefix><main>Online players sharing an address (<count>):</main>'
-  entry: '<main> - </main><accent><address></accent><main>:</main> <accent><names></accent>'
+  none: '<prefix><main>No online player shares an address with another account.</main>'
+  header: '<prefix><main>Addresses that online players share (<count>):</main>'
+  entry: '<main> - </main><accent><address></accent><main>:</main> <accent><names></accent><offline>'
+  offline: ' <main>(offline: <names>)</main>'
 
 templates:
   list:

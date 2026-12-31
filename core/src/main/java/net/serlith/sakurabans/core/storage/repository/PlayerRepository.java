@@ -225,6 +225,40 @@ public final class PlayerRepository {
         });
     }
 
+    /**
+     * {@link #linksAt} for several addresses in one query: the accounts recorded on each.
+     * An address nobody counts on has no entry.
+     */
+    public CompletableFuture<Map<InetAddress, List<PlayerProfileView>>> recordedOn(
+            final Collection<InetAddress> addresses, final AltPolicy policy, final Instant now) {
+        final List<InetAddress> asked = addresses.stream()
+                .map(InetAddresses::normalize)
+                .filter(address -> !policy.addressAllowed(address))
+                .distinct()
+                .toList();
+        if (asked.isEmpty()) {
+            return CompletableFuture.completedFuture(Map.of());
+        }
+        return this.storage.read(dsl -> {
+            final SbPlayerAddresses known = SakuraTables.PLAYER_ADDRESSES;
+            final List<Condition> conditions = new ArrayList<>(List.of(
+                    known.ADDRESS.in(asked),
+                    ApplicabilityConditions.counts(known, policy, now)));
+            if (!policy.allowedAccounts().isEmpty()) {
+                conditions.add(known.UUID.notIn(policy.allowedAccounts()));
+            }
+            final Map<InetAddress, List<PlayerProfileView>> found = new LinkedHashMap<>();
+            dsl.select(SakuraTables.PLAYERS.fields()).select(known.ADDRESS)
+                    .from(SakuraTables.PLAYERS)
+                    .join(known).on(known.UUID.eq(SakuraTables.PLAYERS.UUID))
+                    .where(DSL.and(conditions))
+                    .orderBy(SakuraTables.PLAYERS.UUID)
+                    .forEach(row -> found.computeIfAbsent(row.get(known.ADDRESS),
+                            ignored -> new ArrayList<>()).add(toProfile(row)));
+            return found;
+        });
+    }
+
     /** The accounts that share an address with {@code uuid}, one row per shared address. */
     static ResultQuery<Record> linksQuery(final DSLContext dsl, final UUID uuid,
             final AltPolicy policy, final Instant now) {

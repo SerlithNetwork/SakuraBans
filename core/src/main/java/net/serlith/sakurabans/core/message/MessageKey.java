@@ -396,6 +396,7 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
     public static final MessageKey IPREPORT_NONE = new MessageKey("ipreport.none");
     public static final MessageKey IPREPORT_HEADER = new MessageKey("ipreport.header");
     public static final MessageKey IPREPORT_ENTRY = new MessageKey("ipreport.entry");
+    public static final MessageKey IPREPORT_OFFLINE = new MessageKey("ipreport.offline");
     public static final MessageKey COMMAND_DESCRIPTION_IPREPORT =
             new MessageKey("command.description.ipreport");
 

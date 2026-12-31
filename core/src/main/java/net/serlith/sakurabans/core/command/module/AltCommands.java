@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.AddressRecord;
 import net.serlith.sakurabans.api.model.AddressStrictness;
 import net.serlith.sakurabans.api.model.AddressVictim;
+import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.core.alts.AltService;
 import net.serlith.sakurabans.core.command.*;
@@ -93,7 +94,8 @@ public final class AltCommands implements CommandModule {
         this.registrar.builder(manager, "ipreport", MessageKey.COMMAND_DESCRIPTION_IPREPORT)
                 .ifPresent(builder -> manager.command(builder
                         .permission(Permissions.ALTS_IPREPORT)
-                        .handler(context -> this.ipReport(context.sender()))));
+                        .futureHandler(context -> this.runner.run(context.sender(),
+                                () -> this.ipReport(context.sender())))));
         this.registrar.builder(manager, "iphistory", MessageKey.COMMAND_DESCRIPTION_IPHISTORY)
                 .ifPresent(builder -> manager.command(builder
                         .permission(Permissions.ALTS_IPHISTORY)
@@ -234,8 +236,11 @@ public final class AltCommands implements CommandModule {
                                                         .toList())))))));
     }
 
-    /** Online players grouped by the address they joined from, for shared addresses only. */
-    private void ipReport(final CommandActor actor) {
+    /**
+     * Online players grouped by the address they joined from, each with the accounts recorded on
+     * it that are online nowhere. An address with one account in all is left out.
+     */
+    private CompletableFuture<Void> ipReport(final CommandActor actor) {
         final Map<InetAddress, List<String>> groups = new LinkedHashMap<>();
         final Settings.HiddenPlayers hidden = actor.hasPermission(Permissions.ALTS_VIEW_HIDDEN)
                 ? Settings.HiddenPlayers.NONE
@@ -245,21 +250,51 @@ public final class AltCommands implements CommandModule {
                     || hidden.hidesAddress(player.address())) {
                 continue;
             }
-            groups.computeIfAbsent(player.address(), ignored -> new ArrayList<>())
-                    .add(player.name());
+            groups.computeIfAbsent(InetAddresses.normalize(player.address()),
+                    ignored -> new ArrayList<>()).add(player.name());
         }
-        groups.values().removeIf(names -> names.size() < 2);
+        return this.alts.recordedOn(groups.keySet()).thenCompose(recorded -> {
+            final Set<UUID> accounts = recorded.values().stream()
+                    .flatMap(List::stream)
+                    .map(PlayerProfileView::uuid)
+                    .collect(Collectors.toSet());
+            return this.presence.online(accounts).thenAccept(online -> {
+                final Map<InetAddress, List<String>> offline = new HashMap<>();
+                recorded.forEach((address, profiles) -> offline.put(address, profiles.stream()
+                        .filter(profile -> !online.contains(profile.uuid()))
+                        .filter(profile -> !hidden.hidesPlayer(profile.uuid(), profile.name()))
+                        .map(PlayerProfileView::name)
+                        .sorted()
+                        .toList()));
+                this.ipReport(actor, groups, offline);
+            });
+        });
+    }
+
+    private void ipReport(final CommandActor actor, final Map<InetAddress, List<String>> groups,
+            final Map<InetAddress, List<String>> offline) {
+        groups.entrySet().removeIf(group -> group.getValue().size()
+                + offline.getOrDefault(group.getKey(), List.of()).size() < 2);
         if (groups.isEmpty()) {
             this.runner.send(actor, MessageKey.IPREPORT_NONE);
             return;
         }
         this.runner.send(actor, MessageKey.IPREPORT_HEADER,
                 Placeholder.unparsed("count", Integer.toString(groups.size())));
-        groups.forEach((address, names) -> this.runner.send(actor, MessageKey.IPREPORT_ENTRY,
-                Placeholder.unparsed("address", this.replies.victim(actor,
-                        AddressVictim.of(address))),
-                Placeholder.unparsed("names", String.join(", ", names.stream().sorted()
-                        .toList()))));
+        groups.forEach((address, names) -> {
+            final List<String> others = offline.getOrDefault(address, List.of());
+            this.runner.send(actor, MessageKey.IPREPORT_ENTRY,
+                    Placeholder.unparsed("address", this.replies.victim(actor,
+                            AddressVictim.of(address))),
+                    Placeholder.unparsed("names", String.join(", ", names.stream().sorted()
+                            .toList())),
+                    Placeholder.component("offline", others.isEmpty()
+                            ? Component.empty()
+                            : this.runner.render(actor, MessageKey.IPREPORT_OFFLINE,
+                                    Placeholder.unparsed("names", String.join(", ", others)),
+                                    Placeholder.unparsed("count",
+                                            Integer.toString(others.size())))));
+        });
     }
 
     private CompletableFuture<?> unlink(final CommandContext<CommandActor> context,

@@ -67,6 +67,41 @@ class AltNoticeAndReportTest extends CommandTest {
 
         this.saidLast(this.console, MessageKey.IPREPORT_ENTRY, "address", "203.0.113.7",
                 "names", "Alex, Steve");
+        Assertions.assertThat(this.console.texts()).as("Alex is online, on another address")
+                .noneSatisfy(line -> Assertions.assertThat(line).contains("198.51.100.20"));
+    }
+
+    @Test
+    void ipReportAddsTheOfflineAccountsOfEachAddress() {
+        this.platform.join(BOB, "Bob", this.other);
+        this.run(this.console, "ipreport");
+
+        this.said(this.console, MessageKey.IPREPORT_HEADER, "count", 1);
+        Assertions.assertThat(this.console.last())
+                .contains("198.51.100.20", "Bob")
+                .contains(this.rendered(MessageKey.IPREPORT_OFFLINE, "names", "Alex"));
+    }
+
+    @Test
+    void ipReportLeavesOutAnAddressWithOneAccount() {
+        final UUID dan = UUID.randomUUID();
+        this.platform.join(dan, "Dan", InetAddress.ofLiteral("192.0.2.44"));
+        this.players.recordConnection(dan, "Dan", this.now.get(),
+                InetAddress.ofLiteral("192.0.2.44"), null).join();
+
+        this.run(this.console, "ipreport");
+
+        this.saidLast(this.console, MessageKey.IPREPORT_NONE);
+    }
+
+    @Test
+    void ipReportCountsNobodyOnAnAllowedAddress() {
+        this.allowList.allow(this.other, MODERATOR, null).join();
+        this.platform.join(BOB, "Bob", this.other);
+
+        this.run(this.console, "ipreport");
+
+        this.saidLast(this.console, MessageKey.IPREPORT_NONE);
     }
 
     @Test

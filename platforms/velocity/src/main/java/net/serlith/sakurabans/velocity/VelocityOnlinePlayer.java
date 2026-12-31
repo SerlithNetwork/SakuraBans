@@ -43,6 +43,11 @@ final class VelocityOnlinePlayer implements OnlinePlayer, ForwardingAudience.Sin
     }
 
     @Override
+    public Component displayName() {
+        return Component.text(this.player.getUsername());
+    }
+
+    @Override
     public InetAddress address() {
         return this.player.getRemoteAddress().getAddress();
     }

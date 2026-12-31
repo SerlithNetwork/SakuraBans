@@ -86,6 +86,52 @@ public final class Placeholders {
     }
 
     /**
+     * {@code <victim> <operator> <revoker>} once more, for each that is an account
+     * {@code displayNames} knows: its display name in place of its name. Goes after
+     * {@link #punishment}: the later resolver wins.
+     */
+    public TagResolver displayNames(final Punishment punishment,
+            final Function<UUID, Optional<Component>> displayNames,
+            final boolean showAddresses) {
+        return displayNameTags(punishment, displayNames,
+                address -> address(address, showAddresses));
+    }
+
+    /** {@link #displayNames} for the public line: see {@link #publicVictim}. */
+    public TagResolver publicDisplayNames(final Punishment punishment,
+            final Function<UUID, Optional<Component>> displayNames) {
+        return displayNameTags(punishment, displayNames, InetAddresses::hide);
+    }
+
+    private static TagResolver displayNameTags(final Punishment punishment,
+            final Function<UUID, Optional<Component>> displayNames,
+            final Function<InetAddress, String> addresses) {
+        final List<TagResolver> tags = new ArrayList<>();
+        final Optional<Component> victim = switch (punishment.victim()) {
+            case PlayerVictim player -> displayNames.apply(player.uuid());
+            case CompositeVictim composite -> displayNames.apply(composite.uuid())
+                    .map(shown -> Component.textOfChildren(shown, Component.text(
+                            " (" + addresses.apply(composite.address()) + ")")));
+            case AddressVictim address -> Optional.empty();
+            case AddressRangeVictim range -> Optional.empty();
+        };
+        victim.ifPresent(shown -> tags.add(Placeholder.component("victim", shown)));
+        displayName(punishment.operator(), displayNames)
+                .ifPresent(shown -> tags.add(Placeholder.component("operator", shown)));
+        punishment.end().flatMap(end -> end.actor()).map(Actor::operator)
+                .flatMap(revoker -> displayName(revoker, displayNames))
+                .ifPresent(shown -> tags.add(Placeholder.component("revoker", shown)));
+        return TagResolver.resolver(tags);
+    }
+
+    private static Optional<Component> displayName(final Operator operator,
+            final Function<UUID, Optional<Component>> displayNames) {
+        return operator instanceof PlayerOperator player
+                ? displayNames.apply(player.uuid())
+                : Optional.empty();
+    }
+
+    /**
      * {@code <revoke_reason_suffix>}: {@code suffix} with {@code <revoke_reason>} when the
      * punishment was ended with a reason, else empty.
      */

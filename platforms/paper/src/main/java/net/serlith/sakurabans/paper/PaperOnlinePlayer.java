@@ -46,6 +46,11 @@ final class PaperOnlinePlayer implements OnlinePlayer, ForwardingAudience.Single
     }
 
     @Override
+    public Component displayName() {
+        return this.player.displayName();
+    }
+
+    @Override
     public InetAddress address() {
         final InetSocketAddress address = this.player.getAddress();
         if (address == null) {

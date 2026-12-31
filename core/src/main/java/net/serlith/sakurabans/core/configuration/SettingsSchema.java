@@ -184,6 +184,8 @@ public final class SettingsSchema {
             entry("display.id-style", SettingType.ENUM, Level.GLOBAL,
                     "How punishment ids are shown",
                     List.of("NUMERIC", "SCRAMBLED", "BOTH"), null, null),
+            entry("display.use-display-names", SettingType.BOOLEAN, Level.SCOPED,
+                    "Whether notices and broadcasts show display names", List.of(), null, null),
             entry("display.censor-ip-addresses", SettingType.BOOLEAN, Level.SCOPED,
                     "Whether addresses are censored without viewips", List.of(), null, null),
             entry("lockdown.persist", SettingType.BOOLEAN, Level.GLOBAL,

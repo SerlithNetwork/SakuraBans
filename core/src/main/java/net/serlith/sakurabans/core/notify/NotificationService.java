@@ -410,7 +410,9 @@ public final class NotificationService {
                             this.punishmentTags(punishment, counts, locale, false),
                             extra.apply(locale),
                             Placeholder.unparsed("victim", this.placeholders.publicVictim(
-                                    punishment.victim(), this.names::cached)));
+                                    punishment.victim(), this.names::cached)),
+                            this.displayNames() ? this.placeholders.publicDisplayNames(
+                                    punishment, this::displayName) : TagResolver.empty());
             this.send(visibility, punishment.type(), replied, renderer, broadcast);
         });
     }
@@ -521,7 +523,18 @@ public final class NotificationService {
         final Instant now = this.clock.instant();
         return TagResolver.resolver(this.placeholders.punishment(punishment, locale, now,
                 this.names::cached, showAddresses),
-                this.placeholders.playerCounts(counts, true, now));
+                this.placeholders.playerCounts(counts, true, now),
+                this.displayNames() ? this.placeholders.displayNames(punishment,
+                        this::displayName, showAddresses) : TagResolver.empty());
+    }
+
+    private boolean displayNames() {
+        return this.config.settings().display().useDisplayNames();
+    }
+
+    // Only of a player who is on this server: another instance shows the name.
+    private Optional<Component> displayName(final UUID uuid) {
+        return this.platform.player(uuid).map(OnlinePlayer::displayName);
     }
 
     private void async(final Runnable task) {

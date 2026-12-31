@@ -25,6 +25,7 @@ public final class FakeOnlinePlayer implements OnlinePlayer {
     private final AtomicReference<@Nullable Component> disconnectReason = new AtomicReference<>();
     private volatile boolean networkKicked;
     private final FakePlatform platform;
+    private final AtomicReference<@Nullable Component> displayName = new AtomicReference<>();
 
     FakeOnlinePlayer(final FakePlatform platform, final UUID uuid, final String name,
             final InetAddress address, final @Nullable Locale locale,
@@ -45,6 +46,17 @@ public final class FakeOnlinePlayer implements OnlinePlayer {
     @Override
     public String name() {
         return this.name;
+    }
+
+    @Override
+    public Component displayName() {
+        final Component shown = this.displayName.get();
+        return shown != null ? shown : Component.text(this.name);
+    }
+
+    public FakeOnlinePlayer displayName(final Component shown) {
+        this.displayName.set(shown);
+        return this;
     }
 
     @Override

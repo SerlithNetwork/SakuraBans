@@ -35,6 +35,11 @@ final class FidorialOnlinePlayer implements OnlinePlayer, ForwardingAudience.Sin
     }
 
     @Override
+    public Component displayName() {
+        return this.player.displayName();
+    }
+
+    @Override
     public InetAddress address() {
         return this.player.address();
     }

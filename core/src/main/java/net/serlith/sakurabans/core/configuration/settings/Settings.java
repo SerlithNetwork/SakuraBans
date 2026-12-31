@@ -149,7 +149,7 @@ public record Settings(
     }
 
     public record Display(Locale defaultLocale, String dateFormat, ZoneId zone, IdStyle idStyle,
-            boolean censorIpAddresses) {
+            boolean censorIpAddresses, boolean useDisplayNames) {
 
         public String formatInstant(final Instant instant, final Locale locale) {
             return DateTimeFormatter.ofPattern(this.dateFormat, locale).withZone(this.zone)

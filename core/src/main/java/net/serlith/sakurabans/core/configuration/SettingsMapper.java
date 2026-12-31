@@ -598,7 +598,7 @@ final class SettingsMapper {
             }
         }
         return new Settings.Display(locale, display.dateFormat(), zone, display.idStyle(),
-                display.censorIpAddresses());
+                display.censorIpAddresses(), display.useDisplayNames());
     }
 
     private StorageSettings mapStorage(final StorageConfig config) {

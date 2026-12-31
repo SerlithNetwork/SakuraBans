@@ -26,4 +26,8 @@ public final class DisplaySection {
 
     @Comment("Whether addresses are shown as 203.*.*.* to staff without sakurabans.viewips.")
     private boolean censorIpAddresses = true;
+
+    @Comment("Whether staff notices and broadcasts show a player's display name (a nickname, a prefix)\n"
+            + "while the player is on this server. A proxy has no display names.")
+    private boolean useDisplayNames = false;
 }

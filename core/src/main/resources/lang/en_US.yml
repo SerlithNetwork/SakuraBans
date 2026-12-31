@@ -415,6 +415,7 @@ punish:
     not-a-ladder: '<prefix><danger><name> is a template of type <type>, not a ladder; use /<command> <player> -t <name>.</danger>'
     forbidden: '<prefix><danger>You may not do that.</danger>'
     template-protected: '<prefix><danger>The active punishment there was made from a template that needs its permission: you may not replace it.</danger>'
+    protected: '<prefix><danger>You can''t replace the active punishment there.</danger>'
     unrecorded-options: '<prefix><danger>A kick that leaves no record (--no-record, or a reason from enforcement.kick-ignored-reasons) can''t take a scope, evidence or a template.</danger>'
     unrecorded-player: '<prefix><danger>A kick that leaves no record needs a player name or UUID.</danger>'
 

@@ -384,6 +384,7 @@ final class PunishSupport {
                     MessageKey.PUNISH_FAILURE_TEMPLATE_VICTIM_MISMATCH;
             case FORBIDDEN -> MessageKey.PUNISH_FAILURE_FORBIDDEN;
             case TEMPLATE_PROTECTED -> MessageKey.PUNISH_FAILURE_TEMPLATE_PROTECTED;
+            case PROTECTED -> MessageKey.PUNISH_FAILURE_PROTECTED;
         };
     }
 }

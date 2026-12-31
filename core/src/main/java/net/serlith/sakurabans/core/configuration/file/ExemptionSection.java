@@ -24,6 +24,10 @@ public final class ExemptionSection {
     @Comment("Whether exemption also protects punishments from being edited or revoked by lower staff.")
     private boolean protectsEdits = true;
 
+    @Comment("Whether a punishment issued by the console can only be edited, revoked or replaced by\n"
+            + "the console and by staff with sakurabans.console.override.")
+    private boolean protectConsolePunishments;
+
     @Comment("Players who can't be punished, whatever the provider says: a name or a UUID.\n"
             + "- Add :ban, :mute, :warn or :kick to exempt them from that type only (Steve:mute).\n"
             + "- Prefer UUIDs: a name only matches while this server knows the player.")

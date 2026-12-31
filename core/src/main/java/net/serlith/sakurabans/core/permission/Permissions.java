@@ -12,6 +12,7 @@ public final class Permissions {
     public static final String NOTIFY_ATTEMPT_CHAT = ROOT + "notify.attempt.chat";
     public static final String VIEW_IPS = ROOT + "viewips";
     public static final String HELP = ROOT + "help";
+    public static final String CONSOLE_OVERRIDE = ROOT + "console.override";
     public static final String PUNISH = ROOT + "punish";
     public static final String INFO = ROOT + "info";
     public static final String LOCKDOWN_BYPASS = ROOT + "lockdown.bypass";

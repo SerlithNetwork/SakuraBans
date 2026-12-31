@@ -113,7 +113,14 @@ public sealed interface PunishResult permits PunishResult.Success, PunishResult.
              * {@code permission-required}, and the actor lacks
              * {@code sakurabans.template.<name>}; nothing was changed.
              */
-            TEMPLATE_PROTECTED
+            TEMPLATE_PROTECTED,
+
+            /**
+             * An override policy would end a punishment that is protected from this operator:
+             * its issuer is exempt from them, or the console issued it and the configuration
+             * protects those; nothing was changed.
+             */
+            PROTECTED
         }
     }
 }

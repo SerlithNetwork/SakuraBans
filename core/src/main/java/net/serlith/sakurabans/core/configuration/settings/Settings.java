@@ -114,7 +114,8 @@ public record Settings(
     }
 
     public record Exemption(ExemptionProvider provider, boolean permitSameWeight,
-            boolean protectsEdits, List<ExemptPlayer> players, Set<String> groups) {
+            boolean protectsEdits, boolean protectConsolePunishments, List<ExemptPlayer> players,
+            Set<String> groups) {
 
         public Exemption {
             players = List.copyOf(players);

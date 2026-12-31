@@ -2,6 +2,7 @@ package net.serlith.sakurabans.core.permission;
 
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.core.configuration.ConfigService;
+import net.serlith.sakurabans.core.configuration.settings.Settings;
 import net.serlith.sakurabans.core.model.ApiValues;
 import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
 import org.jspecify.annotations.Nullable;
@@ -102,12 +103,39 @@ public final class AuthorizationService {
                         Permissions.deleteOwn(type));
             };
             return allowed.thenCompose(decision -> decision.allowed()
-                            ? this.protectedIssuer(actor, punishment)
-                            : CompletableFuture.completedFuture(decision))
-                    .thenCompose(decision -> decision.allowed()
-                            ? this.templateNode(actor, punishment)
-                            : CompletableFuture.completedFuture(decision));
+                    ? this.protection(actor, punishment)
+                    : CompletableFuture.completedFuture(decision));
         });
+    }
+
+    /**
+     * What protects an existing punishment from the actor, whatever they do to it: its
+     * issuer's exemption, the console as its issuer, its template's node.
+     */
+    private CompletableFuture<Decision> protection(final Actor actor,
+            final Punishment punishment) {
+        return this.protectedIssuer(actor, punishment)
+                .thenCompose(decision -> decision.allowed()
+                        ? this.protectedConsole(actor, punishment)
+                        : CompletableFuture.completedFuture(decision))
+                .thenCompose(decision -> decision.allowed()
+                        ? this.templateNode(actor, punishment)
+                        : CompletableFuture.completedFuture(decision));
+    }
+
+    /** Whether a punish with an override policy may end {@code existing}. */
+    public CompletableFuture<Decision> replace(final Actor actor, final Punishment existing) {
+        return this.protection(actor, existing);
+    }
+
+    private CompletableFuture<Decision> protectedConsole(final Actor actor,
+            final Punishment punishment) {
+        if (!this.config.settings().exemption().protectConsolePunishments()
+                || !(punishment.operator() instanceof ConsoleOperator)) {
+            return CompletableFuture.completedFuture(Decision.ALLOWED);
+        }
+        return this.all(actor, Permissions.CONSOLE_OVERRIDE).thenApply(decision ->
+                decision.allowed() ? decision : Decision.EXEMPT);
     }
 
     private CompletableFuture<Decision> templateNode(final Actor actor,
@@ -121,11 +149,23 @@ public final class AuthorizationService {
     }
 
     /**
-     * Which existing punishments a punish with an override policy may end: those whose
-     * template doesn't guard them, or whose template's node the actor has. Decided before the
-     * insert, so the transaction asks only the cache.
+     * Which existing punishments a punish with an override policy may end without asking
+     * further: those nothing can protect from the actor, and those whose template's node the
+     * actor has. Decided before the insert, so the transaction asks only the cache. For one
+     * this refuses, {@link #replace} gives the answer.
      */
     public CompletableFuture<Predicate<Punishment>> replaceable(final Actor actor) {
+        final Settings.Exemption exemption = this.config.settings().exemption();
+        final Predicate<Punishment> unprotected = punishment -> switch (punishment.operator()) {
+            case ConsoleOperator console -> !exemption.protectConsolePunishments();
+            case PlayerOperator issuer -> !exemption.protectsEdits()
+                    || ApiValues.sameOperator(issuer, actor.operator());
+            case CustomOperator custom -> true;
+        };
+        return this.templateReplaceable(actor).thenApply(unprotected::and);
+    }
+
+    private CompletableFuture<Predicate<Punishment>> templateReplaceable(final Actor actor) {
         final Set<String> guarded = this.templates.guardedNames();
         if (guarded.isEmpty()) {
             return CompletableFuture.completedFuture(punishment -> true);

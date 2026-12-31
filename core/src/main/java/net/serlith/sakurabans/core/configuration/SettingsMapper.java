@@ -294,6 +294,7 @@ final class SettingsMapper {
         final Settings.Exemption exemption = new Settings.Exemption(
                 config.exemption().provider(), config.exemption().permitSameWeight(),
                 config.exemption().protectsEdits(),
+                config.exemption().protectConsolePunishments(),
                 this.exemptPlayers(config.exemption().players()),
                 this.groups("exemption.groups", config.exemption().groups()));
         final Settings.Warnings warnings = this.warnings(config.warnings());

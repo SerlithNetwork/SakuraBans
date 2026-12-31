@@ -316,6 +316,8 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
             new MessageKey("punish.failure.forbidden");
     public static final MessageKey PUNISH_FAILURE_TEMPLATE_PROTECTED =
             new MessageKey("punish.failure.template-protected");
+    public static final MessageKey PUNISH_FAILURE_PROTECTED =
+            new MessageKey("punish.failure.protected");
     public static final MessageKey REVOKE_BAN = new MessageKey("revoke.ban");
     public static final MessageKey REVOKE_MUTE = new MessageKey("revoke.mute");
     public static final MessageKey REVOKE_WARN = new MessageKey("revoke.warn");

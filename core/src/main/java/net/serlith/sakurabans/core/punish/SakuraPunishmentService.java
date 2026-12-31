@@ -40,6 +40,7 @@ public final class SakuraPunishmentService implements PunishmentService {
 
     /** How often a ladder apply is counted again after a concurrent one. */
     static final int APPLY_ATTEMPTS = 3;
+    private static final int REPLACE_ATTEMPTS = 3;
 
     private final Lifecycle lifecycle;
     private final Executor worker;
@@ -309,11 +310,9 @@ public final class SakuraPunishmentService implements PunishmentService {
 
     private CompletableFuture<Applied> storeStep(final PunishmentFactory.Prepared.Ready ready,
             final PunishOptions options, final int step, final @Nullable ExpectedStep expected) {
-        return this.replaceable(ready, options)
-                .thenCompose(replaceable -> this.punishments.insert(ready.punishment(),
-                        options.override(), ready.use(), expected, replaceable))
+        return this.insert(ready, options, expected)
                 .thenCompose(outcome -> {
-                    if (outcome instanceof InsertOutcome.StepChanged changed) {
+                    if (outcome.outcome() instanceof InsertOutcome.StepChanged changed) {
                         return CompletableFuture.completedFuture(new Applied.StepChanged(
                                 Preconditions.checkNotNull(expected).step(), changed.step(),
                                 () -> this.storeStep(ready, options, step, null)));
@@ -353,10 +352,48 @@ public final class SakuraPunishmentService implements PunishmentService {
             return CompletableFuture.completedFuture(
                     new SakuraPunishResult.Failure(PunishResult.Failure.Reason.CANCELLED));
         }
-        return this.replaceable(ready, options)
-                .thenCompose(replaceable -> this.punishments.insert(ready.punishment(),
-                        options.override(), ready.use(), null, replaceable))
+        return this.insert(ready, options, null)
                 .thenCompose(outcome -> this.stored(outcome, ready, options));
+    }
+
+    /** What the insert gave, and for a protected occupant, what protects it. */
+    private record Insertion(InsertOutcome outcome, Decision protection) {
+    }
+
+    private CompletableFuture<Insertion> insert(final PunishmentFactory.Prepared.Ready ready,
+            final PunishOptions options, final @Nullable ExpectedStep expected) {
+        return this.replaceable(ready, options)
+                .thenCompose(replaceable -> this.insert(ready, options, expected, replaceable,
+                        REPLACE_ATTEMPTS));
+    }
+
+    /**
+     * The predicate lets pass what needs no question. An occupant it refuses is asked about
+     * outside the transaction (exemption and permissions may need LuckPerms), and when it may
+     * be replaced after all, the insert runs again letting that one pass.
+     */
+    private CompletableFuture<Insertion> insert(final PunishmentFactory.Prepared.Ready ready,
+            final PunishOptions options, final @Nullable ExpectedStep expected,
+            final Predicate<Punishment> replaceable, final int attempts) {
+        return this.punishments.insert(ready.punishment(), options.override(), ready.use(),
+                expected, replaceable).thenCompose(outcome -> {
+                    if (!(outcome instanceof InsertOutcome.Protected(Punishment existing))) {
+                        return CompletableFuture.completedFuture(
+                                new Insertion(outcome, Decision.ALLOWED));
+                    }
+                    return this.authorization.replace(ready.punishment().actor(), existing)
+                            .thenCompose(decision -> {
+                                if (!decision.allowed() || attempts <= 1) {
+                                    return CompletableFuture.completedFuture(new Insertion(
+                                            outcome, decision.allowed() ? Decision.EXEMPT
+                                                    : decision));
+                                }
+                                final long allowed = existing.id();
+                                return this.insert(ready, options, expected,
+                                        replaceable.or(other -> other.id() == allowed),
+                                        attempts - 1);
+                            });
+                });
     }
 
     private CompletableFuture<Predicate<Punishment>> replaceable(
@@ -423,15 +460,17 @@ public final class SakuraPunishmentService implements PunishmentService {
                         PunishResult.Failure.Reason.NOT_ONLINE));
     }
 
-    private CompletableFuture<PunishResult> stored(final InsertOutcome outcome,
+    private CompletableFuture<PunishResult> stored(final Insertion insertion,
             final PunishmentFactory.Prepared.Ready ready, final PunishOptions options) {
-        return switch (outcome) {
+        return switch (insertion.outcome()) {
             case InsertOutcome.Rejected rejected -> CompletableFuture.completedFuture(
                     new SakuraPunishResult.Failure(PunishResult.Failure.Reason.ALREADY_PUNISHED,
                             rejected.existing()));
             case InsertOutcome.Protected protectedOne -> CompletableFuture.completedFuture(
                     new SakuraPunishResult.Failure(
-                            PunishResult.Failure.Reason.TEMPLATE_PROTECTED));
+                            insertion.protection() == Decision.TEMPLATE_PROTECTED
+                                    ? PunishResult.Failure.Reason.TEMPLATE_PROTECTED
+                                    : PunishResult.Failure.Reason.PROTECTED));
             case InsertOutcome.Inserted inserted -> this.created(inserted, options, ready);
             case InsertOutcome.StepChanged changed ->
                     throw new IllegalStateException("no step was expected");

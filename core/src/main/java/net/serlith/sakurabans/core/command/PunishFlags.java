@@ -41,6 +41,7 @@ public final class PunishFlags {
     public static final String REASON = "reason";
     public static final String DURATION = "duration";
     public static final String VOID = "void";
+    public static final String CHAIN = "chain";
 
     private final ScopeParser scopes;
 
@@ -220,6 +221,11 @@ public final class PunishFlags {
     // No flag permission: the revoke command checks the void permission and replies itself.
     public CommandFlag<Void> voidFlag() {
         return CommandFlag.<CommandActor>builder(VOID).build();
+    }
+
+    public CommandFlag<Void> chain(final PunishmentType type) {
+        return CommandFlag.<CommandActor>builder(CHAIN)
+                .withPermission(Permissions.flag(type, CHAIN)).build();
     }
 
     public CommandFlag<Void> skip(final PunishmentType type) {

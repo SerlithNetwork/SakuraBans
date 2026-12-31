@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.validation.ValidationException;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.ScopeFilter;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
+import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.Placeholders;
 import net.serlith.sakurabans.core.model.ApiValues;
@@ -53,11 +54,13 @@ public final class RevokeCommands implements CommandModule {
     private final SakuraPunishmentService punishments;
     private final SakuraScopeService scopes;
     private final ScopeAccess scopeAccess;
+    private final ConfigService config;
 
     public RevokeCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final Replies replies, final PunishFlags flags, final TargetParser targetParser,
             final TargetResolver targets, final SakuraPunishmentService punishments,
-            final SakuraScopeService scopes, final ScopeAccess scopeAccess) {
+            final SakuraScopeService scopes, final ScopeAccess scopeAccess,
+            final ConfigService config) {
         this.registrar = registrar;
         this.runner = runner;
         this.replies = replies;
@@ -67,6 +70,7 @@ public final class RevokeCommands implements CommandModule {
         this.punishments = punishments;
         this.scopes = scopes;
         this.scopeAccess = scopeAccess;
+        this.config = config;
     }
 
     @Override
@@ -81,10 +85,14 @@ public final class RevokeCommands implements CommandModule {
     private Command.Builder<CommandActor> build(final Command.Builder<CommandActor> start,
             final Spec spec) {
         final PunishmentType type = spec.type();
-        return start
+        Command.Builder<CommandActor> builder = start
                 .permission(Permission.anyOf(Permission.of(Permissions.revoke(type)),
                         Permission.of(Permissions.revokeOwn(type))))
-                .required("target", this.targetParser.descriptor())
+                .required("target", this.targetParser.descriptor());
+        if (!type.stacks()) {
+            builder = builder.flag(this.flags.chain(type));
+        }
+        return builder
                 .flag(this.flags.silent(type))
                 .flag(this.flags.publicFlag(type))
                 .flag(this.flags.hide(type))
@@ -134,7 +142,8 @@ public final class RevokeCommands implements CommandModule {
             return CompletableFuture.completedFuture(null);
         }
         return this.targets.resolve(context.get("target"))
-                .thenCompose(target -> this.revocationTargets(actor, spec.type(), target, scope))
+                .thenCompose(target -> this.revocationTargets(actor, spec.type(), target, scope,
+                        this.chained(flags, spec.type())))
                 .thenCompose(found -> found
                         .flatMap(value -> this.permitted(actor, value))
                         .map(value -> voiding
@@ -148,9 +157,15 @@ public final class RevokeCommands implements CommandModule {
     private record Found(List<Punishment> punishments, String name, List<Scope> skipped) {
     }
 
+    /** Whether a player's address punishments on the addresses recorded for it go too. */
+    private boolean chained(final FlagContext flags, final PunishmentType type) {
+        return !type.stacks() && (flags.isPresent(PunishFlags.CHAIN)
+                || this.config.settings().enforcement().chainUnban());
+    }
+
     private CompletableFuture<Optional<Found>> revocationTargets(
             final CommandActor actor, final PunishmentType type, final ResolvedTarget target,
-            final @Nullable Scope scope) {
+            final @Nullable Scope scope, final boolean chained) {
         return switch (target) {
             case ResolvedTarget.PunishmentId id -> this.punishments.byId(id.id())
                     .thenApply(found -> {
@@ -168,7 +183,8 @@ public final class RevokeCommands implements CommandModule {
                     });
             case ResolvedTarget.Player player -> this.active(actor, PunishmentQuery.builder()
                     .applicableTo(PunishmentQuery.Applicability.of(player.uuid(), null,
-                            AddressStrictness.LENIENT)), type, scope,
+                            chained ? AddressStrictness.NORMAL : AddressStrictness.LENIENT)),
+                    type, scope,
                     PunishCommands.displayName(player));
             case ResolvedTarget.Address address -> this.active(actor, PunishmentQuery.builder()
                     .victim(AddressVictim.of(address.address())), type, scope,

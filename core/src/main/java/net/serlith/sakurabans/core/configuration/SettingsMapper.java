@@ -287,7 +287,7 @@ final class SettingsMapper {
                 enforcement.loginCheckTimeout(), kickIgnored, List.copyOf(withoutCheck),
                 enforcement.loginCheck(), enforcement.networkKick(),
                 this.durationOrNever("enforcement.ip-ban-decay", enforcement.ipBanDecay())
-                        .orElse(null));
+                        .orElse(null), enforcement.chainUnban());
 
         final Settings.Alts alts = this.alts(config.alts());
         final Settings.Reasons reasons = this.reasons(config.reasons());

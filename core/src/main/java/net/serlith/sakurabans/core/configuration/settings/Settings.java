@@ -52,7 +52,7 @@ public record Settings(
             CommandPatterns muteCommandBlacklist, boolean enforceServerSwitch,
             Duration loginCheckTimeout, List<String> kickIgnoredReasons,
             List<String> serversWithoutLoginCheck, boolean loginCheck, boolean networkKick,
-            @Nullable Duration ipBanDecay) {
+            @Nullable Duration ipBanDecay, boolean chainUnban) {
 
         public Enforcement {
             kickIgnoredReasons = List.copyOf(kickIgnoredReasons);

@@ -92,7 +92,7 @@ public abstract class CommandTest extends ServiceTest {
                         this.service, this.names, this.scopes, new ScopeAccess(this.config),
                         this.templates, this.registry),
                 new RevokeCommands(registrar, runner, replies, flags, targetParser, targets,
-                        this.service, this.scopes, new ScopeAccess(this.config)),
+                        this.service, this.scopes, new ScopeAccess(this.config), this.config),
                 new CheckCommands(registrar, runner, replies, pager, targetParser, targets,
                         this.service, this.config),
                 new HistoryCommands(registrar, runner, pager, targetParser, targets,

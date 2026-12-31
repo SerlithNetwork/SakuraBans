@@ -59,4 +59,8 @@ public final class EnforcementSection {
     @Comment("After how long a ban of a player and an address bans the player only: a duration, or never.\n"
             + "- The ban's age decides, so a change applies at once to existing bans too.")
     private String ipBanDecay = "never";
+
+    @Comment("Whether /unban and /unmute of a player also lift the address punishments on every\n"
+            + "address recorded for that player, as --chain does for one command.")
+    private boolean chainUnban;
 }

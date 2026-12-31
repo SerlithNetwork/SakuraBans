@@ -74,7 +74,8 @@ public abstract class CommandTest extends ServiceTest {
                 new Replies(runner, this.placeholders, this.names, this.config, this.clock,
                         this.messages, this.counts, this.delegatingCountries());
         final TargetParser targetParser =
-                new TargetParser(this.platform, this.names, this.lifecycle, this.displayIds);
+                new TargetParser(this.platform, this.names, this.lifecycle, this.displayIds,
+                        this.config);
         final PunishFlags flags = new PunishFlags(new ScopeParser(this.scopes));
         final Pager pager = new Pager(runner, replies, this.clock);
         final TargetResolver targets = new TargetResolver(this.platform, this.names,

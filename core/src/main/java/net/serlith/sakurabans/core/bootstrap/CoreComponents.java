@@ -92,6 +92,7 @@ final class CoreComponents {
     private final ActiveRangeCache ranges;
     private final SyncReceiver syncReceiver;
     private final NameCache names;
+    private final NameLookup nameLookup;
     private final UuidResolver uuids;
     private final SakuraScopeService scopeService;
     private final OnlinePresence presence;
@@ -238,8 +239,9 @@ final class CoreComponents {
         this.lockdowns = new LockdownService(new LockdownRepository(this.storage),
                 this.permissions, this.allowList, this.sync, this.config, clock,
                 environment.logger());
+        this.nameLookup = new NameLookup(this.names, this.players);
         this.notifications = new NotificationService(this.platform, this.messages,
-                this.placeholders, new NameLookup(this.names, this.players), this.config,
+                this.placeholders, this.nameLookup, this.config,
                 this.events, new Throttle(clock), this.sync, this.executors.worker(),
                 clock, this.counts, environment.logger());
 
@@ -300,7 +302,8 @@ final class CoreComponents {
                 new Replies(runner, this.placeholders, this.names, this.config, clock,
                         this.messages, this.counts, this.geoip);
         final TargetParser targetParser =
-                new TargetParser(this.platform, this.names, this.lifecycle, this.displayIds);
+                new TargetParser(this.platform, this.names, this.lifecycle, this.displayIds,
+                        this.config);
         final ScopeParser scopeParser = new ScopeParser(this.scopeService);
         final PunishFlags flags = new PunishFlags(scopeParser);
         final ConfirmationTracker confirmations = new ConfirmationTracker(clock);
@@ -418,6 +421,10 @@ final class CoreComponents {
 
     SakuraEventBus events() {
         return this.events;
+    }
+
+    NameLookup nameLookup() {
+        return this.nameLookup;
     }
 
     NameCache names() {

@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.player;
 
+import net.serlith.sakurabans.api.model.PlayerProfileView;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 
 import java.util.ArrayList;
@@ -26,6 +27,21 @@ public final class NameLookup {
     /** From memory only. */
     public Optional<String> cached(final UUID uuid) {
         return this.names.name(uuid);
+    }
+
+    /**
+     * Puts the names of the accounts seen last in the cache, as many as it holds, so that
+     * they can be suggested without a read. A name the cache already has is kept.
+     */
+    public CompletableFuture<Void> warmRecent() {
+        return this.players.recentlySeen(NameCache.MAXIMUM_SIZE).thenAccept(profiles -> {
+            // The latest go in last: they are the ones to stay if the cache evicts.
+            for (final PlayerProfileView profile : profiles.reversed()) {
+                if (this.names.name(profile.uuid()).isEmpty()) {
+                    this.names.put(profile.uuid(), profile.name());
+                }
+            }
+        });
     }
 
     /**

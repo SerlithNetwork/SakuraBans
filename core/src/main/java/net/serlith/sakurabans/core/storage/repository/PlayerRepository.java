@@ -94,6 +94,13 @@ public final class PlayerRepository {
                 .map(PlayerRepository::toProfile));
     }
 
+    public CompletableFuture<List<PlayerProfileView>> recentlySeen(final int limit) {
+        return this.storage.read(dsl -> dsl.selectFrom(SakuraTables.PLAYERS)
+                .orderBy(SakuraTables.PLAYERS.LAST_SEEN.desc(), SakuraTables.PLAYERS.UUID)
+                .limit(limit)
+                .fetch(PlayerRepository::toProfile));
+    }
+
     public CompletableFuture<Optional<UUID>> lastUuid(final String name) {
         return this.storage.read(dsl -> dsl.select(SakuraTables.PLAYER_NAMES.UUID)
                 .from(SakuraTables.PLAYER_NAMES)

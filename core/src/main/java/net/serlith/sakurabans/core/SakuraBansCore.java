@@ -21,6 +21,7 @@ import net.serlith.sakurabans.core.placeholder.PlaceholderBridges;
 import net.serlith.sakurabans.core.placeholder.PlaceholderValues;
 import net.serlith.sakurabans.core.platform.LatePlatform;
 import net.serlith.sakurabans.core.platform.Platform;
+import net.serlith.sakurabans.core.player.NameLookup;
 import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.punish.*;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
@@ -66,7 +67,7 @@ public final class SakuraBansCore {
             OnlinePresence presence, SakuraApi api, AltAutoBans altAutoBans,
             PunishmentCounts counts,
             PlaceholderValues placeholders, PlaceholderBridges placeholderBridges,
-            GeoIpService geoip, PermissionService permissions) {
+            GeoIpService geoip, PermissionService permissions, NameLookup names) {
     }
 
     public SakuraBansCore(final ComponentLogger logger, final Lifecycle lifecycle,
@@ -102,6 +103,9 @@ public final class SakuraBansCore {
             this.services.lockdowns().reload().join();
             this.services.allowList().reload().join();
             this.services.ranges().reload().join();
+            // Not waited for: until it is done, fewer offline names are suggested.
+            Futures.logged(this.services.names().warmRecent(), this.logger,
+                    "read the names of the players seen last");
             this.services.templates().start().join();
             this.services.warningActions().start();
             this.services.sync().start(this.services.syncReceiver());

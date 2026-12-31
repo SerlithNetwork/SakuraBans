@@ -3,7 +3,9 @@ package net.serlith.sakurabans.core.command.parser;
 import net.serlith.sakurabans.core.command.CommandActor;
 import net.serlith.sakurabans.core.command.SakuraCaptions;
 import net.serlith.sakurabans.core.concurrent.Lifecycle;
+import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.model.TargetInput;
+import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
 import net.serlith.sakurabans.core.player.NameCache;
@@ -34,13 +36,16 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
     private final NameCache names;
     private final Lifecycle lifecycle;
     private final DisplayIdCodec displayIds;
+    private final ConfigService config;
 
     public TargetParser(final Platform platform, final NameCache names,
-            final Lifecycle lifecycle, final DisplayIdCodec displayIds) {
+            final Lifecycle lifecycle, final DisplayIdCodec displayIds,
+            final ConfigService config) {
         this.platform = platform;
         this.names = names;
         this.lifecycle = lifecycle;
         this.displayIds = displayIds;
+        this.config = config;
     }
 
     public ParserDescriptor<CommandActor, TargetInput> descriptor() {
@@ -125,7 +130,10 @@ public final class TargetParser implements ArgumentParser<CommandActor, TargetIn
                 suggestions.add(player.name());
             }
         }
-        suggestions.addAll(this.names.suggestions(prefix, SUGGESTIONS));
+        if (this.config.settings().commands().suggestOfflinePlayers()
+                && context.sender().hasPermission(Permissions.SUGGEST_OFFLINE)) {
+            suggestions.addAll(this.names.suggestions(prefix, SUGGESTIONS));
+        }
         final List<String> shown = new ArrayList<>(QuotedTokens.suggestions(
                 suggestions.stream().limit(SUGGESTIONS).toList(), input));
         shown.replaceAll(name -> name.startsWith(DASH) ? QuotedTokens.quote(name) : name);

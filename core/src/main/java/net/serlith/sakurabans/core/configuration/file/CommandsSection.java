@@ -22,6 +22,10 @@ public final class CommandsSection {
             + "- The names are those of labels, not the aliases. sakurabans covers every /sb subcommand.")
     private List<String> consoleOnly = new ArrayList<>(List.of("iphistory"));
 
+    @Comment("Whether tab completion offers the names of players who are offline, to those with\n"
+            + "sakurabans.suggest.offline. The most recently seen players are offered.")
+    private boolean suggestOfflinePlayers = true;
+
     private static Map<String, List<String>> defaultLabels() {
         final Map<String, List<String>> labels = new LinkedHashMap<>();
         labels.put("sakurabans", List.of("sakurabans", "sb"));

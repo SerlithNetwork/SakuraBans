@@ -209,7 +209,8 @@ public record Settings(
         }
     }
 
-    public record Commands(Map<String, List<String>> labels, Set<String> consoleOnly) {
+    public record Commands(Map<String, List<String>> labels, Set<String> consoleOnly,
+            boolean suggestOfflinePlayers) {
 
         public Commands {
             labels = Map.copyOf(labels);

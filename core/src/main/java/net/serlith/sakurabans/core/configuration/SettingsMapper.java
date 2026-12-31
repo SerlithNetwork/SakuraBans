@@ -652,7 +652,7 @@ final class SettingsMapper {
                         + "\" must be 1-32 characters of a-z, 0-9, '_' or '-'");
             }
         }
-        return new Settings.Commands(labels, consoleOnly);
+        return new Settings.Commands(labels, consoleOnly, section.suggestOfflinePlayers());
     }
 
     private Map<String, Set<String>> categories(final Map<String, List<String>> section) {

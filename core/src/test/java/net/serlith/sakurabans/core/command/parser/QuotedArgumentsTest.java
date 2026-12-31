@@ -37,7 +37,7 @@ class QuotedArgumentsTest extends CommandTest {
         final ScopeParser scope = new ScopeParser(this.scopes);
         return Map.of(
                 "target", new TargetParser(this.platform, this.names, this.lifecycle,
-                        this.displayIds),
+                        this.displayIds, this.config),
                 "scope", scope,
                 "config", scope.configDescriptor().parser(),
                 "filter", scope.filterDescriptor().parser(),

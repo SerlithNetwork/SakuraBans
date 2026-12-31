@@ -115,7 +115,8 @@ public final class EditCommands implements CommandModule {
                         punishment, PunishmentEdit.NewScope.of(context.<Scope>get("scope")),
                         MessageKey.EDIT_WHAT_SCOPE))));
         this.root(manager, MessageKey.COMMAND_DESCRIPTION_DELETE, root -> root.literal("delete")
-                .permission(anyType(Permissions::delete))
+                .permission(Permission.anyOf(anyType(Permissions::delete),
+                        anyType(Permissions::deleteOwn)))
                 .required("id", TokenParser.descriptor())
                 .flag(CommandFlag.builder("confirm").build())
                 .futureHandler(context -> this.run(context, punishment -> this.delete(context,

@@ -55,12 +55,13 @@ public final class RevokeCommands implements CommandModule {
     private final SakuraScopeService scopes;
     private final ScopeAccess scopeAccess;
     private final ConfigService config;
+    private final ConfirmationTracker confirmations;
 
     public RevokeCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final Replies replies, final PunishFlags flags, final TargetParser targetParser,
             final TargetResolver targets, final SakuraPunishmentService punishments,
             final SakuraScopeService scopes, final ScopeAccess scopeAccess,
-            final ConfigService config) {
+            final ConfigService config, final ConfirmationTracker confirmations) {
         this.registrar = registrar;
         this.runner = runner;
         this.replies = replies;
@@ -71,6 +72,7 @@ public final class RevokeCommands implements CommandModule {
         this.scopes = scopes;
         this.scopeAccess = scopeAccess;
         this.config = config;
+        this.confirmations = confirmations;
     }
 
     @Override
@@ -99,6 +101,8 @@ public final class RevokeCommands implements CommandModule {
                 .flag(this.flags.quiet(type))
                 .flag(this.flags.scopeFilter())
                 .flag(this.flags.voidFlag())
+                .flag(this.flags.delete(type))
+                .flag(this.flags.confirm())
                 // Last: it takes the rest of the line.
                 .flag(this.flags.reason())
                 .futureHandler(context -> this.runner.run(context.sender(),
@@ -121,6 +125,11 @@ public final class RevokeCommands implements CommandModule {
                 .filter(text -> !text.isEmpty()).orElse(null);
         final boolean ownOnly = !actor.hasPermission(Permissions.revoke(spec.type()));
         final boolean voiding = flags.isPresent(PunishFlags.VOID);
+        final boolean deleting = flags.isPresent(PunishFlags.DELETE);
+        if (voiding && deleting) {
+            this.runner.send(actor, MessageKey.REVOKE_FAILURE_DELETE_CONFLICT);
+            return CompletableFuture.completedFuture(null);
+        }
         if (voiding && !actor.hasPermission(Permissions.voidPunishment(spec.type()))) {
             this.runner.send(actor, MessageKey.ERROR_NO_PERMISSION);
             return CompletableFuture.completedFuture(null);
@@ -146,10 +155,16 @@ public final class RevokeCommands implements CommandModule {
                         this.chained(flags, spec.type())))
                 .thenCompose(found -> found
                         .flatMap(value -> this.permitted(actor, value))
-                        .map(value -> voiding
-                                ? this.voidAll(actor, value, reason, ownOnly)
-                                : this.revokeAll(actor, spec, value, reason, visibility,
-                                        ownOnly))
+                        .map(value -> {
+                            if (deleting) {
+                                return this.deleteAll(actor, spec, value,
+                                        flags.isPresent(PunishFlags.CONFIRM));
+                            }
+                            return voiding
+                                    ? this.voidAll(actor, value, reason, ownOnly)
+                                    : this.revokeAll(actor, spec, value, reason, visibility,
+                                            ownOnly);
+                        })
                         .orElseGet(() -> CompletableFuture.completedFuture(null))
                 );
     }
@@ -323,6 +338,65 @@ public final class RevokeCommands implements CommandModule {
                         this.replies.punishment(actor, failed));
                 return;
             }
+            if (!found.skipped().isEmpty()) {
+                this.runner.send(actor, MessageKey.REVOKE_SKIPPED_SCOPES,
+                        Placeholder.unparsed("scopes", this.formatAll(found.skipped())));
+            }
+        });
+    }
+
+    /** {@code --delete}: what the command would have lifted is deleted, once confirmed. */
+    private CompletableFuture<Void> deleteAll(final CommandActor actor, final Spec spec,
+            final Found found, final boolean confirmed) {
+        final Actor issuer = actor.asActor();
+        final List<Punishment> candidates = actor.hasPermission(Permissions.delete(spec.type()))
+                ? found.punishments()
+                : found.punishments().stream().filter(punishment -> ApiValues.sameOperator(
+                        punishment.operator(), issuer.operator())).toList();
+        if (candidates.isEmpty()) {
+            this.runner.send(actor, MessageKey.REVOKE_FAILURE_NOT_OWN);
+            return CompletableFuture.completedFuture(null);
+        }
+        // Confirms these punishments: a different set asks again.
+        final String command = spec.name() + " --delete " + candidates.stream()
+                .map(punishment -> Long.toString(punishment.id()))
+                .collect(Collectors.joining(","));
+        if (!confirmed || !this.confirmations.confirm(actor.name(), command)) {
+            this.confirmations.request(actor.name(), command);
+            this.runner.send(actor, MessageKey.REVOKE_DELETE_CONFIRM,
+                    Placeholder.unparsed("target", found.name()),
+                    Placeholder.unparsed("count", Integer.toString(candidates.size())));
+            return CompletableFuture.completedFuture(null);
+        }
+        final List<CompletableFuture<ExpungeResult>> results = candidates.stream()
+                .map(punishment -> this.punishments.expunge(punishment.id(), issuer))
+                .toList();
+        return Futures.allOf(results).thenAccept(all -> {
+            int deleted = 0;
+            ExpungeResult.Failure firstFailure = null;
+            for (final ExpungeResult result : all) {
+                switch (result) {
+                    case ExpungeResult.Success success -> deleted++;
+                    case ExpungeResult.Failure failure -> {
+                        if (firstFailure == null) {
+                            firstFailure = failure;
+                        }
+                    }
+                }
+            }
+            if (deleted == 0 && firstFailure != null) {
+                this.runner.send(actor, switch (firstFailure.reason()) {
+                    case NOT_FOUND -> MessageKey.REVOKE_FAILURE_NOT_FOUND;
+                    case EXEMPT -> MessageKey.REVOKE_FAILURE_EXEMPT;
+                    case CANCELLED -> MessageKey.REVOKE_FAILURE_CANCELLED;
+                    case FORBIDDEN -> MessageKey.REVOKE_FAILURE_FORBIDDEN;
+                    case TEMPLATE_PROTECTED -> MessageKey.REVOKE_FAILURE_TEMPLATE_PROTECTED;
+                });
+                return;
+            }
+            this.runner.send(actor, MessageKey.REVOKE_DELETE_DONE,
+                    Placeholder.unparsed("target", found.name()),
+                    Placeholder.unparsed("count", Integer.toString(deleted)));
             if (!found.skipped().isEmpty()) {
                 this.runner.send(actor, MessageKey.REVOKE_SKIPPED_SCOPES,
                         Placeholder.unparsed("scopes", this.formatAll(found.skipped())));

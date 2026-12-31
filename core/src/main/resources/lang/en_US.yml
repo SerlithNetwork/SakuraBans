@@ -433,6 +433,10 @@ revoke:
     template-protected: '<prefix><danger>That punishment was made from a template that needs its permission: you may not lift it.</danger>'
     wrong-type: '<prefix><danger>#<display_id> is a <type>.</danger>'
     scope-no-permission: '<prefix><danger>You can''t lift punishments in <scopes>.</danger>'
+    delete-conflict: '<prefix><danger>Give only one of --delete and --void.</danger>'
+  delete:
+    confirm: '<prefix><highlight>This deletes <count> punishments of <target> for good. Run it again with --confirm within 30 seconds.</highlight>'
+    done: '<prefix><main>Deleted <count> punishments of <accent><target></accent>.</main>'
   skipped-scopes: '<prefix><highlight>Not lifted in <scopes>, which you can''t use.</highlight>'
 
 check:

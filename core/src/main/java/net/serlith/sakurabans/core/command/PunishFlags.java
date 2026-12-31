@@ -42,6 +42,8 @@ public final class PunishFlags {
     public static final String DURATION = "duration";
     public static final String VOID = "void";
     public static final String CHAIN = "chain";
+    public static final String DELETE = "delete";
+    public static final String CONFIRM = "confirm";
 
     private final ScopeParser scopes;
 
@@ -226,6 +228,17 @@ public final class PunishFlags {
     public CommandFlag<Void> chain(final PunishmentType type) {
         return CommandFlag.<CommandActor>builder(CHAIN)
                 .withPermission(Permissions.flag(type, CHAIN)).build();
+    }
+
+    public CommandFlag<Void> delete(final PunishmentType type) {
+        return CommandFlag.<CommandActor>builder(DELETE)
+                .withPermission(Permission.anyOf(Permission.of(Permissions.delete(type)),
+                        Permission.of(Permissions.deleteOwn(type))))
+                .build();
+    }
+
+    public CommandFlag<Void> confirm() {
+        return CommandFlag.<CommandActor>builder(CONFIRM).build();
     }
 
     public CommandFlag<Void> skip(final PunishmentType type) {

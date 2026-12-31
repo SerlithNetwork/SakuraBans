@@ -336,6 +336,10 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
     public static final MessageKey REVOKE_FAILURE_SCOPE_NO_PERMISSION =
             new MessageKey("revoke.failure.scope-no-permission");
     public static final MessageKey REVOKE_SKIPPED_SCOPES = new MessageKey("revoke.skipped-scopes");
+    public static final MessageKey REVOKE_FAILURE_DELETE_CONFLICT =
+            new MessageKey("revoke.failure.delete-conflict");
+    public static final MessageKey REVOKE_DELETE_CONFIRM = new MessageKey("revoke.delete.confirm");
+    public static final MessageKey REVOKE_DELETE_DONE = new MessageKey("revoke.delete.done");
     public static final MessageKey REVOKE_FAILURE_WRONG_TYPE =
             new MessageKey("revoke.failure.wrong-type");
     public static final MessageKey CHECK_NONE = new MessageKey("check.none");

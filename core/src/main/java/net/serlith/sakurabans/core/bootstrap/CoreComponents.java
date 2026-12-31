@@ -318,7 +318,7 @@ final class CoreComponents {
                         scopeAccess, this.templates, this.registry),
                 new RevokeCommands(registrar, runner, replies, flags, targetParser,
                         targets, this.punishmentService, this.scopeService, scopeAccess,
-                        this.config),
+                        this.config, confirmations),
                 new CheckCommands(registrar, runner, replies, pager, targetParser,
                         targets, this.punishmentService, this.config),
                 new HistoryCommands(registrar, runner, pager, targetParser, targets,

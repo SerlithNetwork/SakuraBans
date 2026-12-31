@@ -111,6 +111,10 @@ public final class Permissions {
         return node(type, "delete");
     }
 
+    public static String deleteOwn(final PunishmentType type) {
+        return node(type, "delete.own");
+    }
+
     public static String revoke(final PunishmentType type) {
         return node(type, "revoke");
     }

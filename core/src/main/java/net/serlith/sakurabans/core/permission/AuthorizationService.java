@@ -98,7 +98,8 @@ public final class AuthorizationService {
                 case EDIT, EVIDENCE -> this.any(actor, own, Permissions.edit(type),
                         Permissions.editOwn(type));
                 case VOID -> this.all(actor, Permissions.voidPunishment(type));
-                case EXPUNGE -> this.all(actor, Permissions.delete(type));
+                case EXPUNGE -> this.any(actor, own, Permissions.delete(type),
+                        Permissions.deleteOwn(type));
             };
             return allowed.thenCompose(decision -> decision.allowed()
                             ? this.protectedIssuer(actor, punishment)

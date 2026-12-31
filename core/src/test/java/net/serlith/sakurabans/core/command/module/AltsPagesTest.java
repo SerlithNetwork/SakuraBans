@@ -75,6 +75,16 @@ class AltsPagesTest extends CommandTest {
     }
 
     @Test
+    void anAddressIsPagedWithTheAddressAsTyped() {
+        this.run(this.console, "alts 203.0.113.7 2");
+
+        Assertions.assertThat(this.console.texts().getFirst()).matches(this.saying(
+                MessageKey.ALTS_ADDRESS_HEADER, "count", 13, "page", 2, "pages", 2));
+        Assertions.assertThat(clicks(this.console.components().getLast()))
+                .containsExactly("/alts 203.0.113.7 1");
+    }
+
+    @Test
     void pageFollowsStrictnessAndArrowsKeepIt() {
         this.run(this.console, "alts Steve stern 2");
 

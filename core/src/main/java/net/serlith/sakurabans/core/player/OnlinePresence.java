@@ -16,9 +16,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -135,6 +133,25 @@ public final class OnlinePresence {
                 : this.repository.addressesElsewhere(self, aliveSince)
                         .thenApply(addresses -> addresses.stream()
                                 .anyMatch(known -> address.test(InetAddresses.normalize(known)))));
+    }
+
+    /** Those of {@code uuids} that are online here or on another live server. */
+    public CompletableFuture<Set<UUID>> online(final Collection<UUID> uuids) {
+        final Set<UUID> here = new HashSet<>();
+        final List<UUID> others = new ArrayList<>();
+        for (final UUID uuid : uuids) {
+            if (this.platform.player(uuid).isPresent()) {
+                here.add(uuid);
+            } else {
+                others.add(uuid);
+            }
+        }
+        return this.repository.onlineElsewhere(others, this.instance.get().orElse(""),
+                        this.clock.instant().minus(this.alive))
+                .thenApply(elsewhere -> {
+                    here.addAll(elsewhere);
+                    return Set.copyOf(here);
+                });
     }
 
     private static Predicate<InetAddress> same(final InetAddress address) {

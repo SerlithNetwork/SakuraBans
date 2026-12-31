@@ -12,6 +12,7 @@ import java.net.InetAddress;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -101,6 +102,19 @@ public final class OnlinePlayerRepository {
         return this.storage.read(dsl -> dsl.fetchExists(DSL.selectOne().from(table)
                 .where(table.UUID.eq(uuid))
                 .and(elsewhere(self, aliveSince))));
+    }
+
+    /** Those of {@code uuids} that a server other than {@code self}, seen since then, has. */
+    public CompletableFuture<Set<UUID>> onlineElsewhere(final Collection<UUID> uuids,
+            final String self, final Instant aliveSince) {
+        if (uuids.isEmpty()) {
+            return CompletableFuture.completedFuture(Set.of());
+        }
+        final SbOnlinePlayers table = SakuraTables.ONLINE_PLAYERS;
+        return this.storage.read(dsl -> Set.copyOf(dsl.selectDistinct(table.UUID).from(table)
+                .where(table.UUID.in(uuids))
+                .and(elsewhere(self, aliveSince))
+                .fetch(table.UUID)));
     }
 
     /**

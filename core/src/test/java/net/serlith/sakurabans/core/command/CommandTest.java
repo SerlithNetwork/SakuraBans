@@ -100,7 +100,7 @@ public abstract class CommandTest extends ServiceTest {
                 new AltCommands(registrar, runner, pager, replies, new Formats(this.messages,
                         this.config), targetParser, targets, this.players, this.clock,
                         this.altService, this.platform, this.config,
-                        this.delegatingCountries()),
+                        this.delegatingCountries(), this.presence),
                 new GeoIpCommands(registrar, runner, replies, targetParser, targets,
                         this.delegatingCountries()),
                 new AllowCommands(registrar, runner, replies, new Formats(this.messages,

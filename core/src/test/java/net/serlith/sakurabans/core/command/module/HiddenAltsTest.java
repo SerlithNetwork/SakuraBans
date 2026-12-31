@@ -64,6 +64,17 @@ class HiddenAltsTest extends CommandTest {
     }
 
     @Test
+    void hiddenAddressesListTheirAccountsOnlyToThoseWhoSeeHiddenOnes() {
+        final FakeCommandActor mod = this.mod();
+        this.run(mod, "alts 198.51.100.20");
+        this.saidLast(mod, MessageKey.ALTS_ADDRESS_NONE);
+
+        final FakeCommandActor viewer = this.mod(Permissions.ALTS_VIEW_HIDDEN);
+        this.run(viewer, "alts 198.51.100.20");
+        Assertions.assertThat(String.join("\n", viewer.texts())).contains("Steve", "Carl");
+    }
+
+    @Test
     void ipReportLeavesOutHiddenPlayersAndAddresses() {
         this.platform.join(STEVE, "Steve", this.home);
         this.platform.join(ALEX, "Alex", this.home);

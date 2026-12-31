@@ -324,7 +324,7 @@ final class CoreComponents {
                         this.punishmentService),
                 new AltCommands(registrar, runner, pager, replies, this.formats, targetParser,
                         targets, this.players, clock, this.altService, this.platform,
-                        this.config, this.geoip),
+                        this.config, this.geoip, this.presence),
                 new GeoIpCommands(registrar, runner, replies, targetParser, targets,
                         this.geoip),
                 new AllowCommands(registrar, runner, replies, this.formats, targetParser,

@@ -198,6 +198,33 @@ public final class PlayerRepository {
         });
     }
 
+    /**
+     * The accounts recorded on {@code address}, the last seen there first: what {@link #links}
+     * finds for an account, asked from the address. An allowed address links nobody.
+     */
+    public CompletableFuture<List<Link>> linksAt(final InetAddress address, final AltPolicy policy,
+            final Instant now) {
+        final InetAddress normalized = InetAddresses.normalize(address);
+        if (policy.addressAllowed(normalized)) {
+            return CompletableFuture.completedFuture(List.of());
+        }
+        return this.storage.read(dsl -> {
+            final SbPlayerAddresses known = SakuraTables.PLAYER_ADDRESSES;
+            final List<Condition> conditions = new ArrayList<>(List.of(
+                    known.ADDRESS.eq(normalized),
+                    ApplicabilityConditions.counts(known, policy, now)));
+            if (!policy.allowedAccounts().isEmpty()) {
+                conditions.add(known.UUID.notIn(policy.allowedAccounts()));
+            }
+            return dsl.select(SakuraTables.PLAYERS.fields())
+                    .from(SakuraTables.PLAYERS)
+                    .join(known).on(known.UUID.eq(SakuraTables.PLAYERS.UUID))
+                    .where(DSL.and(conditions))
+                    .orderBy(known.LAST_SEEN.desc(), SakuraTables.PLAYERS.UUID)
+                    .fetch(row -> new Link(toProfile(row), List.of(normalized)));
+        });
+    }
+
     /** The accounts that share an address with {@code uuid}, one row per shared address. */
     static ResultQuery<Record> linksQuery(final DSLContext dsl, final UUID uuid,
             final AltPolicy policy, final Instant now) {

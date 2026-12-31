@@ -24,6 +24,7 @@ import net.serlith.sakurabans.core.model.SakuraPage;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
+import net.serlith.sakurabans.core.player.OnlinePresence;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.storage.repository.PlayerRepository;
 import net.serlith.sakurabans.core.util.InetAddresses;
@@ -54,13 +55,15 @@ public final class AltCommands implements CommandModule {
     private final Platform platform;
     private final ConfigService config;
     private final CountryLookup countries;
+    private final OnlinePresence presence;
 
     public AltCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final Pager pager, final Replies replies, final Formats formats,
             final TargetParser targetParser,
             final TargetResolver targets, final PlayerRepository players,
             final InstantSource clock, final AltService alts, final Platform platform,
-            final ConfigService config, final CountryLookup countries) {
+            final ConfigService config, final CountryLookup countries,
+            final OnlinePresence presence) {
         this.registrar = registrar;
         this.runner = runner;
         this.pager = pager;
@@ -74,6 +77,7 @@ public final class AltCommands implements CommandModule {
         this.platform = platform;
         this.config = config;
         this.countries = countries;
+        this.presence = presence;
     }
 
     @Override
@@ -85,8 +89,7 @@ public final class AltCommands implements CommandModule {
                         .optional("strictness", StrictnessOrPageParser.descriptor())
                         .optional("page", IntegerParser.integerParser(1))
                         .futureHandler(context -> this.runner.run(context.sender(),
-                                () -> this.player(context, (actor, player) -> this.alts(context,
-                                        actor, player))))));
+                                () -> this.alts(context)))));
         this.registrar.builder(manager, "ipreport", MessageKey.COMMAND_DESCRIPTION_IPREPORT)
                 .ifPresent(builder -> manager.command(builder
                         .permission(Permissions.ALTS_IPREPORT)
@@ -139,39 +142,73 @@ public final class AltCommands implements CommandModule {
         });
     }
 
-    private CompletableFuture<?> alts(final CommandContext<CommandActor> context,
+    private CompletableFuture<?> alts(final CommandContext<CommandActor> context) {
+        final CommandActor actor = context.sender();
+        return this.targets.resolve(context.get("target")).thenCompose(target -> switch (target) {
+            case ResolvedTarget.Player player -> this.alts(context, actor, player);
+            case ResolvedTarget.Address address -> this.altsAt(context, actor,
+                    address.address());
+            default -> {
+                this.runner.send(actor, MessageKey.COMMAND_PLAYER_REQUIRED,
+                        Placeholder.unparsed("input", HistoryCommands.targetName(target)));
+                yield CompletableFuture.<Void>completedFuture(null);
+            }
+        });
+    }
+
+    private CompletableFuture<Void> alts(final CommandContext<CommandActor> context,
             final CommandActor actor, final ResolvedTarget.Player player) {
         final Optional<Either<AddressStrictness, Integer>> first = context.optional("strictness");
         final Optional<AddressStrictness> given = first.flatMap(Either::primary);
         final AddressStrictness strictness = given.orElseGet(() -> this.config.settings()
                 .enforcement().addressStrictness());
-        final int page = context.<Integer>optional("page")
-                .or(() -> first.flatMap(Either::fallback))
-                .orElse(1);
         final String name = PunishCommands.displayName(player);
         // The arrows repeat the command, with the strictness when one was given.
         final String command = this.registrar.label("alts").orElse("alts") + " " + name
                 + given.map(found -> " " + found.name().toLowerCase(Locale.ROOT)).orElse("");
-        return this.alts.alts(player.uuid(), strictness).thenAccept(found -> {
-            final List<AltEntry> alts = actor.hasPermission(Permissions.ALTS_VIEW_HIDDEN)
-                    ? found
-                    : AltService.visible(found, this.config.settings().alts().hiddenPlayers());
-            if (alts.isEmpty()) {
-                this.runner.send(actor, MessageKey.ALTS_NONE, Placeholder.unparsed("name", name));
-                return;
-            }
-            final Locale locale = this.runner.locale(actor);
-            final int from = (int) Math.min((long) (page - 1) * HistoryCommands.PAGE_SIZE,
-                    alts.size());
-            final List<AltEntry> shown = alts.subList(from,
-                    Math.min(from + HistoryCommands.PAGE_SIZE, alts.size()));
-            this.pager.send(actor, MessageKey.ALTS_HEADER, TagResolver.resolver(
-                    Placeholder.unparsed("name", name),
-                    Placeholder.unparsed("count", Integer.toString(alts.size())),
-                    Placeholder.unparsed("strictness",
-                            strictness.name().toLowerCase(Locale.ROOT))),
-                    new SakuraPage<>(shown, alts.size(), page, HistoryCommands.PAGE_SIZE),
-                    command, alt -> this.runner.render(actor, MessageKey.ALTS_ENTRY,
+        return this.alts.alts(player.uuid(), strictness).thenCompose(found -> this.list(context,
+                actor, found, command, MessageKey.ALTS_NONE, MessageKey.ALTS_HEADER,
+                TagResolver.resolver(Placeholder.unparsed("name", name),
+                        Placeholder.unparsed("strictness",
+                                strictness.name().toLowerCase(Locale.ROOT)))));
+    }
+
+    /** Who used an address: the strictness says how far an account's links go, so it has none. */
+    private CompletableFuture<Void> altsAt(final CommandContext<CommandActor> context,
+            final CommandActor actor, final InetAddress address) {
+        // The arrows repeat the command with the address as typed, never the censored one.
+        final String command = this.registrar.label("alts").orElse("alts") + " "
+                + InetAddresses.normalize(address).getHostAddress();
+        return this.alts.altsAt(address).thenCompose(found -> this.list(context, actor, found,
+                command, MessageKey.ALTS_ADDRESS_NONE, MessageKey.ALTS_ADDRESS_HEADER,
+                Placeholder.unparsed("address",
+                        this.replies.victim(actor, AddressVictim.of(address)))));
+    }
+
+    private CompletableFuture<Void> list(final CommandContext<CommandActor> context,
+            final CommandActor actor, final List<AltEntry> found, final String command,
+            final MessageKey none, final MessageKey header, final TagResolver subject) {
+        final Optional<Either<AddressStrictness, Integer>> first = context.optional("strictness");
+        final int page = context.<Integer>optional("page")
+                .or(() -> first.flatMap(Either::fallback))
+                .orElse(1);
+        final List<AltEntry> alts = actor.hasPermission(Permissions.ALTS_VIEW_HIDDEN)
+                ? found
+                : AltService.visible(found, this.config.settings().alts().hiddenPlayers());
+        if (alts.isEmpty()) {
+            this.runner.send(actor, none, subject);
+            return CompletableFuture.completedFuture(null);
+        }
+        final Locale locale = this.runner.locale(actor);
+        final int from = (int) Math.min((long) (page - 1) * HistoryCommands.PAGE_SIZE,
+                alts.size());
+        final List<AltEntry> shown = alts.subList(from,
+                Math.min(from + HistoryCommands.PAGE_SIZE, alts.size()));
+        return this.presence.online(shown.stream().map(alt -> alt.account().uuid()).toList())
+                .thenAccept(online -> this.pager.send(actor, header, TagResolver.resolver(subject,
+                        Placeholder.unparsed("count", Integer.toString(alts.size()))),
+                        new SakuraPage<>(shown, alts.size(), page, HistoryCommands.PAGE_SIZE),
+                        command, alt -> this.runner.render(actor, MessageKey.ALTS_ENTRY,
                         Placeholder.unparsed("name", alt.account().name()),
                         Placeholder.unparsed("last_seen",
                                 this.formats.instant(alt.account().lastSeen(), locale)),
@@ -183,6 +220,9 @@ public final class AltCommands implements CommandModule {
                                 .flatMap(Optional::stream)
                                 .distinct()
                                 .collect(Collectors.joining(", "))),
+                        Placeholder.component("online", online.contains(alt.account().uuid())
+                                ? this.runner.render(actor, MessageKey.ALTS_ONLINE)
+                                : Component.empty()),
                         Placeholder.component("punished", alt.activePunishments().isEmpty()
                                 ? Component.empty()
                                 : this.runner.render(actor, MessageKey.ALTS_PUNISHED,
@@ -191,8 +231,7 @@ public final class AltCommands implements CommandModule {
                                                 alt.activePunishments().stream().sorted()
                                                         .map(type -> this.runner.render(actor,
                                                                 Placeholders.typeKey(type)))
-                                                        .toList()))))));
-        });
+                                                        .toList())))))));
     }
 
     /** Online players grouped by the address they joined from, for shared addresses only. */

@@ -362,6 +362,9 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
     public static final MessageKey ALTS_NONE = new MessageKey("alts.none");
     public static final MessageKey ALTS_HEADER = new MessageKey("alts.header");
     public static final MessageKey ALTS_ENTRY = new MessageKey("alts.entry");
+    public static final MessageKey ALTS_ONLINE = new MessageKey("alts.online");
+    public static final MessageKey ALTS_ADDRESS_NONE = new MessageKey("alts.address-none");
+    public static final MessageKey ALTS_ADDRESS_HEADER = new MessageKey("alts.address-header");
     public static final MessageKey IPHISTORY_NONE = new MessageKey("iphistory.none");
     public static final MessageKey IPHISTORY_HEADER = new MessageKey("iphistory.header");
     public static final MessageKey IPHISTORY_ENTRY = new MessageKey("iphistory.entry");

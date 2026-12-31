@@ -48,6 +48,21 @@ public final class AltService implements AltLookup {
                                 .toList()));
     }
 
+    /** The accounts recorded on {@code address}, as {@link #alts} lists an account's. */
+    public CompletableFuture<List<AltEntry>> altsAt(final InetAddress address) {
+        final Instant now = this.clock.instant();
+        return this.players.linksAt(address, this.policy, now).thenCompose(links -> {
+            final Map<UUID, SakuraAltEntry> found = new LinkedHashMap<>();
+            links.forEach(link -> found.put(link.account().uuid(), own(link)));
+            return this.punishments.activeTypes(found.keySet(), now)
+                    .thenApply(types -> found.values().stream()
+                            .map(entry -> entry.punishments(
+                                    types.getOrDefault(entry.account().uuid(), Set.of())))
+                            .map(AltEntry.class::cast)
+                            .toList());
+        });
+    }
+
     private CompletableFuture<Map<UUID, SakuraAltEntry>> own(final UUID uuid,
             final AddressStrictness strictness, final Instant now) {
         return this.players.links(uuid, this.policy, now).thenCompose(first -> {

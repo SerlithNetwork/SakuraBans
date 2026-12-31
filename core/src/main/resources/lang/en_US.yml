@@ -479,7 +479,10 @@ alts:
     pending: '<prefix><highlight>alts.auto-ban is <mode> but does nothing until the console runs /sb accept alts: it bans players nobody looked at, and a shared address can link innocent accounts.</highlight>'
     confirm: '<prefix><highlight>This ban would also ban <count> linked accounts (more than <limit>). Add --confirm to ban them all.</highlight>'
   header: '<prefix><accent><name></accent><main> has <count> known alts (<strictness>, page <page>/<pages>):</main>'
-  entry: '<main> - </main><accent><name></accent> <main>(last seen <last_seen>; via <addresses>)</main><punished>'
+  entry: '<main> - </main><accent><name></accent><online> <main>(last seen <last_seen>; via <addresses>)</main><punished>'
+  online: ' <highlight>[online]</highlight>'
+  address-none: '<prefix><main>No accounts are known for <address>.</main>'
+  address-header: '<prefix><accent><address></accent><main> was used by <count> accounts (page <page>/<pages>):</main>'
   punished: ' <danger>[<types>]</danger>'
 
 iphistory:

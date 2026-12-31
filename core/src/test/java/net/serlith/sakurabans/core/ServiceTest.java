@@ -131,6 +131,11 @@ public abstract class ServiceTest extends DatabaseTest {
                 .findFirst().orElseThrow().defaultValue().toString();
     }
 
+    /** The keys the messages know: a test of optional keys adds its own. */
+    protected List<MessageKey> messageKeys() {
+        return MessageKey.all();
+    }
+
     protected ServiceTest() {
         this(new FakePlatform());
     }
@@ -163,7 +168,7 @@ public abstract class ServiceTest extends DatabaseTest {
         this.bus.subscribe(SakuraEvent.class, EventPriority.MONITOR, this.events::add);
         this.totals = new NetworkTotals();
         this.messages = new MessageService(this.dir, this.config, this.log.logger(),
-                this.totals);
+                this.totals, this.messageKeys());
         this.messages.load();
         this.placeholders =
                 new Placeholders(this.messages, new Formats(this.messages, this.config));

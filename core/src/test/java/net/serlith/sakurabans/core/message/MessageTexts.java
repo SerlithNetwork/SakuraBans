@@ -96,7 +96,7 @@ public final class MessageTexts {
     private String expected(final Locale locale, final MessageKey key,
             final Object... namesAndValues) {
         Preconditions.checkArgument(namesAndValues.length % 2 == 0, "a name without a value");
-        final String raw = this.messages.find(key.key(), locale).orElseThrow(
+        final String raw = this.messages.find(key, locale).orElseThrow(
                 () -> new AssertionError("no text for " + key.key()));
         final Map<String, String> values = new LinkedHashMap<>();
         for (int i = 0; i < namesAndValues.length; i += 2) {

@@ -22,6 +22,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 public final class MessageService {
 
@@ -40,6 +41,7 @@ public final class MessageService {
     private final ConfigService config;
     private final ComponentLogger logger;
     private final NetworkTotals totals;
+    private final List<MessageKey> keys;
     private final AtomicReference<Map<Locale, Map<String, String>>> texts =
             new AtomicReference<>(Map.of(LangLoader.BASE_LOCALE, LangLoader.builtIn()));
 
@@ -61,15 +63,29 @@ public final class MessageService {
 
     public MessageService(final Path dataDirectory, final ConfigService config,
             final ComponentLogger logger, final NetworkTotals totals) {
+        this(dataDirectory, config, logger, totals, MessageKey.all());
+    }
+
+    /** With the keys the files and the editor know: tests add optional ones of their own. */
+    public MessageService(final Path dataDirectory, final ConfigService config,
+            final ComponentLogger logger, final NetworkTotals totals,
+            final List<MessageKey> keys) {
         this.dataDirectory = dataDirectory;
         this.config = config;
         this.logger = logger;
         this.totals = totals;
+        this.keys = List.copyOf(keys);
+    }
+
+    public List<MessageKey> keys() {
+        return this.keys;
     }
 
     /** Returns the problems of the language files, which it also logs. */
     public List<String> load() {
-        final LangLoader.Loaded loaded = LangLoader.load(this.dataDirectory);
+        final LangLoader.Loaded loaded = LangLoader.load(this.dataDirectory,
+                this.keys.stream().filter(MessageKey::optional).map(MessageKey::key)
+                        .collect(Collectors.toUnmodifiableSet()));
         final List<String> problems = new ArrayList<>(loaded.problems());
         this.texts.set(Map.copyOf(loaded.texts()));
         loaded.texts().forEach((locale, values) -> PALETTE.values().forEach(key -> {
@@ -160,13 +176,16 @@ public final class MessageService {
                 TagResolver.resolver(styles, this.totals.tags(), TagResolver.resolver(resolvers)));
     }
 
+    /** Whether a text this key may be rendered with has one of the tags: its fallback's too. */
     public boolean uses(final MessageKey key, final List<String> tags) {
         final List<String> texts = new ArrayList<>();
         this.texts.get().values().forEach(values -> texts.add(values.getOrDefault(key.key(), "")));
         this.scoped.get().values().forEach(locales -> locales.values()
                 .forEach(values -> texts.add(values.getOrDefault(key.key(), ""))));
+        final MessageKey fallback = key.fallback();
         return texts.stream().anyMatch(text -> tags.stream()
-                .anyMatch(tag -> text.contains("<" + tag + ">")));
+                .anyMatch(tag -> text.contains("<" + tag + ">")))
+                || fallback != null && this.uses(fallback, tags);
     }
 
     public TagResolver styles(final Locale locale) {
@@ -245,8 +264,18 @@ public final class MessageService {
     }
 
     String text(final MessageKey key, final Locale locale) {
-        return this.find(key.key(), locale).orElseThrow(
+        return this.find(key, locale).orElseThrow(
                 () -> new IllegalStateException("no text for " + key.key()));
+    }
+
+    /**
+     * The text a key is rendered with. An optional key is looked up like any key, through every
+     * locale; only when nothing defines it anywhere does its fallback answer, in the same way.
+     */
+    public Optional<String> find(final MessageKey key, final Locale locale) {
+        final Optional<String> own = this.find(key.key(), locale);
+        final MessageKey fallback = key.fallback();
+        return own.isPresent() || fallback == null ? own : this.find(fallback, locale);
     }
 
     public Optional<String> find(final String key, final Locale locale) {

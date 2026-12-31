@@ -25,7 +25,8 @@ final class LangLoader {
             List<String> notes) {
     }
 
-    static Loaded load(final Path dataDirectory) {
+    /** {@code optional}: the keys a file may hold though the built-in one doesn't. */
+    static Loaded load(final Path dataDirectory, final Set<String> optional) {
         final List<String> problems = new ArrayList<>();
         final List<String> notes = new ArrayList<>();
         final Map<String, String> base = builtIn();
@@ -44,7 +45,7 @@ final class LangLoader {
             }
             try (Stream<Path> files = Files.list(directory)) {
                 for (final Path file : files.filter(LangLoader::isLangFile).sorted().toList()) {
-                    readFile(file, base, texts, problems);
+                    readFile(file, base, optional, texts, problems);
                 }
             }
         } catch (final IOException e) {
@@ -117,7 +118,8 @@ final class LangLoader {
     }
 
     private static void readFile(final Path file, final Map<String, String> base,
-            final Map<Locale, Map<String, String>> texts, final List<String> problems) {
+            final Set<String> optional, final Map<Locale, Map<String, String>> texts,
+            final List<String> problems) {
         final String name = file.getFileName().toString();
         final Locale locale = Locale.forLanguageTag(
                 name.substring(0, name.length() - ".yml".length()).replace('_', '-'));
@@ -129,7 +131,8 @@ final class LangLoader {
                     + " (the file is ignored)");
             return;
         }
-        final List<String> unknown = read.keySet().stream().filter(key -> !base.containsKey(key))
+        final List<String> unknown = read.keySet().stream()
+                .filter(key -> !base.containsKey(key) && !optional.contains(key))
                 .sorted().toList();
         if (!unknown.isEmpty()) {
             problems.add("lang/" + name + ": unknown keys, ignored: " + String.join(", ", unknown));
@@ -145,7 +148,7 @@ final class LangLoader {
         final Map<String, String> target =
                 texts.computeIfAbsent(locale, ignored -> new LinkedHashMap<>());
         read.forEach((key, text) -> {
-            if (base.containsKey(key)) {
+            if (base.containsKey(key) || optional.contains(key)) {
                 target.put(key, text);
             }
         });

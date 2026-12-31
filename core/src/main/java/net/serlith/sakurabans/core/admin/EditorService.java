@@ -523,7 +523,8 @@ public final class EditorService {
         for (final Locale locale : this.messages.locales()) {
             final Map<String, String> texts = new LinkedHashMap<>();
             for (final MessageField field : this.messages.schema()) {
-                texts.put(field.key(), this.messages.fileText(field.key(), locale));
+                this.messages.fileText(field.key(), locale)
+                        .ifPresent(text -> texts.put(field.key(), text));
             }
             locales.add(new EditorPayload.LocaleTexts(locale.toString(), texts));
         }

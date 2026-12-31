@@ -14,9 +14,21 @@ class MessageKeyTest {
     private final Map<String, String> english = LangLoader.builtIn();
 
     @Test
-    void everyKeyExistsInEnglish() {
-        assertThat(this.english.keySet())
-                .containsAll(MessageKey.all().stream().map(MessageKey::key).toList());
+    void everyShippedKeyExistsInEnglish() {
+        assertThat(this.english.keySet()).containsAll(MessageKey.all().stream()
+                .filter(key -> !key.optional()).map(MessageKey::key).toList());
+    }
+
+    @Test
+    void noOptionalKeyIsShipped() {
+        assertThat(MessageKey.all().stream().filter(MessageKey::optional).map(MessageKey::key))
+                .noneMatch(this.english::containsKey);
+    }
+
+    @Test
+    void everyOptionalKeyEndsAtOneThatIsShipped() {
+        assertThat(MessageKey.all()).allSatisfy(key -> assertThat(this.english)
+                .as("what %s reads as", key.key()).containsKey(key.shipped().key()));
     }
 
     @Test

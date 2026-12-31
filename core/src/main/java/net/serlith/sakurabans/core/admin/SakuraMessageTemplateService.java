@@ -74,10 +74,13 @@ public final class SakuraMessageTemplateService {
         }
         final Map<String, String> english = MessageService.builtInTexts();
         final List<MessageField> fields = new ArrayList<>();
-        for (final MessageKey key : MessageKey.all()) {
-            final String text = english.getOrDefault(key.key(), "");
-            fields.add(new MessageField(key.key(), placeholders(key.key(), text), text,
-                    key.key()));
+        for (final MessageKey key : this.messages.keys()) {
+            // An optional key shows what it reads as while nothing defines it.
+            final MessageKey shipped = key.shipped();
+            final String text = english.getOrDefault(shipped.key(), "");
+            final Set<String> names = new LinkedHashSet<>(placeholders(shipped.key(), text));
+            names.addAll(placeholders(key.key(), text));
+            fields.add(new MessageField(key.key(), List.copyOf(names), text, key.key()));
         }
         final List<MessageField> all = List.copyOf(fields);
         this.schema.set(all);
@@ -136,7 +139,8 @@ public final class SakuraMessageTemplateService {
         final Map<String, ValueOrigin> origins = new LinkedHashMap<>();
         final Map<String, String> overridden =
                 this.messages.overrides().getOrDefault(locale, Map.of());
-        for (final MessageKey key : MessageKey.all()) {
+        // An optional key that nothing defines has no text here: it reads as its fallback.
+        for (final MessageKey key : this.messages.keys()) {
             this.messages.find(key.key(), locale).ifPresent(text -> texts.put(key.key(), text));
             origins.put(key.key(), overridden.containsKey(key.key()) ? ValueOrigin.OVERRIDE
                     : this.messages.fileText(key.key(), locale).isPresent()
@@ -165,9 +169,10 @@ public final class SakuraMessageTemplateService {
         return locales;
     }
 
-    public String fileText(final String key, final Locale locale) {
+    /** The file's text, else the built-in one; none for an optional key no file defines. */
+    public Optional<String> fileText(final String key, final Locale locale) {
         return this.messages.fileText(key, locale)
-                .orElseGet(() -> MessageService.builtInTexts().getOrDefault(key, ""));
+                .or(() -> Optional.ofNullable(MessageService.builtInTexts().get(key)));
     }
 
     public CompletableFuture<AdminResult<MessageSnapshot>> update(final Locale locale,
@@ -239,7 +244,7 @@ public final class SakuraMessageTemplateService {
     }
 
     private boolean known(final String key, final List<FieldError> errors) {
-        if (MessageKey.all().stream().noneMatch(candidate -> candidate.key().equals(key))) {
+        if (this.messages.keys().stream().noneMatch(candidate -> candidate.key().equals(key))) {
             errors.add(FieldError.of(key, FieldError.Code.INVALID, "is not a message key"));
             return false;
         }

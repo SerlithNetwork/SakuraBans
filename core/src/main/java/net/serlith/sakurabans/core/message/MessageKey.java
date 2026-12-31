@@ -1,11 +1,14 @@
 package net.serlith.sakurabans.core.message;
 
+import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.List;
 
-public record MessageKey(String key) {
+public record MessageKey(String key, @Nullable MessageKey fallback) {
 
     public static final MessageKey PLUGIN = new MessageKey("plugin");
     public static final MessageKey PREFIX = new MessageKey("prefix");
@@ -736,8 +739,29 @@ public record MessageKey(String key) {
             .map(MessageKey::read)
             .toList();
 
+    public MessageKey(final String key) {
+        this(key, null);
+    }
+
+    public static MessageKey optional(final String key, final MessageKey fallback) {
+        return new MessageKey(key, Preconditions.checkNotNull(fallback, "fallback"));
+    }
+
+    public boolean optional() {
+        return this.fallback != null;
+    }
+
     public static List<MessageKey> all() {
         return ALL;
+    }
+
+    /** The shipped key this one reads as in the end: itself unless it is optional. */
+    public MessageKey shipped() {
+        MessageKey current = this;
+        while (current.fallback != null) {
+            current = current.fallback;
+        }
+        return current;
     }
 
     private static MessageKey read(final Field field) {

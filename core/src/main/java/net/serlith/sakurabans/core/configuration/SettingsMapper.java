@@ -434,7 +434,7 @@ final class SettingsMapper {
                 new Settings.JoinNotification(join.enabled(), join.onlyIfPunished(),
                         join.threshold(), join.limit()),
                 this.hiddenPlayers(alts.hiddenPlayers()), alts.autoBan(),
-                alts.autoBanConfirmAbove(), alts.iphistoryConsoleOnly());
+                alts.autoBanConfirmAbove());
     }
 
     // Names, UUIDs, addresses and ranges (10.0.0.0/8, 10.0.*.*).
@@ -642,7 +642,17 @@ final class SettingsMapper {
             }
             labels.put(command.toLowerCase(Locale.ROOT), List.copyOf(valid));
         });
-        return new Settings.Commands(labels);
+        final Set<String> consoleOnly = new LinkedHashSet<>();
+        for (final String name : section.consoleOnly()) {
+            final String lower = name.strip().toLowerCase(Locale.ROOT);
+            if (LABEL.matcher(lower).matches()) {
+                consoleOnly.add(lower);
+            } else {
+                this.error("commands.console-only", "\"" + name
+                        + "\" must be 1-32 characters of a-z, 0-9, '_' or '-'");
+            }
+        }
+        return new Settings.Commands(labels, consoleOnly);
     }
 
     private Map<String, Set<String>> categories(final Map<String, List<String>> section) {

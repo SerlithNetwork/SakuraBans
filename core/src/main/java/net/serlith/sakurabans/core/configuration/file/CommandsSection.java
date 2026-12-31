@@ -4,6 +4,7 @@ import lombok.Getter;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 import org.spongepowered.configurate.objectmapping.meta.Comment;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,10 @@ public final class CommandsSection {
             + "- A command left out keeps its own name. An empty list ([]) disables it.\n"
             + "- The /sb subcommands follow the sakurabans labels.")
     private Map<String, List<String>> labels = defaultLabels();
+
+    @Comment("Commands only the console (RCON included) may run, whatever permissions a player has.\n"
+            + "- The names are those of labels, not the aliases. sakurabans covers every /sb subcommand.")
+    private List<String> consoleOnly = new ArrayList<>(List.of("iphistory"));
 
     private static Map<String, List<String>> defaultLabels() {
         final Map<String, List<String>> labels = new LinkedHashMap<>();

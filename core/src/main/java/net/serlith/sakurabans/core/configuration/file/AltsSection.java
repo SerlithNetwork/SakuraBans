@@ -41,10 +41,6 @@ public final class AltsSection {
     @Comment("A /ban that would also ban more linked accounts than this needs --confirm (0: always).")
     private int autoBanConfirmAbove = 5;
 
-    @Comment("Whether only the console (RCON included) may use /iphistory.\n"
-            + "- false also lets staff with sakurabans.alts.iphistory use it.")
-    private boolean iphistoryConsoleOnly = true;
-
     @Getter
     @ConfigSerializable
     public static final class JoinNotificationSection {

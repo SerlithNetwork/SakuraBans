@@ -73,8 +73,7 @@ public record Settings(
 
     public record Alts(boolean registerOnConnection, Set<String> serversWithoutIpRegistration,
             @Nullable Duration recordExpiration, JoinNotification joinNotification,
-            HiddenPlayers hiddenPlayers, AltAutoBan autoBan, int autoBanConfirmAbove,
-            boolean iphistoryConsoleOnly) {
+            HiddenPlayers hiddenPlayers, AltAutoBan autoBan, int autoBanConfirmAbove) {
     }
 
     public record HiddenPlayers(Set<UUID> uuids, Set<String> names,
@@ -210,10 +209,19 @@ public record Settings(
         }
     }
 
-    public record Commands(Map<String, List<String>> labels) {
+    public record Commands(Map<String, List<String>> labels, Set<String> consoleOnly) {
 
         public Commands {
             labels = Map.copyOf(labels);
+            consoleOnly = Set.copyOf(consoleOnly);
+        }
+
+        /** Whether the command registered under {@code root} is for the console only. */
+        public boolean consoleOnlyLabel(final String root) {
+            return this.consoleOnly.stream().anyMatch(command -> {
+                final List<String> own = this.labels(command);
+                return !own.isEmpty() && own.getFirst().equalsIgnoreCase(root);
+            });
         }
 
         private static final Map<String, List<String>> DEFAULT_LABELS = Map.of(

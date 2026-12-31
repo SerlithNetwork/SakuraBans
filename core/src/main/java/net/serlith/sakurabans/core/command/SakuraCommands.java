@@ -15,6 +15,7 @@ import org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler;
 import org.incendo.cloud.minecraft.extras.MinecraftHelp;
 import org.incendo.cloud.minecraft.extras.caption.RichVariable;
 import org.incendo.cloud.parser.standard.StringParser;
+import org.incendo.cloud.services.type.ConsumerService;
 
 import java.util.List;
 import java.util.Locale;
@@ -60,6 +61,15 @@ public final class SakuraCommands {
                 .registerTo(manager);
         manager.exceptionController().registerHandler(Throwable.class, context ->
                 this.runner.internalError(context.context().sender(), context.exception()));
+        // commands.console-only, read at every use: a reload applies without a restart.
+        manager.registerCommandPostProcessor(context -> {
+            final CommandActor actor = context.commandContext().sender();
+            if (!actor.console() && this.registrar.consoleOnly(
+                    context.command().rootComponent().name())) {
+                this.runner.send(actor, MessageKey.RESET_CONSOLE_ONLY);
+                ConsumerService.interrupt();
+            }
+        });
         this.help(manager);
         this.modules.forEach(module -> module.register(manager));
     }

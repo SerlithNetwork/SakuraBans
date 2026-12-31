@@ -6,12 +6,12 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** With alts.iphistory-console-only off: the permission decides, addresses are censored. */
+/** With iphistory out of commands.console-only: the permission decides, addresses are censored. */
 class IpHistoryForStaffTest extends CommandTest {
 
     @Override
     protected String configYaml() {
-        return "alts:\n  iphistory-console-only: false\n";
+        return "commands:\n  console-only: []\n";
     }
 
     @Test

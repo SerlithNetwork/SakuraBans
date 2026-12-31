@@ -40,6 +40,11 @@ public final class CommandRegistrar {
                 manager.createDefaultCommandMeta()));
     }
 
+    /** Whether the command with this first label is in {@code commands.console-only}. */
+    public boolean consoleOnly(final String root) {
+        return this.config.settings().commands().consoleOnlyLabel(root);
+    }
+
     public Optional<String> label(final String command) {
         final List<String> labels = this.config.settings().commands().labels(command);
         return labels.isEmpty() ? Optional.empty() : Optional.of(labels.getFirst());

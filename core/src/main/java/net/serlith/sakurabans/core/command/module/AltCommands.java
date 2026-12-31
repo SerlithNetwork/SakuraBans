@@ -316,10 +316,6 @@ public final class AltCommands implements CommandModule {
     }
 
     private CompletableFuture<?> ipHistory(final CommandContext<CommandActor> context) {
-        if (this.config.settings().alts().iphistoryConsoleOnly() && !context.sender().console()) {
-            this.runner.send(context.sender(), MessageKey.RESET_CONSOLE_ONLY);
-            return CompletableFuture.completedFuture(null);
-        }
         return this.player(context, this::ipHistory);
     }
 

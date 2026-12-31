@@ -133,7 +133,11 @@ public final class LoginGate {
                                                 Denial.LOGIN_BANNED, null, true));
                                 if (decision instanceof LoginDecision.Denied) {
                                     this.autoBans.joined(attempt, bans);
-                                } else if (!bans.isEmpty()) {
+                                } else {
+                                    this.autoBans.admitted(attempt, bans);
+                                }
+                                if (!(decision instanceof LoginDecision.Denied)
+                                        && !bans.isEmpty()) {
                                     this.admittedBans.put(attempt.uuid(), bans.stream()
                                             .map(Punishment::id)
                                             .collect(Collectors.toUnmodifiableSet()));

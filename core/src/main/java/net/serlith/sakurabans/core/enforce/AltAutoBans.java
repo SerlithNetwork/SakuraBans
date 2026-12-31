@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.player.AltEntry;
 import net.serlith.sakurabans.api.punish.DraftPunishment;
 import net.serlith.sakurabans.api.punish.PunishOptions;
 import net.serlith.sakurabans.api.punish.PunishResult;
+import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.alts.AltService;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.AltAutoBan;
@@ -203,14 +204,10 @@ public final class AltAutoBans {
      */
     public void joined(final LoginAttempt attempt, final List<Punishment> bans) {
         final Settings settings = this.config.settings();
-        if (settings.alts().autoBan() != AltAutoBan.ON_JOIN || bans.isEmpty()) {
+        if (!settings.alts().autoBan().bansOnDeniedJoin() || bans.isEmpty()) {
             return;
         }
-        final boolean own = bans.stream().anyMatch(ban -> switch (ban.victim()) {
-            case PlayerVictim victim -> victim.uuid().equals(attempt.uuid());
-            case CompositeVictim victim -> victim.uuid().equals(attempt.uuid());
-            default -> false;
-        });
+        final boolean own = own(attempt, bans);
         final Punishment through = bans.stream()
                 .filter(ban -> ban.victim() instanceof AddressVictim
                         || ban.victim() instanceof CompositeVictim)
@@ -226,5 +223,70 @@ public final class AltAutoBans {
                                 .thenAccept(name -> this.announce(through,
                                         name.stream().toList()))),
                 this.logger, "ban " + attempt.name() + " for joining under #" + through.id());
+    }
+
+    /**
+     * {@code ON_JOIN_LINKED}: after the login check let an account in, a ban of one of the
+     * accounts {@code /alts} lists for it is copied to it and to every listed account that has
+     * none. Runs after the decision, never waited for: the new ban disconnects the account.
+     * {@code bans} are the ones the check found and let pass (a server without login check).
+     */
+    public CompletableFuture<Void> admitted(final LoginAttempt attempt,
+            final List<Punishment> bans) {
+        final Settings settings = this.config.settings();
+        if (settings.alts().autoBan() != AltAutoBan.ON_JOIN_LINKED || own(attempt, bans)
+                || this.policy.allowedAccounts().contains(attempt.uuid())
+                || settings.alts().hiddenPlayers().hidesPlayer(attempt.uuid(), attempt.name())) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return Futures.logged(this.accepted().thenCompose(accepted -> !accepted
+                        ? CompletableFuture.<Void>completedFuture(null)
+                        : this.candidates(attempt.uuid())
+                                .thenCompose(found -> this.banLinked(attempt, found))),
+                this.logger, "ban " + attempt.name() + " for joining with a banned alt");
+    }
+
+    private CompletableFuture<Void> banLinked(final LoginAttempt attempt,
+            final List<AltEntry> found) {
+        final AltEntry banned = found.stream()
+                .filter(alt -> alt.activePunishments().contains(PunishmentType.BAN))
+                .findFirst()
+                .orElse(null);
+        if (banned == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        final CompletableFuture<Void> nothing = CompletableFuture.completedFuture(null);
+        return this.punishments.query(PunishmentQuery.builder()
+                        .applicableTo(PunishmentQuery.Applicability.of(banned.account().uuid(),
+                                null, AddressStrictness.LENIENT))
+                        .types(PunishmentType.BAN)
+                        .activeOnly(true)
+                        .order(PunishmentQuery.Order.NEWEST_FIRST)
+                        .pageSize(1)
+                        .build())
+                .thenCompose(page -> {
+                    if (page.items().isEmpty()) {
+                        return nothing;
+                    }
+                    final Punishment ban = page.items().getFirst();
+                    final List<CompletableFuture<Optional<String>>> bans = new ArrayList<>();
+                    bans.add(this.banOne(ban, attempt.uuid(), attempt.name()));
+                    for (final AltEntry alt : found) {
+                        if (!alt.activePunishments().contains(PunishmentType.BAN)) {
+                            bans.add(this.banOne(ban, alt.account().uuid(),
+                                    alt.account().name()));
+                        }
+                    }
+                    return Futures.allOf(bans).thenAccept(results -> this.announce(ban,
+                            results.stream().flatMap(Optional::stream).toList()));
+                });
+    }
+
+    private static boolean own(final LoginAttempt attempt, final List<Punishment> bans) {
+        return bans.stream().anyMatch(ban -> switch (ban.victim()) {
+            case PlayerVictim victim -> victim.uuid().equals(attempt.uuid());
+            case CompositeVictim victim -> victim.uuid().equals(attempt.uuid());
+            default -> false;
+        });
     }
 }

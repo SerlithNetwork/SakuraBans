@@ -32,6 +32,8 @@ public final class AltsSection {
             + "- DISABLED: none.\n"
             + "- ON_BAN: a ban of a player also bans the accounts /alts lists for them.\n"
             + "- ON_JOIN: as ON_BAN, and an account an address or composite ban reaches is banned on join.\n"
+            + "- ON_JOIN_LINKED: as ON_JOIN, and an account that joins while one of the accounts /alts\n"
+            + "  lists for it is banned gets that ban, with every other listed account.\n"
             + "- Does nothing until the console runs /sb accept alts once.\n"
             + "- Revoking the first ban doesn't lift the bans it made. Use /staffrollback for that.")
     private AltAutoBan autoBan = AltAutoBan.DISABLED;

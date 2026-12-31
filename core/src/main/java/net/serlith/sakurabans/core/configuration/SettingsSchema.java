@@ -133,7 +133,7 @@ public final class SettingsSchema {
                     "The most alts listed in a notice", List.of(), 1.0, null),
             entry("alts.auto-ban", SettingType.ENUM, Level.GLOBAL,
                     "Whether bans also ban linked accounts (needs /sb accept alts once)",
-                    List.of("DISABLED", "ON_BAN", "ON_JOIN"), null, null),
+                    List.of("DISABLED", "ON_BAN", "ON_JOIN", "ON_JOIN_LINKED"), null, null),
             entry("alts.auto-ban-confirm-above", SettingType.INTEGER, Level.GLOBAL,
                     "More linked accounts than this need --confirm on /ban", List.of(), 0.0,
                     null),

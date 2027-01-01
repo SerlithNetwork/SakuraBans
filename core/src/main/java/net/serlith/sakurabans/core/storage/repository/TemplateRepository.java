@@ -399,6 +399,38 @@ public final class TemplateRepository {
         });
     }
 
+    /** What {@link #resetAllUses} would delete now. {@code templates}: null for every template. */
+    public CompletableFuture<ResetCount> resetAllCount(final @Nullable Set<String> templates) {
+        return this.storage.read(dsl -> count(dsl, allCondition(templates)));
+    }
+
+    /**
+     * Forgets the uses of {@code templates} (null: of every template) on every victim, with one
+     * audit entry on the template ({@code *} for all). {@code template} is the audit's wording.
+     */
+    public CompletableFuture<ResetCount> resetAllUses(final @Nullable String template,
+            final @Nullable Set<String> templates, final Actor actor, final Instant at) {
+        return this.storage.write(configuration -> {
+            final DSLContext dsl = configuration.dsl();
+            final Condition which = allCondition(templates);
+            final ResetCount found = count(dsl, which);
+            final int deleted = dsl.deleteFrom(SakuraTables.TEMPLATE_USES).where(which)
+                    .execute();
+            final ResetCount done = new ResetCount(deleted, found.victims());
+            AuditRepository.append(dsl, at, actor, AuditAction.RESET, SubjectType.TEMPLATE,
+                    template == null ? "*" : template, "template uses of "
+                            + (template == null ? "every template" : template) + ": "
+                            + done.uses() + " of " + done.victims() + " victims",
+                    null);
+            return done;
+        });
+    }
+
+    private static Condition allCondition(final @Nullable Set<String> templates) {
+        return templates == null ? DSL.trueCondition()
+                : SakuraTables.TEMPLATE_USES.TEMPLATE.in(templates);
+    }
+
     private Condition resetCondition(final Victim target, final List<ResetSelection> selections,
             final Instant now) {
         final SbTemplateUses u = SakuraTables.TEMPLATE_USES;

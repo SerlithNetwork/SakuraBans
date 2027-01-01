@@ -39,6 +39,7 @@ public final class TemplateCommands implements CommandModule {
     static final String IMPORT = "templates import";
     private static final String SCOPE = "scope";
     private static final String ALL = "all";
+    private static final String EVERYONE = "*";
 
     private final CommandRegistrar registrar;
     private final CommandRunner runner;
@@ -92,6 +93,15 @@ public final class TemplateCommands implements CommandModule {
                             .flag(CommandFlag.builder(ALL).build())
                             .futureHandler(context -> this.runner.run(context.sender(),
                                     () -> this.export(context))));
+                    manager.command(templates.literal("reset").literal(EVERYONE)
+                            .optional("template",
+                                    StringParser.greedyFlagYieldingStringParser(),
+                                    SuggestionProvider.blockingStrings((context, input) ->
+                                            this.templates.templates().stream()
+                                                    .map(TemplateInfo::name).toList()))
+                            .flag(CommandFlag.builder("confirm").build())
+                            .futureHandler(context -> this.runner.run(context.sender(),
+                                    () -> this.resetEveryone(context))));
                     manager.command(templates.literal("reset")
                             .required("target", this.targetParser.descriptor())
                             // Flag-yielding, so "reset Steve --confirm" names no template.
@@ -252,6 +262,42 @@ public final class TemplateCommands implements CommandModule {
                                         Integer.toString(ok.value().victims())));
                     });
         });
+    }
+
+    /** Forgets a template's uses (or every template's) on every victim; the console's alone. */
+    private CompletableFuture<?> resetEveryone(final CommandContext<CommandActor> context) {
+        final CommandActor actor = context.sender();
+        if (!actor.console()) {
+            this.runner.send(actor, MessageKey.RESET_CONSOLE_ONLY);
+            return CompletableFuture.completedFuture(null);
+        }
+        final String template = context.<String>optional("template")
+                .map(name -> name.strip().toLowerCase(Locale.ROOT))
+                .filter(name -> !name.isEmpty() && !name.equals(EVERYONE)).orElse(null);
+        final TagResolver what = template == null
+                ? Placeholder.component("what", this.runner.render(actor,
+                        MessageKey.TEMPLATES_RESET_ALL))
+                : Placeholder.unparsed("what", template);
+        final String command = "templates reset everyone " + (template == null ? EVERYONE : template);
+        final boolean confirmed = context.flags().isPresent("confirm")
+                && this.confirmations.confirm(actor.name(), command);
+        return (confirmed
+                ? this.templates.resetAllUses(template, actor.asActor())
+                : this.templates.resetAllCount(template, actor.asActor()))
+                .thenAccept(result -> {
+                    if (!(result instanceof AdminResult.Ok<ResetCount> ok)) {
+                        this.runner.send(actor, MessageKey.RESET_CONSOLE_ONLY);
+                        return;
+                    }
+                    if (!confirmed) {
+                        this.confirmations.request(actor.name(), command);
+                    }
+                    this.runner.send(actor, confirmed ? MessageKey.TEMPLATES_RESET_EVERYONE_DONE
+                                    : MessageKey.TEMPLATES_RESET_EVERYONE_CONFIRM, what,
+                            Placeholder.unparsed("count", Integer.toString(ok.value().uses())),
+                            Placeholder.unparsed("victims",
+                                    Integer.toString(ok.value().victims())));
+                });
     }
 
     private void errors(final CommandActor actor, final List<ConfigIssue> errors) {

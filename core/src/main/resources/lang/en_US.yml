@@ -555,6 +555,8 @@ templates:
     confirm: '<prefix><highlight>This forgets <count> uses of <what> on <victims> victims (<target>, and its alts and addresses where a ladder counts them), so those ladders start over for <target>. Run it again with --confirm within 30 seconds.</highlight>'
     done: '<prefix><main>Forgot <count> uses of <what> on <victims> victims for <target>.</main>'
     all: 'every template'
+    everyone-confirm: '<prefix><highlight>This forgets <count> uses of <what> on <victims> victims, so those ladders start over for everyone. Run it again with --confirm within 30 seconds.</highlight>'
+    everyone-done: '<prefix><main>Forgot <count> uses of <what> on <victims> victims.</main>'
     target: '<prefix><danger>Name a player or an address to reset, not <input>.</danger>'
 
 edit:

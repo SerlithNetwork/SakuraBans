@@ -429,6 +429,10 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
             new MessageKey("templates.reset.confirm");
     public static final MessageKey TEMPLATES_RESET_DONE = new MessageKey("templates.reset.done");
     public static final MessageKey TEMPLATES_RESET_ALL = new MessageKey("templates.reset.all");
+    public static final MessageKey TEMPLATES_RESET_EVERYONE_CONFIRM =
+            new MessageKey("templates.reset.everyone-confirm");
+    public static final MessageKey TEMPLATES_RESET_EVERYONE_DONE =
+            new MessageKey("templates.reset.everyone-done");
     public static final MessageKey TEMPLATES_RESET_TARGET =
             new MessageKey("templates.reset.target");
 

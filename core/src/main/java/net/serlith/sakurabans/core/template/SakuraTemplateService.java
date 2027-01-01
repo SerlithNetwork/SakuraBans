@@ -424,6 +424,48 @@ public final class SakuraTemplateService implements TemplateService, TemplateGua
                 template, this.resetSelections(template), checked, this.clock.instant()));
     }
 
+    /** What {@link #resetAllUses} would delete now. */
+    public CompletableFuture<AdminResult<ResetCount>> resetAllCount(
+            final @Nullable String template, final Actor actor) {
+        return this.resetAll(actor, checked -> this.repository.resetAllCount(
+                this.counted(template)));
+    }
+
+    /**
+     * Forgets the uses of a template on every victim, so its ladder starts over for everyone:
+     * for a ladder, the uses of it and of its group mates; without a template, every use.
+     * Only the console may do it.
+     */
+    public CompletableFuture<AdminResult<ResetCount>> resetAllUses(
+            final @Nullable String template, final Actor actor) {
+        return this.resetAll(actor, checked -> this.repository.resetAllUses(template,
+                this.counted(template), checked, this.clock.instant()));
+    }
+
+    private CompletableFuture<AdminResult<ResetCount>> resetAll(final Actor actor,
+            final Function<Actor, CompletableFuture<ResetCount>> work) {
+        final Actor checked;
+        try {
+            checked = ApiValues.actor(actor);
+        } catch (final RuntimeException e) {
+            return CompletableFuture.failedFuture(e);
+        }
+        if (!(checked.operator() instanceof ConsoleOperator)) {
+            return CompletableFuture.completedFuture(new AdminResult.Forbidden<>());
+        }
+        return work.apply(checked).thenApply(AdminResult.Ok::new);
+    }
+
+    /** The names whose uses a template's ladder counts; null for every template. */
+    private @Nullable Set<String> counted(final @Nullable String template) {
+        if (template == null) {
+            return null;
+        }
+        final String name = Validator.normalizeIdentifier(template).orElse(template);
+        return this.find(name).map(StoredTemplate::template).orElse(null)
+                instanceof LadderTemplate ladder ? this.weights(ladder).keySet() : Set.of(name);
+    }
+
     private CompletableFuture<AdminResult<ResetCount>> reset(final Victim target,
             final Actor actor,
             final Function<Actor, CompletableFuture<ResetCount>> work) {

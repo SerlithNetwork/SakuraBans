@@ -11,11 +11,14 @@ import net.serlith.sakurabans.api.template.TemplateDuration;
 import net.serlith.sakurabans.api.template.TemplateStep;
 import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.model.AdminResult;
 import net.serlith.sakurabans.core.model.AuditAction;
 import net.serlith.sakurabans.core.model.AuditEntry;
 import net.serlith.sakurabans.core.model.SubjectType;
 import net.serlith.sakurabans.core.model.TemplateBuilder;
+import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.storage.dbo.SakuraTables;
 import net.serlith.sakurabans.core.storage.repository.AuditRepository;
 import org.assertj.core.api.Assertions;
@@ -93,6 +96,54 @@ class TemplateResetTest extends CommandTest {
         Assertions.assertThat(this.resets(SubjectType.PLAYER, STEVE.toString()))
                 .singleElement().satisfies(entry -> Assertions.assertThat(entry.oldValue())
                         .isEqualTo("template uses of chat: 4 of 3 victims"));
+    }
+
+    @Test
+    void theConsoleResetsLaddersForEveryone() {
+        final PlayerVictim steve = PlayerVictim.of(STEVE);
+        final PlayerVictim alex = PlayerVictim.of(ALEX);
+        this.apply("chat", steve);
+        this.apply("chat", alex);
+        this.apply("grief", alex);
+        this.service.punish(DraftPunishment.builder(
+                PunishmentType.WARN, steve, CONSOLE).template("caps").build(),
+                PunishOptions.defaults()).join();
+
+        this.run(this.console, "sakurabans templates reset * chat");
+        // The ladder's uses and its group mate's, on both players.
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_EVERYONE_CONFIRM, "count", 3,
+                "what", "chat", "victims", 2);
+        Assertions.assertThat(this.uses()).isEqualTo(4);
+        this.run(this.console, "sakurabans templates reset * chat --confirm");
+        this.saidLast(this.console, MessageKey.TEMPLATES_RESET_EVERYONE_DONE, "count", 3,
+                "what", "chat", "victims", 2);
+
+        Assertions.assertThat(this.next("chat", steve)).isZero();
+        Assertions.assertThat(this.next("chat", alex)).isZero();
+        Assertions.assertThat(this.next("grief", alex)).isOne();
+        Assertions.assertThat(this.resets(SubjectType.TEMPLATE, "chat")).singleElement()
+                .satisfies(entry -> Assertions.assertThat(entry.oldValue())
+                        .isEqualTo("template uses of chat: 3 of 2 victims"));
+
+        this.run(this.console, "sakurabans templates reset *");
+        this.run(this.console, "sakurabans templates reset * --confirm");
+        Assertions.assertThat(this.uses()).isZero();
+        Assertions.assertThat(this.resets(SubjectType.TEMPLATE, "*")).hasSize(1);
+    }
+
+    @Test
+    void onlyTheConsoleResetsForEveryone() {
+        this.apply("chat", PlayerVictim.of(STEVE));
+        final FakeCommandActor admin = FakeCommandActor.player(MOD, "Mod",
+                Permissions.ADMIN_TEMPLATES);
+
+        this.run(admin, "sakurabans templates reset * chat");
+        this.saidLast(admin, MessageKey.RESET_CONSOLE_ONLY);
+        this.run(admin, "sakurabans templates reset * chat --confirm");
+
+        Assertions.assertThat(this.uses()).isOne();
+        Assertions.assertThat(this.templates.resetAllUses("chat", MODERATOR).join())
+                .isInstanceOf(AdminResult.Forbidden.class);
     }
 
     @Test

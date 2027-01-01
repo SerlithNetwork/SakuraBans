@@ -82,11 +82,21 @@ class EditorProtocolTest {
         final Map<String, String> fileTexts = new LinkedHashMap<>();
         fileTexts.put("screen.ban", banScreen);
         fileTexts.put("chat.muted", muted);
+        final String broadcast = "<white><victim></white> was <red>banned</red> by "
+                + "<white><operator></white> <gray>(<duration>):</gray> <reason>";
+        fileTexts.put("broadcast.ban", broadcast);
+        final List<String> broadcastTags = List.of("victim", "operator", "duration", "reason");
         final EditorPayload.Messages messages = new EditorPayload.Messages(List.of(
                 new EditorPayload.Message("screen.ban", "The screen a banned player sees",
                         List.of("reason", "operator", "expires", "id"), banScreen),
                 new EditorPayload.Message("chat.muted", "Shown to a muted player who chats",
-                        List.of("reason", "expires"), muted)),
+                        List.of("reason", "expires"), muted),
+                new EditorPayload.Message("broadcast.ban", "What players are told of a ban",
+                        broadcastTags, broadcast),
+                // Optional: no language file has it, so it has no file text.
+                new EditorPayload.Message("broadcast.ban-temporary",
+                        "What players are told of a temporary ban", broadcastTags, broadcast,
+                        List.of("broadcast.ban"))),
                 List.of(new EditorPayload.LocaleTexts("en_US", fileTexts)), List.of(
                         new EditorPayload.MessageScope("global", "en_US", 2, Map.of(
                                 "screen.ban", "<red>Banned from Example Network.</red>\n"

@@ -196,6 +196,11 @@ function removeLocale() {
             >
               <span class="min-w-0 flex-1 truncate">{{ field.key }}</span>
               <span
+                v-if="(field.fallbacks?.length ?? 0) > 0"
+                class="text-xs text-dimmed"
+                title="No language file ships it: it reads as another text until it is defined."
+              >optional</span>
+              <span
                 v-if="state(field) === 'changed'"
                 class="size-2 shrink-0 rounded-full bg-warning"
                 title="Changed"

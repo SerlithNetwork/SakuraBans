@@ -39,6 +39,10 @@ export interface TemplateStepForm {
   reason: string
   /** Empty: the template's message (or the network's). */
   message: string
+  /** Null: the template's public line (or the network's). Blank: players are told nothing. */
+  broadcast: string | null
+  /** Null: the template's `silent`. */
+  silent: boolean | null
   actions: string[]
   /** Keys of a step map this site doesn't know, kept as they came. */
   extra: Record<string, JsonValue>
@@ -60,6 +64,11 @@ interface CommonForm {
   groups: TemplateGroupForm[]
   /** Empty: the network's message for the punishment's type. */
   message: string
+  /**
+   * What players are told of the punishment. Null (left out of the file): the network's public
+   * line for the type. Blank: nothing.
+   */
+  broadcast: string | null
   /** How the mute notice and the warning reach an online player. */
   display: TemplateDisplay
   /**
@@ -106,10 +115,10 @@ const PERMANENT = 'permanent'
 
 /** Keys of a definition, in the order templates.yml writes them (TemplateFiles.KEYS). */
 const PRESET_KEYS = new Set(['type', 'shadow', 'scope', 'reason', 'duration',
-  'permission-required', 'actions', 'groups', 'message', 'display', 'silent'])
+  'permission-required', 'actions', 'groups', 'message', 'broadcast', 'display', 'silent'])
 const LADDER_KEYS = new Set(['type', 'shadow', 'scope', 'reason', 'steps', 'expiry',
-  'address-shared', 'permission-required', 'actions', 'groups', 'message', 'display', 'silent'])
-const STEP_KEYS = new Set(['step', 'reason', 'message', 'actions'])
+  'address-shared', 'permission-required', 'actions', 'groups', 'message', 'broadcast', 'display', 'silent'])
+const STEP_KEYS = new Set(['step', 'reason', 'message', 'broadcast', 'silent', 'actions'])
 
 /** Keys of earlier formats, with what replaced them (TemplateFiles.REPLACED). */
 export const REPLACED_KEYS: Readonly<Record<string, string>> = {
@@ -141,6 +150,20 @@ export const NETWORK_MESSAGE_KEYS: Record<TemplateType, string> = {
   ipmute: 'victim.muted',
   warn: 'victim.warned'
 }
+
+/** The network's public line a template's or step's broadcast replaces, by type (lang/en_US.yml). */
+export const NETWORK_BROADCAST_KEYS: Record<TemplateType, string> = {
+  ban: 'broadcast.ban',
+  ipban: 'broadcast.ban',
+  kick: 'broadcast.kick',
+  mute: 'broadcast.mute',
+  ipmute: 'broadcast.mute',
+  warn: 'broadcast.warn'
+}
+
+/** Placeholders of those lines when the payload has no messages section (lang/en_US.yml). */
+export const FALLBACK_BROADCAST_PLACEHOLDERS: readonly string[] = ['victim', 'operator', 'reason', 'duration',
+  'remaining', 'expires', 'scope', 'type', 'id', 'display_id']
 
 /** Placeholders of those messages when the payload has no messages section (lang/en_US.yml). */
 export const FALLBACK_MESSAGE_PLACEHOLDERS: Record<TemplateType, readonly string[]> = {
@@ -275,7 +298,8 @@ export function formatStep(step: Pick<TemplateStepForm, 'type' | 'duration'>): s
 }
 
 export function emptyStep(type: TemplateType | null = 'ban'): TemplateStepForm {
-  const step: TemplateStepForm = { type: null, duration: openDuration('1d'), reason: '', message: '', actions: [], extra: {} }
+  const step: TemplateStepForm = { type: null, duration: openDuration('1d'), reason: '', message: '', broadcast: null, silent: null,
+    actions: [], extra: {} }
   setStepType(step, type)
   return step
 }
@@ -291,6 +315,8 @@ export function setStepType(step: TemplateStepForm, type: TemplateType | null): 
   }
   if (type === null) {
     step.message = ''
+    step.broadcast = null
+    step.silent = null
   }
 }
 
@@ -306,6 +332,7 @@ function common(name: string): CommonForm {
     actions: [],
     groups: [],
     message: '',
+    broadcast: null,
     display: 'chat',
     silent: null,
     extra: {}
@@ -362,6 +389,7 @@ export function changeKind(form: TemplateForm, kind: TemplateKind): TemplateForm
     actions: [...form.actions],
     groups: form.groups.map(group => ({ ...group })),
     message: form.message,
+    broadcast: form.broadcast,
     display: form.display,
     silent: form.silent,
     extra: { ...form.extra }
@@ -488,6 +516,7 @@ export function readTemplate(name: string, tree: unknown): ReadTemplate {
     actions: readActions(tree.actions, 'actions', add),
     groups: [],
     message: text('message') ?? '',
+    broadcast: text('broadcast') ?? null,
     display: readDisplay(text('display'), add),
     silent: tree.silent === undefined ? null : flag('silent'),
     extra
@@ -580,7 +609,8 @@ function readActions(value: unknown, path: string, add: (path: string, message: 
 }
 
 function readStep(raw: unknown, path: string, add: (path: string, message: string) => void): TemplateStepForm {
-  const step: TemplateStepForm = { type: 'ban', duration: openDuration(), reason: '', message: '', actions: [], extra: {} }
+  const step: TemplateStepForm = { type: 'ban', duration: openDuration(), reason: '', message: '', broadcast: null, silent: null,
+    actions: [], extra: {} }
   let text: string | null
   let textPath = path
   if (isMap(raw)) {
@@ -597,7 +627,7 @@ function readStep(raw: unknown, path: string, add: (path: string, message: strin
     if (raw.step !== undefined && text === null) {
       add(textPath, 'must be a text')
     }
-    for (const key of ['reason', 'message'] as const) {
+    for (const key of ['reason', 'message', 'broadcast'] as const) {
       if (raw[key] !== undefined) {
         const value = asText(raw[key])
         if (value === null) {
@@ -606,6 +636,11 @@ function readStep(raw: unknown, path: string, add: (path: string, message: strin
           step[key] = value
         }
       }
+    }
+    if (typeof raw.silent === 'boolean') {
+      step.silent = raw.silent
+    } else if (raw.silent !== undefined) {
+      add(`${path}.silent`, 'must be true or false')
     }
     step.actions = readActions(raw.actions, `${path}.actions`, add)
   } else {
@@ -650,7 +685,8 @@ function stepTree(step: TemplateStepForm): JsonValue {
   const text = formatStep(step)
   const reason = step.reason.trim()
   const message = step.message.trim() === '' ? '' : step.message
-  if (reason === '' && message === '' && step.actions.length === 0 && Object.keys(step.extra).length === 0) {
+  if (reason === '' && message === '' && step.broadcast === null && step.silent === null && step.actions.length === 0
+    && Object.keys(step.extra).length === 0) {
     return text
   }
   const tree: Record<string, JsonValue> = { step: text }
@@ -659,6 +695,12 @@ function stepTree(step: TemplateStepForm): JsonValue {
   }
   if (message !== '') {
     tree.message = message
+  }
+  if (step.broadcast !== null) {
+    tree.broadcast = step.broadcast
+  }
+  if (step.silent !== null) {
+    tree.silent = step.silent
   }
   if (step.actions.length > 0) {
     tree.actions = step.actions.map(normalizeAction)
@@ -712,6 +754,9 @@ export function formToDefinition(form: TemplateForm): TemplateDefinition {
   }
   if (form.message.trim() !== '') {
     definition.message = form.message
+  }
+  if (form.broadcast !== null) {
+    definition.broadcast = form.broadcast
   }
   if (form.display !== 'chat') {
     definition.display = form.display
@@ -806,6 +851,9 @@ export function validateTemplate(form: TemplateForm, otherNames: ReadonlySet<str
   if (form.message.length > MAX_MESSAGE) {
     add('message', `must be at most ${MAX_MESSAGE} characters`)
   }
+  if ((form.broadcast ?? '').length > MAX_MESSAGE) {
+    add('broadcast', `must be at most ${MAX_MESSAGE} characters`)
+  }
   validateActions(form.actions, 'actions', add)
   if (form.groups.length > MAX_GROUPS) {
     add('groups', `has more than ${MAX_GROUPS} groups`)
@@ -841,6 +889,12 @@ function validateStep(step: TemplateStepForm, path: string, add: (path: string, 
     if (step.message.trim() !== '') {
       add(`${path}.message`, 'a step without a punishment has no message')
     }
+    if (step.broadcast !== null) {
+      add(`${path}.broadcast`, 'a step without a punishment has no broadcast')
+    }
+    if (step.silent !== null) {
+      add(`${path}.silent`, 'a step without a punishment is not announced')
+    }
     if (step.actions.length === 0) {
       add(`${path}.actions`, 'a step without a punishment needs an action')
     }
@@ -851,8 +905,11 @@ function validateStep(step: TemplateStepForm, path: string, add: (path: string, 
   if (step.message.length > MAX_MESSAGE) {
     add(`${path}.message`, `must be at most ${MAX_MESSAGE} characters`)
   }
+  if ((step.broadcast ?? '').length > MAX_MESSAGE) {
+    add(`${path}.broadcast`, `must be at most ${MAX_MESSAGE} characters`)
+  }
   for (const key of Object.keys(step.extra)) {
-    add(`${path}.${key}`, 'unknown key (a step has step, reason, message and actions)')
+    add(`${path}.${key}`, 'unknown key (a step has step, reason, message, broadcast, silent and actions)')
   }
   validateActions(step.actions, `${path}.actions`, add)
 }

@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -795,6 +796,15 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
             current = current.fallback;
         }
         return current;
+    }
+
+    /** The keys tried after this one, in order; empty unless it is optional. */
+    public List<String> fallbacks() {
+        final List<String> keys = new ArrayList<>();
+        for (MessageKey current = this.fallback; current != null; current = current.fallback) {
+            keys.add(current.key());
+        }
+        return List.copyOf(keys);
     }
 
     private static MessageKey read(final Field field) {

@@ -61,6 +61,10 @@ function layerScope(): string | null {
   return layer.kind === 'server' || layer.kind === 'category' ? layer.scope : layer.kind === 'global' ? GLOBAL : null
 }
 
+/** An optional key: no language file ships it, and it reads as another key until it is defined. */
+const fallbacks = computed(() => field.value.fallbacks ?? [])
+const inFile = computed(() => (payload.value.messages?.locales ?? []).some(item => field.value.key in item.fileTexts))
+
 const inheritedFrom = computed(() => {
   const layer = inherited.value.layer
   if (layer.kind !== 'file') {
@@ -128,6 +132,13 @@ const textareaId = useId()
           {{ field.key }}
         </h2>
         <UBadge
+          v-if="fallbacks.length > 0"
+          label="optional"
+          color="info"
+          variant="subtle"
+          size="sm"
+        />
+        <UBadge
           v-if="overriding"
           label="overridden here"
           color="primary"
@@ -154,8 +165,25 @@ const textareaId = useId()
       >
         {{ field.description }}
       </p>
+      <p
+        v-if="fallbacks.length > 0"
+        class="mt-1 text-sm text-muted"
+      >
+        No language file ships this text. Until an override or a language file defines it, it reads as
+        <template
+          v-for="(name, position) in fallbacks"
+          :key="name"
+        >
+          <code class="rounded bg-elevated px-1 py-0.5 text-xs text-default">{{ name }}</code>{{ position < fallbacks.length - 1 ? ', else ' : '' }}
+        </template>.
+      </p>
       <p class="mt-1 text-xs text-muted">
-        {{ overriding ? 'Would inherit from' : 'Inherits from' }}
+        <template v-if="inherited.via">
+          {{ overriding ? 'Would read' : 'Reads' }} as <code class="rounded bg-elevated px-1 py-0.5 text-default">{{ inherited.via }}</code>, from
+        </template>
+        <template v-else>
+          {{ overriding ? 'Would inherit from' : 'Inherits from' }}
+        </template>
         <button
           v-if="layerScope()"
           type="button"
@@ -315,11 +343,20 @@ const textareaId = useId()
         <p class="mb-1 text-xs font-medium text-muted">
           {{ store.payload.value.meta.server || 'Uploading server' }}'s file text ({{ locale }})
         </p>
-        <pre class="max-h-48 overflow-auto rounded-md bg-elevated p-2 font-mono text-xs whitespace-pre-wrap">{{ fileText(store.payload.value, locale, field.key) }}</pre>
+        <p
+          v-if="fallbacks.length > 0 && !inFile"
+          class="rounded-md bg-elevated p-2 text-xs text-muted"
+        >
+          Not in the language file.
+        </p>
+        <pre
+          v-else
+          class="max-h-48 overflow-auto rounded-md bg-elevated p-2 font-mono text-xs whitespace-pre-wrap"
+        >{{ fileText(store.payload.value, locale, field.key) }}</pre>
       </div>
       <div>
         <p class="mb-1 text-xs font-medium text-muted">
-          Default (en_US)
+          {{ fallbacks.length > 0 ? `Default (en_US, the text of ${fallbacks.at(-1)})` : 'Default (en_US)' }}
         </p>
         <pre class="max-h-48 overflow-auto rounded-md bg-elevated p-2 font-mono text-xs whitespace-pre-wrap">{{ field.default }}</pre>
       </div>

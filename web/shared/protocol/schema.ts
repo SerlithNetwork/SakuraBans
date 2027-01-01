@@ -121,7 +121,9 @@ export const messageFieldSchema = z.object({
   key: z.string().min(1),
   description: z.string(),
   placeholders: z.array(z.string()),
-  default: z.string()
+  default: z.string(),
+  /** An optional key: the keys it reads as while nothing defines it, in the order tried. */
+  fallbacks: z.array(z.string()).optional()
 })
 export type MessageField = z.infer<typeof messageFieldSchema>
 
@@ -167,6 +169,8 @@ export const templateStepSchema = z.union([
     step: z.string(),
     reason: z.string().optional(),
     message: z.string().optional(),
+    broadcast: z.string().optional(),
+    silent: z.boolean().optional(),
     actions: z.array(z.string()).optional()
   })
 ])
@@ -188,6 +192,8 @@ export const templateDefinitionSchema = z.looseObject({
   'actions': z.array(z.string()).optional(),
   'groups': z.record(z.string(), z.number().int()).optional(),
   'message': z.string().optional(),
+  // Present and blank: players are told nothing.
+  'broadcast': z.string().optional(),
   // A text, read as the plugin reads it (any case); this site writes chat or dialog.
   'display': z.string().optional(),
   'silent': z.boolean().optional()

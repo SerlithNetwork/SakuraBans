@@ -80,7 +80,8 @@ public final class SakuraMessageTemplateService {
             final String text = english.getOrDefault(shipped.key(), "");
             final Set<String> names = new LinkedHashSet<>(placeholders(shipped.key(), text));
             names.addAll(placeholders(key.key(), text));
-            fields.add(new MessageField(key.key(), List.copyOf(names), text, key.key()));
+            fields.add(new MessageField(key.key(), List.copyOf(names), text, key.key(),
+                    key.fallbacks()));
         }
         final List<MessageField> all = List.copyOf(fields);
         this.schema.set(all);

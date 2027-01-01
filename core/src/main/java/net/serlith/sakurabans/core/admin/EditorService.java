@@ -517,7 +517,7 @@ public final class EditorService {
         final List<EditorPayload.Message> fields = new ArrayList<>();
         for (final MessageField field : this.messages.schema()) {
             fields.add(new EditorPayload.Message(field.key(), field.description(),
-                    field.placeholders(), field.defaultText()));
+                    field.placeholders(), field.defaultText(), field.fallbacks()));
         }
         final List<EditorPayload.LocaleTexts> locales = new ArrayList<>();
         for (final Locale locale : this.messages.locales()) {

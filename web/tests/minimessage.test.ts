@@ -113,6 +113,12 @@ describe('renderMiniMessage', () => {
     expect(line).toHaveLength(2)
   })
 
+  it('shows the plugin\'s staffhover as a hover', () => {
+    const [line] = renderMiniMessage('<staffhover:\'<gray>Server: <server>\'>Alex</staffhover> banned', { placeholders: { server: 'lobby' } })
+    expect(line).toEqual([{ text: 'Alex', style: { hover: 'Server: lobby' } }, { text: ' banned', style: {} }])
+    expect(unknownTags('<staffhover:\'x\'>a</staffhover>', [])).toEqual([])
+  })
+
   it('shows click and hover as metadata', () => {
     const [line] = renderMiniMessage('<click:open_url:https://example.org><hover:show_text:\'<red>Open\'>link</hover></click>')
     expect(line).toEqual([{ text: 'link', style: { click: 'open_url: https://example.org', hover: 'Open' } }])

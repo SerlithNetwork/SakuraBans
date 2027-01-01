@@ -68,7 +68,8 @@ const COLOR_TAGS = new Set(['color', 'colour', 'c'])
 const SELF_CLOSING = new Set(['newline', 'br', 'reset'])
 // Known tags without a visible effect in a preview: shown as their content.
 const TRANSPARENT = new Set(['insert', 'insertion', 'font', 'shadow'])
-const WRAPPERS = new Set(['gradient', 'rainbow', 'transition', 'click', 'hover'])
+// staffhover: the plugin's own tag, a hover only readers with sakurabans.hover get.
+const WRAPPERS = new Set(['gradient', 'rainbow', 'transition', 'click', 'hover', 'staffhover'])
 
 const HEX = /^#[0-9a-f]{6}$/
 
@@ -435,9 +436,12 @@ function flattenTag(node: Extract<MmNode, { type: 'tag' }>, style: MmStyle, auto
       const value = node.args.slice(1).join(':')
       return flatten(node.children, { ...style, click: `${action}: ${value}` }, auto, options, depth)
     }
-    case 'hover': {
+    case 'hover':
+    case 'staffhover': {
+      // <hover:show_text:'text'>, <staffhover:'text'>: the preview shows it as staff read it.
       const names = [...Object.keys(options.placeholders ?? {}), ...Object.keys(options.components ?? {})]
-      const hoverNodes = parseMiniMessage(node.args.slice(1).join(':'), { placeholders: names, styles: Object.keys(options.colors ?? {}) })
+      const hoverText = node.args.slice(node.name === 'hover' ? 1 : 0).join(':')
+      const hoverNodes = parseMiniMessage(hoverText, { placeholders: names, styles: Object.keys(options.colors ?? {}) })
       const hover = plainText(flatten(hoverNodes, {}, false, options, depth + 1))
       return flatten(node.children, { ...style, hover }, auto, options, depth)
     }

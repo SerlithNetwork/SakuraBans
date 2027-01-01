@@ -169,6 +169,9 @@ default where a file has no such key). The uploading server is the one whose `na
 
 **`fields[]`**: every message key: `key`, `description` (the key itself when there is no
 better text), `placeholders` (names without brackets), `default` (the shipped `en_US` text).
+An optional key (no language file ships it) also has `fallbacks`: the keys it reads as while
+no file or override defines it, in the order they are tried; its `default` is the last one's.
+It has no entry in `fileTexts` unless a language file defines it.
 **`locales[]`**: `locale` (`en_US` form) and `fileTexts` (key → the text of the uploading
 server's language file, or the default). File texts of other servers aren't sent.
 **`scopes[]`**: `scope`, `locale`, `version`, `overrides` (key → text): one entry per scope

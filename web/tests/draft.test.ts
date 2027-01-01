@@ -354,6 +354,47 @@ describe('template steps', () => {
     expect(changeKind(mute, 'ladder').display).toBe('dialog')
   })
 
+  it('reads and writes broadcast like the plugin: a text, an empty text or left out', () => {
+    const ban = definitionToForm('raid', { type: 'ban', reason: 'Raid', message: 'm', broadcast: '<victim> raided', display: 'chat', silent: true })
+    expect(ban.broadcast).toBe('<victim> raided')
+    expect(Object.keys(formToDefinition(ban))).toEqual(['type', 'reason', 'message', 'broadcast', 'silent'])
+    // An empty text tells players nothing: it is kept, not dropped.
+    const quiet = definitionToForm('x', { type: 'mute', reason: 'x', broadcast: '' })
+    expect(quiet.broadcast).toBe('')
+    expect(formToDefinition(quiet)).toEqual({ type: 'mute', reason: 'x', broadcast: '' })
+    const unset = definitionToForm('x', { type: 'mute', reason: 'x' })
+    expect(unset.broadcast).toBeNull()
+    expect(formToDefinition(unset)).toEqual({ type: 'mute', reason: 'x' })
+    expect(unset.extra).toEqual({})
+    expect(changeKind(ban, 'ladder').broadcast).toBe('<victim> raided')
+    expect(issuesOf({ ...ban, broadcast: 'x'.repeat(4097) })).toEqual(['broadcast: must be at most 4096 characters'])
+  })
+
+  it('reads and writes a step\'s broadcast and silent, which a step without a punishment can\'t have', () => {
+    const definition: TemplateDefinition = { type: 'ladder', reason: 'x', steps: [
+      { step: 'warn', silent: true },
+      { step: 'mute 1h', message: 'm', broadcast: '', silent: false, actions: ['say hi'] },
+      'ban 1d'
+    ] }
+    const ladder = definitionToForm('l', definition)
+    if (ladder.kind !== 'ladder') {
+      throw new Error('not a ladder')
+    }
+    expect(ladder.steps.map(step => [step.broadcast, step.silent])).toEqual([[null, true], ['', false], [null, null]])
+    expect(ladder.steps.every(step => Object.keys(step.extra).length === 0)).toBe(true)
+    expect(formToDefinition(ladder)).toEqual(definition)
+    expect(Object.keys((formToDefinition(ladder).steps as Array<Record<string, unknown>>)[1]!))
+      .toEqual(['step', 'message', 'broadcast', 'silent', 'actions'])
+    expect(issuesOf(ladder)).toEqual([])
+    expect(readTemplate('l', { type: 'ladder', reason: 'x', steps: [{ step: 'warn', silent: 'yes' }] } as never).errors)
+      .toEqual([{ path: 'steps[0].silent', message: 'must be true or false' }])
+    const none = definitionToForm('n', { type: 'ladder', reason: 'x', steps: [{ step: 'none', broadcast: 'b', silent: true, actions: ['say hi'] }] })
+    expect(issuesOf(none)).toEqual([
+      'steps[0].broadcast: a step without a punishment has no broadcast',
+      'steps[0].silent: a step without a punishment is not announced'
+    ])
+  })
+
   it('reads and writes silent like the plugin: true, false or left out', () => {
     const ban = definitionToForm('raid', { type: 'ban', reason: 'Raid', display: 'chat', silent: true })
     expect(ban.silent).toBe(true)

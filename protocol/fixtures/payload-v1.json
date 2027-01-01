@@ -327,6 +327,31 @@
           "expires"
         ],
         "default": "<red>You are muted: <reason></red>"
+      },
+      {
+        "key": "broadcast.ban",
+        "description": "What players are told of a ban",
+        "placeholders": [
+          "victim",
+          "operator",
+          "duration",
+          "reason"
+        ],
+        "default": "<white><victim></white> was <red>banned</red> by <white><operator></white> <gray>(<duration>):</gray> <reason>"
+      },
+      {
+        "key": "broadcast.ban-temporary",
+        "description": "What players are told of a temporary ban",
+        "placeholders": [
+          "victim",
+          "operator",
+          "duration",
+          "reason"
+        ],
+        "default": "<white><victim></white> was <red>banned</red> by <white><operator></white> <gray>(<duration>):</gray> <reason>",
+        "fallbacks": [
+          "broadcast.ban"
+        ]
       }
     ],
     "locales": [
@@ -334,7 +359,8 @@
         "locale": "en_US",
         "fileTexts": {
           "screen.ban": "<red>You are banned.</red>\n<gray>Reason:</gray> <reason>",
-          "chat.muted": "<red>You are muted: <reason></red>"
+          "chat.muted": "<red>You are muted: <reason></red>",
+          "broadcast.ban": "<white><victim></white> was <red>banned</red> by <white><operator></white> <gray>(<duration>):</gray> <reason>"
         }
       }
     ],
@@ -405,7 +431,8 @@
           "groups": {
             "chat": 1
           },
-          "message": "<red>Muted for spamming.</red>"
+          "message": "<red>Muted for spamming.</red>",
+          "broadcast": ""
         }
       },
       {
@@ -429,7 +456,10 @@
           "shadow": true,
           "reason": "Toxic behaviour",
           "steps": [
-            "warn",
+            {
+              "step": "warn",
+              "silent": true
+            },
             "kick",
             "mute 1h",
             {
@@ -441,6 +471,7 @@
             {
               "step": "ban 7d",
               "reason": "Toxic behaviour (repeated)",
+              "broadcast": "<red><victim> was banned for repeated toxic behaviour.</red>",
               "actions": [
                 "kick {victim} Last warning"
               ]
@@ -454,7 +485,8 @@
           ],
           "groups": {
             "chat": 1
-          }
+          },
+          "broadcast": "<white><victim></white> was punished for toxic behaviour."
         }
       }
     ]

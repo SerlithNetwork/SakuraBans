@@ -76,11 +76,18 @@ public record EditorPayload(Meta meta, @Nullable Settings settings, @Nullable Me
         }
     }
 
+    /** {@code fallbacks}: left out of the JSON when empty (a key every file ships). */
     public record Message(String key, String description, List<String> placeholders,
-            String defaultText) {
+            String defaultText, List<String> fallbacks) {
+
+        public Message(final String key, final String description,
+                final List<String> placeholders, final String defaultText) {
+            this(key, description, placeholders, defaultText, List.of());
+        }
 
         public Message {
             placeholders = List.copyOf(placeholders);
+            fallbacks = List.copyOf(fallbacks);
         }
     }
 
@@ -198,6 +205,9 @@ public record EditorPayload(Meta meta, @Nullable Settings settings, @Nullable Me
                 field.addProperty("description", message.description());
                 field.add("placeholders", EditorJson.json(message.placeholders()));
                 field.addProperty("default", message.defaultText());
+                if (!message.fallbacks().isEmpty()) {
+                    field.add("fallbacks", EditorJson.json(message.fallbacks()));
+                }
                 fields.add(field);
             }
             messages.add("fields", fields);

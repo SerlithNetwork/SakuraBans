@@ -258,6 +258,32 @@ export interface ResolvedMessage {
   text: string | undefined
   layer: Layer
   shadowed: string[]
+  /** An optional key that nothing defines: the key whose text this is. */
+  via?: string
+}
+
+/** Whether a language file of the uploading server has the key (an optional key may be in none). */
+function inFiles(payload: Payload, key: string): boolean {
+  return (payload.messages?.locales ?? []).some(item => key in item.fileTexts)
+}
+
+/**
+ * An optional key no override and no file defines reads as the first of its `fallbacks` that
+ * something defines; the last one is a shipped key. `resolve` gives a key's text in effect.
+ */
+function throughFallbacks(payload: Payload, key: string, own: ResolvedMessage,
+  resolve: (key: string) => ResolvedMessage): ResolvedMessage {
+  const fallbacks = payload.messages?.fields.find(item => item.key === key)?.fallbacks ?? []
+  if (own.layer.kind !== 'file' || fallbacks.length === 0 || inFiles(payload, key)) {
+    return own
+  }
+  for (const [index, fallback] of fallbacks.entries()) {
+    const found = resolve(fallback)
+    if (found.layer.kind !== 'file' || inFiles(payload, fallback) || index === fallbacks.length - 1) {
+      return { ...found, via: fallback }
+    }
+  }
+  return own
 }
 
 /** The uploading server's file text for a locale, then en_US's, then the shipped default. */
@@ -276,6 +302,13 @@ export function fileText(payload: Payload, locale: string, key: string): string 
  */
 export function resolveMessage(payload: Payload, messages: MessageOverrides, settings: Overrides,
   server: ServerInfo | null, locale: string, key: string, skipServerScope = false): ResolvedMessage {
+  const own = resolveOwn(payload, messages, settings, server, locale, key, skipServerScope)
+  return throughFallbacks(payload, key, own,
+    fallback => resolveOwn(payload, messages, settings, server, locale, fallback, false))
+}
+
+function resolveOwn(payload: Payload, messages: MessageOverrides, settings: Overrides,
+  server: ServerInfo | null, locale: string, key: string, skipServerScope: boolean): ResolvedMessage {
   const at = (scope: string) => messages.get(scope)?.get(locale)
   const target = server ?? uploadingServer(payload)
   if (target && target.name !== '' && !skipServerScope) {
@@ -303,8 +336,24 @@ export function resolveMessage(payload: Payload, messages: MessageOverrides, set
   }
 }
 
-/** What a messages scope would inherit for `key` in `locale`. */
+/**
+ * What a messages scope would inherit for `key` in `locale`. For an optional key nothing
+ * defines, that is the text of its fallback in this scope (`via`), its own override included.
+ */
 export function inheritedMessage(payload: Payload, messages: MessageOverrides, settings: Overrides,
+  scope: string, locale: string, key: string): ResolvedMessage {
+  const own = inheritedOwn(payload, messages, settings, scope, locale, key)
+  return throughFallbacks(payload, key, own, (fallback) => {
+    const here = messages.get(scope)?.get(locale)
+    if (here && fallback in here) {
+      const kind = scopeKind(scope)
+      return { text: here[fallback], layer: kind === 'global' ? { kind } : { kind, scope }, shadowed: [] }
+    }
+    return inheritedOwn(payload, messages, settings, scope, locale, fallback)
+  })
+}
+
+function inheritedOwn(payload: Payload, messages: MessageOverrides, settings: Overrides,
   scope: string, locale: string, key: string): ResolvedMessage {
   switch (scopeKind(scope)) {
     case 'global':
@@ -318,7 +367,7 @@ export function inheritedMessage(payload: Payload, messages: MessageOverrides, s
     case 'server': {
       const name = scopeName(scope)
       const server = servers(payload).find(item => item.name === name) ?? unknownServer(name)
-      return resolveMessage(payload, messages, settings, server, locale, key, true)
+      return resolveOwn(payload, messages, settings, server, locale, key, true)
     }
   }
 }

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // A ladder's ordered steps: each names its own type, or "No punishment" (actions
-// only), with a duration where the type has one and an optional reason, message and actions.
-// Drag and drop with the mouse, or the move buttons from the keyboard; a step's reason, message
-// and actions belong to it and move with it.
+// only), with a duration where the type has one and an optional reason, message, broadcast,
+// silent setting and actions. Drag and drop with the mouse, or the move buttons from the
+// keyboard; a step's details belong to it and move with it.
 import { MAX_REASON, MAX_STEPS } from '#shared/editor/limits'
 import { emptyStep, hasMuteStep, setStepType, stepLabel } from '#shared/editor/templates'
 import type { LadderForm, TemplateStepForm } from '#shared/editor/templates'
@@ -27,10 +27,27 @@ function issue(path: string): string | undefined {
   return found.length > 0 ? found.map(item => item.message).join('; ') : undefined
 }
 
+const DETAILS = ['reason', 'message', 'broadcast', 'silent', 'actions']
+
+type SilentChoice = 'default' | 'silent' | 'public'
+const silentItems = computed<Array<{ label: string, value: SilentChoice }>>(() => [
+  { label: `The template's (${form.value.silent === null ? 'default' : form.value.silent ? 'silent' : 'public'})`, value: 'default' },
+  { label: 'Silent', value: 'silent' },
+  { label: 'Public', value: 'public' }
+])
+
+function silentChoice(step: TemplateStepForm): SilentChoice {
+  return step.silent === null ? 'default' : step.silent ? 'silent' : 'public'
+}
+
+function setSilent(step: TemplateStepForm, choice: SilentChoice) {
+  step.silent = choice === 'default' ? null : choice === 'silent'
+}
+
 /** Issues of the step's type and duration, and of keys this site doesn't edit. */
 function stepIssue(position: number): string | undefined {
   const prefix = `templates.${form.value.name || '(unnamed)'}.steps[${position}]`
-  const details = ['reason', 'message', 'actions'].map(key => `${prefix}.${key}`)
+  const details = DETAILS.map(key => `${prefix}.${key}`)
   const found = store.fieldIssues.value.filter(item => item.ref.section === 'templates'
     && item.ref.name === form.value.name
     && (item.path === prefix || item.path.startsWith(`${prefix}.`))
@@ -38,9 +55,9 @@ function stepIssue(position: number): string | undefined {
   return found.length > 0 ? found.map(item => item.message).join('; ') : undefined
 }
 
-/** Issues of the step's details (reason, message, actions): they open the step. */
+/** Issues of the step's details: they open the step. */
 function detailIssue(position: number): boolean {
-  return ['reason', 'message', 'actions'].some(key => issue(`steps[${position}].${key}`) !== undefined)
+  return DETAILS.some(key => issue(`steps[${position}].${key}`) !== undefined)
 }
 
 function move(from: number, to: number) {
@@ -126,12 +143,14 @@ function detailsLabel(step: TemplateStepForm): string {
   const parts = [
     step.reason.trim() ? 'reason' : '',
     step.message.trim() ? 'message' : '',
+    step.broadcast !== null ? 'broadcast' : '',
+    step.silent !== null ? (step.silent ? 'silent' : 'public') : '',
     step.actions.length > 0 ? `${step.actions.length} action${step.actions.length === 1 ? '' : 's'}` : ''
   ].filter(Boolean)
   if (parts.length > 0) {
     return parts.join(', ')
   }
-  return step.type === null ? 'Actions' : 'Reason, message, actions'
+  return step.type === null ? 'Actions' : 'Reason, messages, notices, actions'
 }
 
 const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'> = {
@@ -284,6 +303,35 @@ const CHIP_COLOR: Record<TemplateType, 'neutral' | 'warning' | 'info' | 'error'>
             class="text-xs text-error"
           >
             {{ issue(`steps[${position}].message`) }}
+          </p>
+          <template v-if="step.type !== null">
+            <EditorTemplateBroadcast
+              v-model="step.broadcast"
+              :type="step.type"
+              :label="`Message for everyone else at step ${position + 1}`"
+              :inherits="form.broadcast !== null ? (form.broadcast.trim() === '' ? 'The template\'s (nothing)' : 'The template\'s text') : undefined"
+              :error="issue(`steps[${position}].broadcast`)"
+            />
+            <UFormField
+              :label="`Staff notices at step ${position + 1}`"
+              :error="issue(`steps[${position}].silent`)"
+              help="Wins over the template's setting. A flag on the command wins over both."
+            >
+              <USelect
+                :model-value="silentChoice(step)"
+                :items="silentItems"
+                class="w-full sm:w-72"
+                :aria-label="`Staff notices at step ${position + 1}`"
+                @update:model-value="setSilent(step, $event as SilentChoice)"
+              />
+            </UFormField>
+          </template>
+          <p
+            v-for="key in ['broadcast', 'silent'].filter(key => step.type === null && issue(`steps[${position}].${key}`))"
+            :key="key"
+            class="text-xs text-error"
+          >
+            {{ issue(`steps[${position}].${key}`) }}
           </p>
           <div>
             <p class="mb-1 text-xs text-muted">

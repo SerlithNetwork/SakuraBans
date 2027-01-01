@@ -411,7 +411,9 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
       </div>
       <UFormField
         label="Staff notices"
-        help="Silent works like -s, public like -p. A flag on the command wins."
+        :help="form.kind === 'ladder'
+          ? 'Silent works like -s, public like -p. A step\'s own setting wins over this, a flag on the command over both.'
+          : 'Silent works like -s, public like -p. A flag on the command wins.'"
       >
         <USelect
           :model-value="silentChoice"
@@ -440,6 +442,21 @@ const ids = { name: useId(), reason: useId(), expiry: useId(), scope: useId() }
         class="mt-1 text-xs text-muted"
       >
         Shown on every step that has no message of its own. The preview uses the {{ messageType }} message.
+      </p>
+    </div>
+
+    <div>
+      <EditorTemplateBroadcast
+        v-model="form.broadcast"
+        :type="messageType"
+        label="Message for everyone else"
+        :error="issueFor('broadcast')"
+      />
+      <p
+        v-if="form.kind === 'ladder'"
+        class="mt-1 text-xs text-muted"
+      >
+        Used on every step that has no broadcast of its own. The preview uses the {{ messageType }} line.
       </p>
     </div>
 

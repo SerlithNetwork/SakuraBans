@@ -166,6 +166,45 @@ describe('messages resolution', () => {
     expect(resolveMessage(p, messages, settings, lobby, 'fr_FR', key)).toMatchObject({ text: 'english file', layer: { kind: 'file' } })
   })
 
+  it('reads an optional key as the first of its fallbacks that something defines', () => {
+    const p = payload({}, [server('lobby', ['hub'])])
+    const fields = (key: string, fallbacks?: string[]) => ({ key, description: key, placeholders: [], default: 'shipped', fallbacks })
+    p.messages!.fields = [fields('b.ban'), fields('b.ban-temp', ['b.ban']), fields('b.ban-ip', ['b.ban']),
+      fields('b.ban-ip-temp', ['b.ban-ip', 'b.ban-temp', 'b.ban'])]
+    p.messages!.locales = [{ locale: 'en_US', fileTexts: { 'b.ban': 'file ban' } }]
+    p.messages!.scopes = []
+    const lobby = p.settings!.servers[0]!
+    const at = () => {
+      const draft = initialDraft(p)
+      return [effectiveMessageOverrides(p, draft), effectiveOverrides(p, draft)] as const
+    }
+    let [messages, settings] = at()
+    // Nothing defines them: the shipped key's file text.
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban-ip-temp')).toMatchObject({ text: 'file ban', via: 'b.ban', layer: { kind: 'file' } })
+    expect(inheritedMessage(p, messages, settings, 'global', 'en_US', 'b.ban-temp')).toMatchObject({ text: 'file ban', via: 'b.ban' })
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban').via).toBeUndefined()
+
+    // An override of a fallback is what it reads as, in the order of the list.
+    p.messages!.scopes = [
+      { scope: 'global', locale: 'en_US', version: 1, overrides: { 'b.ban': 'global ban', 'b.ban-temp': 'global temp' } },
+      { scope: 'category:hub', locale: 'en_US', version: 1, overrides: { 'b.ban-ip': 'hub ip' } }
+    ];
+    [messages, settings] = at()
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban-ip-temp')).toMatchObject({ text: 'hub ip', via: 'b.ban-ip', layer: { kind: 'category' } })
+    expect(inheritedMessage(p, messages, settings, 'global', 'en_US', 'b.ban-ip-temp')).toMatchObject({ text: 'global temp', via: 'b.ban-temp', layer: { kind: 'global' } })
+    expect(inheritedMessage(p, messages, settings, 'global', 'en_US', 'b.ban-ip')).toMatchObject({ text: 'global ban', via: 'b.ban' })
+    // Its own override is not a fallback.
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban-temp')).toMatchObject({ text: 'global temp', layer: { kind: 'global' } })
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban-temp').via).toBeUndefined()
+
+    // A language file that defines it: its text, no fallback.
+    p.messages!.locales = [{ locale: 'en_US', fileTexts: { 'b.ban': 'file ban', 'b.ban-ip-temp': 'file ip temp' } }]
+    p.messages!.scopes = [];
+    [messages, settings] = at()
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban-ip-temp')).toMatchObject({ text: 'file ip temp', layer: { kind: 'file' } })
+    expect(resolveMessage(p, messages, settings, lobby, 'en_US', 'b.ban-ip-temp').via).toBeUndefined()
+  })
+
   it('knows file texts only for the uploading server', () => {
     const p = messagesPayload()
     const key = p.messages!.fields[0]!.key

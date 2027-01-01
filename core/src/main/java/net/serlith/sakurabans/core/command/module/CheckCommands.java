@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.model.AddressRangeVictim;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.*;
+import net.serlith.sakurabans.core.command.parser.PageParser;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -66,6 +67,7 @@ public final class CheckCommands implements CommandModule {
                     .ifPresent(builder -> manager.command(builder
                             .permission(Permissions.check(spec.type()))
                             .required("target", this.targetParser.descriptor())
+                            .optional("page", PageParser.descriptor())
                             .flag(this.flags.scope())
                             .futureHandler(context -> this.runner.run(context.sender(),
                                     () -> this.check(context, spec)))));
@@ -100,7 +102,8 @@ public final class CheckCommands implements CommandModule {
             }
             final PunishmentQuery.Builder query = HistoryCommands.scoped(context, this.scopes,
                             PunishmentQuery.builder()).types(spec.type())
-                    .activeOnly(true).pageSize(HistoryCommands.PAGE_SIZE);
+                    .activeOnly(true).page(context.<Integer>optional("page").orElse(1))
+                    .pageSize(HistoryCommands.PAGE_SIZE);
             if (target instanceof ResolvedTarget.Range(AddressRangeVictim range1)) {
                 query.victim(range1);
             } else if (applicability != null) {
@@ -120,7 +123,8 @@ public final class CheckCommands implements CommandModule {
                             this.pager.punishments(actor, MessageKey.CHECK_HEADER,
                                     Placeholder.unparsed("name", name), page,
                                     this.registrar.label(spec.name()).orElse(spec.name())
-                                            + " " + name);
+                                            + " " + name,
+                                    HistoryCommands.scopeSuffix(context, this.scopes));
                         }
                     });
         });

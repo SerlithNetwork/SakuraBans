@@ -17,6 +17,7 @@ public final class TokenParsers {
 
     public static final List<Class<? extends ArgumentParser<CommandActor, ?>>> CLASSES = List.of(
             TargetParser.class,
+            TargetOrPageParser.class,
             ScopeParser.class,
             ScopeParser.ConfigParser.class,
             ScopeParser.FilterParser.class,

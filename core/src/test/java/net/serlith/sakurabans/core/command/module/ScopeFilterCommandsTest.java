@@ -3,7 +3,9 @@ package net.serlith.sakurabans.core.command.module;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.serlith.sakurabans.core.command.CommandTest;
+import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.permission.Permissions;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -97,5 +99,69 @@ class ScopeFilterCommandsTest extends CommandTest {
 
         Assertions.assertThat(clicks(this.console.components().getLast()))
                 .containsExactly("/history Steve 2 --scope server:survival");
+    }
+
+    @Test
+    void checksHavePages() {
+        for (int i = 0; i < 9; i++) {
+            this.run(this.console, "warn Steve --server survival -r more-" + i);
+        }
+        this.console.clear();
+
+        this.run(this.console, "checkwarn Steve --scope server:survival");
+        Assertions.assertThat(clicks(this.console.components().getLast()))
+                .containsExactly("/checkwarn Steve 2 --scope server:survival");
+        this.console.clear();
+
+        // Ten of all thirteen on the first page: the second has the three oldest.
+        this.run(this.console, "checkwarn Steve 2");
+        Assertions.assertThat(String.join("\n", this.console.texts()))
+                .contains("everywhere", "survival-only", "survival-games")
+                .doesNotContain("more-");
+        Assertions.assertThat(clicks(this.console.components().getLast()))
+                .containsExactly("/checkwarn Steve 1");
+    }
+
+    @Test
+    void ownWarningsTakePagesAndScopesWithoutTarget() {
+        for (int i = 0; i < 9; i++) {
+            this.run(this.console, "warn Steve --server survival -r more-" + i);
+        }
+        final FakeCommandActor steve = FakeCommandActor.player(STEVE, "Steve",
+                Permissions.LIST_WARNS_SELF);
+
+        this.run(steve, "warns");
+        Assertions.assertThat(clicks(steve.components().getLast())).containsExactly("/warns 2");
+        steve.clear();
+
+        this.run(steve, "warns 2");
+        Assertions.assertThat(String.join("\n", steve.texts()))
+                .contains("everywhere", "survival-only").doesNotContain("more-");
+        steve.clear();
+
+        this.run(steve, "warns --scope server:creative");
+        Assertions.assertThat(String.join("\n", steve.texts()))
+                .contains("everywhere", "creative-only").doesNotContain("survival-only");
+        steve.clear();
+
+        this.run(steve, "warns 1 --scope server:survival");
+        Assertions.assertThat(clicks(steve.components().getLast()))
+                .containsExactly("/warns 2 --scope server:survival");
+        steve.clear();
+
+        // Naming someone still needs the permission for it.
+        this.run(steve, "warns Alex");
+        this.saidLast(steve, MessageKey.ERROR_NO_PERMISSION);
+    }
+
+    @Test
+    void namesOfDigitsAreTargetsInQuotes() {
+        this.known(ALEX, "12345");
+        this.run(this.console, "warn \"12345\" -g -r digits");
+        this.console.clear();
+
+        this.run(this.console, "warns \"12345\"");
+
+        Assertions.assertThat(String.join("\n", this.console.texts())).contains("digits");
     }
 }

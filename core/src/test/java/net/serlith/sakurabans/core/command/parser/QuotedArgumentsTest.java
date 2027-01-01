@@ -35,9 +35,11 @@ class QuotedArgumentsTest extends CommandTest {
 
     private Map<String, ArgumentParser<CommandActor, ?>> parsers() {
         final ScopeParser scope = new ScopeParser(this.scopes);
+        final TargetParser target = new TargetParser(this.platform, this.names, this.lifecycle,
+                this.displayIds, this.config);
         return Map.of(
-                "target", new TargetParser(this.platform, this.names, this.lifecycle,
-                        this.displayIds, this.config),
+                "target", target,
+                "target-or-page", new TargetOrPageParser(target),
                 "scope", scope,
                 "config", scope.configDescriptor().parser(),
                 "filter", scope.filterDescriptor().parser(),
@@ -69,6 +71,7 @@ class QuotedArgumentsTest extends CommandTest {
         final Map<String, List<String>> values = Map.of(
                 "target", List.of("#12", "10.0.0.0/8", "10.20.*.*", "2001:db8::1", "203.0.113.7",
                         "Steve", UUID),
+                "target-or-page", List.of("#12", "10.0.0.0/8", "203.0.113.7", "Steve", UUID),
                 "scope", List.of("server:survival", "category:pvp", "global"),
                 "config", List.of("server:survival", "category:pvp", "global"),
                 "filter", List.of("server:survival", "all", "global"),

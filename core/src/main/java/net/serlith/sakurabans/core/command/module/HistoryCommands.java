@@ -6,6 +6,7 @@ import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.*;
 import net.serlith.sakurabans.core.command.parser.PageParser;
+import net.serlith.sakurabans.core.command.parser.TargetOrPageParser;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
@@ -17,6 +18,7 @@ import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.permission.Permission;
+import org.incendo.cloud.type.Either;
 
 import java.util.List;
 import java.util.Locale;
@@ -88,7 +90,7 @@ public final class HistoryCommands implements CommandModule {
                 .ifPresent(builder -> manager.command(builder
                         .permission(Permission.anyOf(Permission.of(Permissions.LIST_WARNS),
                                 Permission.of(Permissions.LIST_WARNS_SELF)))
-                        .optional("target", this.targetParser.descriptor())
+                        .optional("target", new TargetOrPageParser(this.targetParser).descriptor())
                         .optional("page", PageParser.descriptor())
                         .flag(this.flags.scope())
                         .futureHandler(context -> this.runner.run(context.sender(),
@@ -159,8 +161,11 @@ public final class HistoryCommands implements CommandModule {
 
     private CompletableFuture<?> warns(final CommandContext<CommandActor> context) {
         final CommandActor actor = context.sender();
-        final int page = context.<Integer>optional("page").orElse(1);
-        final Optional<TargetInput> input = context.optional("target");
+        final Optional<Either<TargetInput, Integer>> first = context.optional("target");
+        final int page = context.<Integer>optional("page")
+                .or(() -> first.flatMap(Either::fallback))
+                .orElse(1);
+        final Optional<TargetInput> input = first.flatMap(Either::primary);
         final CompletableFuture<ResolvedTarget> target;
         if (input.isPresent()) {
             if (!actor.hasPermission(Permissions.LIST_WARNS)) {
@@ -188,14 +193,15 @@ public final class HistoryCommands implements CommandModule {
                 return CompletableFuture.completedFuture(null);
             }
             final String name = targetName(found);
+            // The arrows of the own list name nobody: naming a target needs its permission.
+            final String command = this.label("warns") + (input.isPresent() ? " " + name : "");
             return this.punishments.query(filter.get().apply(scoped(context, this.scopes,
                                     PunishmentQuery.builder()))
                             .types(PunishmentType.WARN).activeOnly(true)
                             .page(page).pageSize(PAGE_SIZE).build())
                     .thenAccept(result -> this.pager.punishments(actor,
                             MessageKey.WARNS_HEADER, Placeholder.unparsed("name", name), result,
-                            this.label("warns") + " " + name,
-                            scopeSuffix(context, this.scopes)));
+                            command, scopeSuffix(context, this.scopes)));
         });
     }
 

@@ -162,6 +162,27 @@ class LadderTest extends ServiceTest {
     }
 
     @Test
+    void rolledBackUsesDontCountButLiftedOnesDo() {
+        final Punishment lifted = this.punished(ALEX);
+        this.lift(lifted);
+        Assertions.assertThat(this.next(ALEX)).isOne();
+
+        final Punishment warning = this.punished(STEVE);
+        Assertions.assertThat(this.next(STEVE)).isOne();
+        Assertions.assertThat(this.service.rollback(RollbackRequest.builder(
+                MODERATOR.operator(), this.now.get().minus(Duration.ofHours(1)), CONSOLE)
+                .build()).join()).isInstanceOf(RollbackResult.Success.class);
+
+        Assertions.assertThat(this.service.byId(warning.id()).join().orElseThrow().end())
+                .hasValueSatisfying(end -> Assertions.assertThat(end.kind())
+                        .isEqualTo(EndKind.ROLLED_BACK));
+        Assertions.assertThat(this.next(STEVE)).isZero();
+        // Lifted before the rollback: not one of its punishments, still a use.
+        Assertions.assertThat(this.next(ALEX)).isOne();
+        Assertions.assertThat(this.punished(STEVE).type()).isEqualTo(PunishmentType.WARN);
+    }
+
+    @Test
     void presetsInTheGroupCountTowardsTheLadder() {
         for (int i = 0; i < 2; i++) {
             Assertions.assertThat(this.service.punish(DraftPunishment.builder(PunishmentType.WARN,

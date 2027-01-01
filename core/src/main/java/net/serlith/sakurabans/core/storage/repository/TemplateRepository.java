@@ -243,7 +243,7 @@ public final class TemplateRepository {
 
     /**
      * How often each template was used on the victim: every use, with or without a punishment,
-     * except those whose punishment was voided.
+     * except those whose punishment was voided or rolled back.
      */
     public CompletableFuture<Map<String, Long>> history(final Set<String> templates,
             final Victim victim, final boolean addressShared, final @Nullable Instant since,
@@ -273,7 +273,7 @@ public final class TemplateRepository {
         conditions.add(u.VICTIM_ID.in(victims(victim, addressShared, now, policy)));
         conditions.add(DSL.notExists(DSL.selectOne().from(p)
                 .where(p.ID.eq(u.PUNISHMENT_ID))
-                .and(p.VOIDED_AT.isNotNull())));
+                .and(p.VOIDED_AT.isNotNull().or(p.END_KIND.eq(EndKind.ROLLED_BACK)))));
         if (since != null) {
             conditions.add(u.CREATED_AT.ge(since));
         }

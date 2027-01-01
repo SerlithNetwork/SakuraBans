@@ -7,6 +7,7 @@ import net.serlith.sakurabans.api.punish.PunishmentQuery.Applicability;
 import net.serlith.sakurabans.api.template.TemplateDisplay;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
+import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.notify.NotificationService;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 import net.serlith.sakurabans.core.platform.Platform;
@@ -114,7 +115,7 @@ public final class LocalEnforcer implements Enforcer {
                 .thenAccept(targets -> {
                     for (final OnlinePlayer player : targets) {
                         if (this.scopes.appliesTo(punishment.scope(), player)) {
-                            player.sendMessage(this.messages.lifted(punishment,
+                            MessageService.deliver(player, this.messages.lifted(punishment,
                                     this.messages.localeOf(player)));
                         }
                     }
@@ -147,7 +148,7 @@ public final class LocalEnforcer implements Enforcer {
                                 .acknowledge(warning.id())
                                 .thenAccept(mine -> {
                                     if (mine) {
-                                        player.sendMessage(this.messages.warnedAway(warning,
+                                        MessageService.deliver(player, this.messages.warnedAway(warning,
                                                 this.messages.localeOf(player)));
                                     }
                                 }));
@@ -258,7 +259,7 @@ public final class LocalEnforcer implements Enforcer {
                 return;
             }
         }
-        player.sendMessage(message);
+        MessageService.deliver(player, message);
     }
 
     private CompletableFuture<Void> ban(final Punishment punishment, final OnlinePlayer player) {
@@ -267,7 +268,7 @@ public final class LocalEnforcer implements Enforcer {
         final Settings.Enforcement enforcement = this.config.settings().enforcement();
         if (!this.scopes.proxy()) {
             if (!enforcement.loginCheck()) {
-                player.sendMessage(this.messages.bannedAdmitted(punishment, locale));
+                MessageService.deliver(player, this.messages.bannedAdmitted(punishment, locale));
             } else if (enforcement.networkKick()) {
                 player.disconnectFromNetwork(screen);
             } else {
@@ -281,7 +282,7 @@ public final class LocalEnforcer implements Enforcer {
             return CompletableFuture.completedFuture(null);
         }
         if (enforcement.withoutLoginCheck(current)) {
-            player.sendMessage(this.messages.bannedAdmitted(punishment, locale));
+            MessageService.deliver(player, this.messages.bannedAdmitted(punishment, locale));
             return CompletableFuture.completedFuture(null);
         }
         // The servers that take banned players first, in their order; then the proxy's
@@ -314,7 +315,7 @@ public final class LocalEnforcer implements Enforcer {
                 .exceptionally(failure -> false)
                 .thenCompose(connected -> {
                     if (connected) {
-                        player.sendMessage(enforcement.withoutLoginCheck(target)
+                        MessageService.deliver(player, enforcement.withoutLoginCheck(target)
                                 ? admitted : screen);
                         return CompletableFuture.<Void>completedFuture(null);
                     }

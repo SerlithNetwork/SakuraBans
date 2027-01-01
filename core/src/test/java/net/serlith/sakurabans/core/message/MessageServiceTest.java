@@ -388,4 +388,25 @@ class MessageServiceTest {
         assertThat(received).extracting(MessageServiceTest::plain).containsExactly("Konsole");
         assertThat(this.messages.localeOf(Audience.empty())).isEqualTo(Locale.US);
     }
+
+    @Test
+    void emptyTextsInFilesAreDefinedAndNeverSent() throws Exception {
+        Files.writeString(this.dir.resolve("lang/en_US.yml"),
+                ENGLISH.replace("console: Console", "console: ''"));
+        this.messages.load();
+        final List<Component> received = new ArrayList<>();
+        final Audience audience = new Audience() {
+            @Override
+            public void sendMessage(final Component message) {
+                received.add(message);
+            }
+        };
+
+        // Defined as empty: the built-in English text doesn't answer for it.
+        assertThat(this.messages.fileText("operator.console", Locale.US)).contains("");
+        this.messages.send(audience, MessageKey.OPERATOR_CONSOLE);
+        assertThat(received).isEmpty();
+        this.messages.send(audience, MessageKey.TYPE_BAN);
+        assertThat(received).hasSize(1);
+    }
 }

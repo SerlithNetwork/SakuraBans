@@ -334,7 +334,7 @@ public final class NotificationService {
                 final Renderer renderer = player.hasPermission(Permissions.ALTS_VIEW_HIDDEN)
                         ? all : shown;
                 if (renderer != null) {
-                    player.sendMessage(renderer.render(
+                    MessageService.deliver(player, renderer.render(
                             player.locale().orElseGet(this.messages::defaultLocale),
                             !censor || player.hasPermission(Permissions.VIEW_IPS)));
                 }
@@ -488,10 +488,10 @@ public final class NotificationService {
                 }
                 final Locale locale = player.locale().orElseGet(this.messages::defaultLocale);
                 if (player.hasPermission(permission)) {
-                    player.sendMessage(renderer.render(locale,
+                    MessageService.deliver(player, renderer.render(locale,
                             !censor || player.hasPermission(Permissions.VIEW_IPS)));
                 } else if (tellPlayers) {
-                    player.sendMessage(broadcast.render(locale, false));
+                    MessageService.deliver(player, broadcast.render(locale, false));
                 }
             }
         }
@@ -504,7 +504,7 @@ public final class NotificationService {
         final boolean censor = this.config.settings().display().censorIpAddresses();
         for (final OnlinePlayer player : this.platform.onlinePlayers()) {
             if (player.hasPermission(permission)) {
-                player.sendMessage(renderer.render(
+                MessageService.deliver(player, renderer.render(
                         player.locale().orElseGet(this.messages::defaultLocale),
                         !censor || player.hasPermission(Permissions.VIEW_IPS)));
             }
@@ -514,7 +514,7 @@ public final class NotificationService {
 
     private void toConsole(final Renderer renderer) {
         final Audience console = this.platform.console();
-        console.sendMessage(renderer.render(this.messages.defaultLocale(), true));
+        MessageService.deliver(console, renderer.render(this.messages.defaultLocale(), true));
     }
 
     private TagResolver punishmentTags(final Punishment punishment,

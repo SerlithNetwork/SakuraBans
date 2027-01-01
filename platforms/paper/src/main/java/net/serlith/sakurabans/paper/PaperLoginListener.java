@@ -3,6 +3,7 @@ package net.serlith.sakurabans.paper;
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.enforce.LoginGate;
+import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -43,7 +44,7 @@ final class PaperLoginListener implements Listener {
     void onJoin(final PlayerJoinEvent event) {
         final Component notice = this.notices.remove(event.getPlayer().getUniqueId());
         if (notice != null) {
-            event.getPlayer().sendMessage(notice);
+            MessageService.deliver(event.getPlayer(), notice);
         }
         this.gate.joined(event.getPlayer().getUniqueId());
     }

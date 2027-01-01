@@ -81,7 +81,7 @@ public final class CommandRunner {
 
     public void send(final CommandActor actor, final MessageKey key,
             final TagResolver... resolvers) {
-        actor.audience().sendMessage(this.render(actor, key, resolvers));
+        MessageService.deliver(actor.audience(), this.render(actor, key, resolvers));
     }
 
     public Component render(final CommandActor actor, final MessageKey key,

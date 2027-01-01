@@ -7,6 +7,7 @@ import com.velocitypowered.api.proxy.Player;
 import net.serlith.sakurabans.core.enforce.ChatDecision;
 import net.serlith.sakurabans.core.enforce.ChatGate;
 import net.serlith.sakurabans.core.enforce.SignedChatPolicy;
+import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.platform.OnlinePlayer;
 
 final class VelocityChatListener {
@@ -38,7 +39,7 @@ final class VelocityChatListener {
             case ChatDecision.Allowed allowed -> {}
             case ChatDecision.Denied denied -> {
                 event.setResult(PlayerChatEvent.ChatResult.denied());
-                player.sendMessage(denied.message());
+                MessageService.deliver(player, denied.message());
             }
             // The backend never sees it, so the sender is shown their own line.
             case ChatDecision.ShadowMuted shadow -> {
@@ -62,7 +63,7 @@ final class VelocityChatListener {
             case ChatDecision.Allowed allowed -> {}
             case ChatDecision.Denied denied -> {
                 event.setResult(CommandExecuteEvent.CommandResult.denied());
-                player.sendMessage(denied.message());
+                MessageService.deliver(player, denied.message());
             }
             case ChatDecision.ShadowMuted shadow ->
                     event.setResult(CommandExecuteEvent.CommandResult.denied());

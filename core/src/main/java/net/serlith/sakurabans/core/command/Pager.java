@@ -8,6 +8,7 @@ import net.serlith.sakurabans.api.model.EndKind;
 import net.serlith.sakurabans.api.model.Page;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.core.message.MessageKey;
+import net.serlith.sakurabans.core.message.MessageService;
 
 import java.time.InstantSource;
 import java.util.function.Function;
@@ -56,7 +57,7 @@ public final class Pager {
                 Placeholder.unparsed("pages", Integer.toString(page.pageCount())),
                 Placeholder.unparsed("total", Long.toString(page.total())));
         this.runner.send(actor, header, headerTags, counts);
-        page.items().forEach(item -> actor.audience().sendMessage(line.apply(item)));
+        page.items().forEach(item -> MessageService.deliver(actor.audience(), line.apply(item)));
         if (page.pageCount() > 1) {
             this.runner.send(actor, MessageKey.LIST_FOOTER, counts,
                     Placeholder.component("previous", this.arrow(actor, page.page() > 1,

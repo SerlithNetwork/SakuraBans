@@ -13,6 +13,7 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.core.enforce.LoginDecision;
 import net.serlith.sakurabans.core.enforce.LoginGate;
+import net.serlith.sakurabans.core.message.MessageService;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import org.jspecify.annotations.Nullable;
 
@@ -93,7 +94,7 @@ final class VelocityLoginListener {
                 attempt(player, connection.getServerInfo().getName())));
         final Component notice = this.notices.remove(event.getPlayer().getUniqueId());
         if (notice != null) {
-            event.getPlayer().sendMessage(notice);
+            MessageService.deliver(event.getPlayer(), notice);
         }
         // A proxy can't show chat before the first server, so warnings wait for it.
         if (event.getPreviousServer() == null) {

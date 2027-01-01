@@ -170,6 +170,9 @@ public final class MessageService {
     /** A text that isn't a message key (a template's message), with the same resolvers. */
     public Component renderText(final String text, final Locale locale,
             final TagResolver... resolvers) {
+        if (text.isBlank()) {
+            return Component.empty();
+        }
         final TagResolver styles = this.styles(locale);
         // The network's counts in every message.
         return MINI_MESSAGE.deserialize(text,
@@ -252,7 +255,13 @@ public final class MessageService {
 
     public void send(final Audience audience, final MessageKey key,
             final TagResolver... resolvers) {
-        audience.sendMessage(this.render(key, this.localeOf(audience), resolvers));
+        deliver(audience, this.render(key, this.localeOf(audience), resolvers));
+    }
+
+    public static void deliver(final Audience audience, final Component message) {
+        if (!message.equals(Component.empty())) {
+            audience.sendMessage(message);
+        }
     }
 
     public Locale localeOf(final Audience audience) {

@@ -4,6 +4,7 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.serlith.sakurabans.core.enforce.ChatDecision;
 import net.serlith.sakurabans.core.enforce.ChatGate;
+import net.serlith.sakurabans.core.message.MessageService;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,7 +30,7 @@ final class PaperChatListener implements Listener {
             case ChatDecision.Allowed allowed -> {}
             case ChatDecision.Denied denied -> {
                 event.setCancelled(true);
-                player.sendMessage(denied.message());
+                MessageService.deliver(player, denied.message());
             }
             // Shadow mute: the sender alone still sees it.
             case ChatDecision.ShadowMuted shadow -> event.viewers().removeIf(
@@ -46,7 +47,7 @@ final class PaperChatListener implements Listener {
             case ChatDecision.Allowed allowed -> {}
             case ChatDecision.Denied denied -> {
                 event.setCancelled(true);
-                player.sendMessage(denied.message());
+                MessageService.deliver(player, denied.message());
             }
             case ChatDecision.ShadowMuted shadow -> event.setCancelled(true);
         }

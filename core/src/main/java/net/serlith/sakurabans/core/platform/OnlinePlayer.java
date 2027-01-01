@@ -15,7 +15,6 @@ public interface OnlinePlayer extends Audience {
 
     String name();
 
-    /** The name the platform shows for the player (a nickname, a prefix); else the name. */
     Component displayName();
 
     InetAddress address();

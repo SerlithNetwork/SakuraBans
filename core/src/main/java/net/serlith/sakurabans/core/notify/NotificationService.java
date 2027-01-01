@@ -168,8 +168,8 @@ public final class NotificationService {
         }
         // Nobody got a reply about these accounts: the operator is told too.
         this.prepared(ban, MessageKey.NOTIFY_ALTS_AUTO_BANNED, counts -> {
-            final Renderer renderer = (locale, showAddresses) -> this.messages.render(
-                    MessageKey.NOTIFY_ALTS_AUTO_BANNED, locale,
+            final Renderer renderer = (locale, showAddresses, viewer) -> this.messages.render(
+                    MessageKey.NOTIFY_ALTS_AUTO_BANNED, locale, viewer,
                     this.punishmentTags(ban, counts, locale, showAddresses),
                     Placeholder.unparsed("count", Integer.toString(names.size())),
                     Placeholder.unparsed("names", String.join(", ", names)));
@@ -226,8 +226,8 @@ public final class NotificationService {
     private void showJoinAttempt(final Punishment ban, final String name,
             final @Nullable String country) {
         this.prepared(ban, MessageKey.NOTIFY_ATTEMPT_JOIN, counts -> this.async(() ->
-                this.send(Permissions.NOTIFY_ATTEMPT_JOIN, (locale, showAddresses) ->
-                        this.messages.render(MessageKey.NOTIFY_ATTEMPT_JOIN, locale,
+                this.send(Permissions.NOTIFY_ATTEMPT_JOIN, (locale, showAddresses, viewer) ->
+                        this.messages.render(MessageKey.NOTIFY_ATTEMPT_JOIN, locale, viewer,
                                 this.punishmentTags(ban, counts, locale, showAddresses),
                                 Placeholder.unparsed("name", name),
                                 Placeholders.country(country)))));
@@ -248,8 +248,8 @@ public final class NotificationService {
     }
 
     private void showGeoIp(final String name, final @Nullable String country) {
-        this.async(() -> this.send(Permissions.NOTIFY_ATTEMPT_JOIN, (locale, showAddresses) ->
-                this.messages.render(MessageKey.NOTIFY_ATTEMPT_GEOIP, locale,
+        this.async(() -> this.send(Permissions.NOTIFY_ATTEMPT_JOIN,
+                (locale, showAddresses, viewer) -> this.messages.render(MessageKey.NOTIFY_ATTEMPT_GEOIP, locale, viewer,
                         Placeholder.unparsed("name", name), Placeholders.country(country != null
                                 ? country
                                 : this.messages.renderPlain(MessageKey.GEOIP_UNKNOWN_COUNTRY,
@@ -336,7 +336,8 @@ public final class NotificationService {
                 if (renderer != null) {
                     MessageService.deliver(player, renderer.render(
                             player.locale().orElseGet(this.messages::defaultLocale),
-                            !censor || player.hasPermission(Permissions.VIEW_IPS)));
+                            !censor || player.hasPermission(Permissions.VIEW_IPS),
+                            viewer(player)));
                 }
             }
             this.toConsole(all);
@@ -345,7 +346,7 @@ public final class NotificationService {
 
     private Renderer altsNotice(final String name, final SyncPacket.AltsJoinPacket.Alts alts,
             final @Nullable String country) {
-        return (locale, showAddresses) -> {
+        return (locale, showAddresses, viewer) -> {
             final List<Component> names = new ArrayList<>();
             for (final SyncPacket.AltsJoinPacket.Alt alt : alts.shown()) {
                 names.add(this.messages.render(alt.punished()
@@ -353,7 +354,7 @@ public final class NotificationService {
                                 : MessageKey.NOTIFY_ALTS_NAME, locale,
                         Placeholder.unparsed("name", alt.name())));
             }
-            return this.messages.render(MessageKey.NOTIFY_ALTS_JOIN, locale,
+            return this.messages.render(MessageKey.NOTIFY_ALTS_JOIN, locale, viewer,
                     Placeholder.unparsed("name", name),
                     Placeholder.unparsed("count", Integer.toString(alts.count())),
                     Placeholder.component("alts", Component.join(JoinConfiguration.commas(true),
@@ -384,8 +385,8 @@ public final class NotificationService {
 
     private void showChat(final Punishment mute, final String name, final String message,
             final @Nullable PlayerCounts counts) {
-        this.send(Permissions.NOTIFY_ATTEMPT_CHAT, (locale, showAddresses) ->
-                this.messages.render(MessageKey.NOTIFY_ATTEMPT_CHAT, locale,
+        this.send(Permissions.NOTIFY_ATTEMPT_CHAT, (locale, showAddresses, viewer) ->
+                this.messages.render(MessageKey.NOTIFY_ATTEMPT_CHAT, locale, viewer,
                         this.punishmentTags(mute, counts, locale, showAddresses),
                         Placeholder.unparsed("name", name),
                         Placeholder.unparsed("message", message)));
@@ -393,7 +394,8 @@ public final class NotificationService {
 
     @FunctionalInterface
     private interface Renderer {
-        Component render(Locale locale, boolean showAddresses);
+        /** {@code viewer}: the tags that depend on who reads it. */
+        Component render(Locale locale, boolean showAddresses, TagResolver viewer);
     }
 
     /** {@code broadcastKey}: the public line, or null when players are never told. */
@@ -401,12 +403,13 @@ public final class NotificationService {
             final @Nullable MessageKey broadcastKey, final Visibility visibility,
             final Replied replied, final Function<Locale, TagResolver> extra) {
         this.prepared(punishment, key, counts -> {
-            final Renderer renderer = (locale, showAddresses) -> this.messages.render(key,
-                    locale, this.punishmentTags(punishment, counts, locale, showAddresses),
+            final Renderer renderer = (locale, showAddresses, viewer) -> this.messages.render(key,
+                    locale, viewer, this.punishmentTags(punishment, counts, locale, showAddresses),
                     this.visibilityTag(visibility, locale), extra.apply(locale));
             // Never any part of an address, whoever reads it. A later resolver wins.
             final Renderer broadcast = broadcastKey == null ? null
-                    : (locale, showAddresses) -> this.messages.render(broadcastKey, locale,
+                    : (locale, showAddresses, viewer) -> this.messages.render(broadcastKey, locale,
+                            viewer,
                             this.punishmentTags(punishment, counts, locale, false),
                             extra.apply(locale),
                             Placeholder.unparsed("victim", this.placeholders.publicVictim(
@@ -489,9 +492,11 @@ public final class NotificationService {
                 final Locale locale = player.locale().orElseGet(this.messages::defaultLocale);
                 if (player.hasPermission(permission)) {
                     MessageService.deliver(player, renderer.render(locale,
-                            !censor || player.hasPermission(Permissions.VIEW_IPS)));
+                            !censor || player.hasPermission(Permissions.VIEW_IPS),
+                            viewer(player)));
                 } else if (tellPlayers) {
-                    MessageService.deliver(player, broadcast.render(locale, false));
+                    MessageService.deliver(player, broadcast.render(locale, false,
+                            viewer(player)));
                 }
             }
         }
@@ -506,7 +511,8 @@ public final class NotificationService {
             if (player.hasPermission(permission)) {
                 MessageService.deliver(player, renderer.render(
                         player.locale().orElseGet(this.messages::defaultLocale),
-                        !censor || player.hasPermission(Permissions.VIEW_IPS)));
+                        !censor || player.hasPermission(Permissions.VIEW_IPS),
+                        viewer(player)));
             }
         }
         this.toConsole(renderer);
@@ -514,7 +520,12 @@ public final class NotificationService {
 
     private void toConsole(final Renderer renderer) {
         final Audience console = this.platform.console();
-        MessageService.deliver(console, renderer.render(this.messages.defaultLocale(), true));
+        MessageService.deliver(console, renderer.render(this.messages.defaultLocale(), true,
+                MessageService.staffHover(true)));
+    }
+
+    private static TagResolver viewer(final OnlinePlayer player) {
+        return MessageService.staffHover(player.hasPermission(Permissions.HOVER));
     }
 
     private TagResolver punishmentTags(final Punishment punishment,

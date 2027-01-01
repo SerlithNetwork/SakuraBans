@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.core.concurrent.Lifecycle;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.MessageService;
+import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.util.Futures;
 
 import java.sql.SQLException;
@@ -86,7 +87,8 @@ public final class CommandRunner {
 
     public Component render(final CommandActor actor, final MessageKey key,
             final TagResolver... resolvers) {
-        return this.messages.render(key, this.locale(actor), resolvers);
+        return this.messages.render(key, this.locale(actor), TagResolver.resolver(resolvers),
+                MessageService.staffHover(actor.hasPermission(Permissions.HOVER)));
     }
 
     public Locale locale(final CommandActor actor) {

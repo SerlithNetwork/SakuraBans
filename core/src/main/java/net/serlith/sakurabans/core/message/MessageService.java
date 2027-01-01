@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
@@ -36,6 +37,9 @@ public final class MessageService {
 
     public static final Set<String> STYLE_TAGS =
             Set.of("prefix", "plugin", "main", "accent", "highlight", "danger");
+
+    /** {@code <staffhover:'text'>…</staffhover>}: see {@link #staffHover}. */
+    public static final String STAFF_HOVER_TAG = "staffhover";
 
     private final Path dataDirectory;
     private final ConfigService config;
@@ -175,8 +179,23 @@ public final class MessageService {
         }
         final TagResolver styles = this.styles(locale);
         // The network's counts in every message.
-        return MINI_MESSAGE.deserialize(text,
-                TagResolver.resolver(styles, this.totals.tags(), TagResolver.resolver(resolvers)));
+        // Without its hover, unless the caller knows its reader and says otherwise.
+        return MINI_MESSAGE.deserialize(text, TagResolver.resolver(styles, this.totals.tags(),
+                staffHover(false), TagResolver.resolver(resolvers)));
+    }
+
+    /**
+     * {@code <staffhover:'text'>…</staffhover>}: what it wraps shows {@code text} on hover to
+     * a reader with {@code sakurabans.hover}, and is plain to anybody else. Given after the
+     * other resolvers of a message by whoever knows its reader.
+     */
+    public static TagResolver staffHover(final boolean shown) {
+        return TagResolver.resolver(STAFF_HOVER_TAG, (arguments, context) -> {
+            final String text = arguments.popOr("staffhover needs its text").value();
+            return shown
+                    ? Tag.styling(HoverEvent.showText(context.deserialize(text)))
+                    : Tag.styling(builder -> { });
+        });
     }
 
     /** Whether a text this key may be rendered with has one of the tags: its fallback's too. */

@@ -103,7 +103,8 @@ public final class SakuraMessageTemplateService {
         final Matcher matcher = TAG.matcher(text);
         while (matcher.find()) {
             final String name = matcher.group(1);
-            if (!MessageService.STYLE_TAGS.contains(name) && !TagResolver.standard().has(name)) {
+            if (!MessageService.STYLE_TAGS.contains(name) && !TagResolver.standard().has(name)
+                    && !MessageService.STAFF_HOVER_TAG.equals(name)) {
                 names.add(name);
             }
         }

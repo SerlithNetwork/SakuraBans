@@ -111,7 +111,9 @@ public final class SakuraPunishmentService implements PunishmentService {
                         checkedDraft.type(),
                         this.factory.requestedScope(checkedDraft).orElse(null),
                         this.factory.requiredTemplate(checkedDraft),
-                        checkedDraft.duration().isPresent())))
+                        checkedDraft.duration().isPresent(),
+                        checkedDraft.scope().isEmpty()
+                                && this.factory.requestedScope(checkedDraft).isPresent())))
                 .thenCompose(allowed -> allowed
                         ? this.prepareAndStore(checkedDraft, checkedOptions)
                         : CompletableFuture.completedFuture(new SakuraPunishResult.Failure(
@@ -187,7 +189,8 @@ public final class SakuraPunishmentService implements PunishmentService {
             }
             return this.authorize(checked.actor(), new Action.ApplyLadder(ladder.name(),
                             ladder.permissionRequired(), checked.scope()
-                                    .or(ladder::scope).orElse(null)))
+                                    .or(ladder::scope).orElse(null),
+                            checked.scope().isEmpty() && ladder.scope().isPresent()))
                     .thenCompose(allowed -> allowed
                             ? this.applyCounted(checked, ladder, checkedOptions, 1)
                             : ladderFailure(PunishResult.Failure.Reason.FORBIDDEN));
@@ -599,7 +602,7 @@ public final class SakuraPunishmentService implements PunishmentService {
             if (revoked.isEmpty()) {
                 return failure(RevokeResult.Failure.Reason.NOT_FOUND);
             }
-            final Visibility visibility = PunishmentFactory.visibility(null,
+            final Visibility visibility = PunishmentFactory.visibility(null, null,
                     request.visibility().orElse(null),
                     this.config.settings().notifications().silentByDefault());
             final List<CompletableFuture<Void>> local = new ArrayList<>();

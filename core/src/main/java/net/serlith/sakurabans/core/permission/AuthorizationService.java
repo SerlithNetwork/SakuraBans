@@ -64,7 +64,9 @@ public final class AuthorizationService {
                     ? this.all(actor, Permissions.template(template))
                     : CompletableFuture.completedFuture(typed));
         }
-        return decision.thenCompose(first -> this.scoped(actor, first, punish.scope()));
+        return decision.thenCompose(first -> punish.scopeFromTemplate()
+                ? CompletableFuture.completedFuture(first)
+                : this.scoped(actor, first, punish.scope()));
     }
 
     private CompletableFuture<Decision> ladder(final Actor actor,
@@ -72,7 +74,9 @@ public final class AuthorizationService {
         final CompletableFuture<Decision> decision = ladder.permissionRequired()
                 ? this.all(actor, Permissions.PUNISH, Permissions.template(ladder.ladder()))
                 : this.all(actor, Permissions.PUNISH);
-        return decision.thenCompose(first -> this.scoped(actor, first, ladder.scope()));
+        return decision.thenCompose(first -> ladder.scopeFromTemplate()
+                ? CompletableFuture.completedFuture(first)
+                : this.scoped(actor, first, ladder.scope()));
     }
 
     private CompletableFuture<Decision> scoped(final Actor actor, final Decision decision,

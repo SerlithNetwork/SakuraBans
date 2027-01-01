@@ -41,6 +41,8 @@ public final class TemplateSummaries {
                                     + step.message().map(text -> " message=" + text).orElse("")
                                     + step.broadcast().map(text -> " broadcast=" + text)
                                             .orElse("")
+                                    + step.silent().map(silent -> " silent=" + silent)
+                                            .orElse("")
                                     + (step.actions().isEmpty() ? ""
                                             : step.actions().toString()))
                             .toList()

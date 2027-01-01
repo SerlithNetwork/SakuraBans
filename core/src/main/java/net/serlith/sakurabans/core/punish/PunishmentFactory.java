@@ -217,8 +217,8 @@ public final class PunishmentFactory {
                 : CompletableFuture.completedFuture(input.victim());
         final Origin origin = template == null ? Origin.PLAIN
                 : step == null ? Origin.PRESET : Origin.LADDER_STEP;
-        final Visibility visibility = visibility(template, options.visibility().orElse(null),
-                settings.notifications().silentByDefault());
+        final Visibility visibility = visibility(template, step,
+                options.visibility().orElse(null), settings.notifications().silentByDefault());
         // A quiet warning is never shown to its victim, not even on their next join.
         return victim.thenApply(found -> new Prepared.Ready(new NewPunishment(type,
                 shadow, found, scope, text, input.actor(), now,
@@ -234,18 +234,19 @@ public final class PunishmentFactory {
 
     /**
      * The one rule for how a punishment or a revoke is announced: what was asked (a flag),
-     * else the template's {@code silent} when it is set, else the network's default. A revoke
-     * has no template. The result travels with the announcement (event, sync packet, enforcer)
+     * else the ladder step's {@code silent} when it is set, else the template's, else the
+     * network's default. A revoke has no template. The result travels with the announcement (event, sync packet, enforcer)
      * and is never stored.
      */
     public static Visibility visibility(final @Nullable TemplateInfo template,
-            final @Nullable Visibility asked, final boolean silentByDefault) {
+            final @Nullable TemplateStep step, final @Nullable Visibility asked,
+            final boolean silentByDefault) {
         if (asked != null) {
             return asked;
         }
-        final boolean silent = template == null
-                ? silentByDefault
-                : template.silent().orElse(silentByDefault);
+        final boolean silent = Optional.ofNullable(step).flatMap(TemplateStep::silent)
+                .or(() -> Optional.ofNullable(template).flatMap(TemplateInfo::silent))
+                .orElse(silentByDefault);
         return silent ? Visibility.SILENT : Visibility.NORMAL;
     }
 

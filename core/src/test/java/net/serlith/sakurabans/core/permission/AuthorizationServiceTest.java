@@ -214,25 +214,22 @@ class AuthorizationServiceTest extends ServiceTest {
     }
 
     @Test
-    void templateScopesNeedTheirPermission() throws Exception {
+    void scopesFixedByTemplatesNeedNoScopePermission() throws Exception {
         TestConfig.write(this.dir,
                 "scopes:\n  require-permissions: true\n");
         this.config.reload();
         this.templates.create(TemplateBuilder.preset("elimination", PunishmentType.BAN)
                 .reason("Out of hearts").scope(CategoryScope.of("lifesteal")).build(), CONSOLE)
                 .join();
-        this.mod.grant(Permissions.punish(PunishmentType.BAN), Permissions.SCOPE_DEFAULT);
+        this.mod.grant(Permissions.punish(PunishmentType.BAN));
         final DraftPunishment.Builder draft = DraftPunishment.builder(PunishmentType.BAN,
                 PlayerVictim.of(STEVE), MODERATOR).template("elimination");
 
-        Assertions.assertThat(reason(this.service.punish(draft.build(),
-                PunishOptions.defaults()).join())).isEqualTo(PunishResult.Failure.Reason.FORBIDDEN);
-        this.mod.grant(Permissions.scopeCategory("lifesteal"));
         Assertions.assertThat(this.service.punish(draft.build(), PunishOptions.defaults()).join())
                 .isInstanceOfSatisfying(PunishResult.Success.class, success ->
                         Assertions.assertThat(success.punishment().scope())
                                 .isEqualTo(CategoryScope.of("lifesteal")));
-        // A scope named with the punishment wins over the template's.
+        // A scope named with the punishment is the actor's choice: it needs its node.
         Assertions.assertThat(reason(this.service.punish(draft.victim(PlayerVictim.of(ALEX))
                 .scope(GlobalScope.INSTANCE).build(), PunishOptions.defaults()).join()))
                 .isEqualTo(PunishResult.Failure.Reason.FORBIDDEN);

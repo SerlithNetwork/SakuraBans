@@ -77,11 +77,16 @@ final class PunishSupport {
         return Placeholder.unparsed("command", this.registrar.label(command).orElse(command));
     }
 
-    /** The scope that results (the command's, else the template's, else the default). */
+    /**
+     * Whether the actor may punish on the scope that results: one given on the command needs
+     * its node, one the template fixes needs none, and the default needs the default's.
+     */
     boolean scopeAllowed(final CommandActor actor, final @Nullable Scope given,
             final @Nullable TemplateInfo template) {
-        final Optional<Scope> checked = Optional.ofNullable(given).or(() -> Optional
-                .ofNullable(template).flatMap(TemplateInfo::scope));
+        if (given == null && template != null && template.scope().isPresent()) {
+            return true;
+        }
+        final Optional<Scope> checked = Optional.ofNullable(given);
         if (checked.isPresent() && !this.scopeAccess.mayUse(actor, checked.get())) {
             this.runner.send(actor, MessageKey.COMMAND_SCOPE_NO_PERMISSION,
                     Placeholder.unparsed("scope", this.scopes.format(checked.get())));

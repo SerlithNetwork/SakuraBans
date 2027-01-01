@@ -2,6 +2,9 @@ package net.serlith.sakurabans.core.command.module;
 
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
+import net.serlith.sakurabans.api.template.TemplateDuration;
+import net.serlith.sakurabans.api.template.TemplateStep;
+import net.serlith.sakurabans.api.template.TemplateType;
 import net.serlith.sakurabans.core.command.CommandTest;
 import net.serlith.sakurabans.core.command.FakeCommandActor;
 import net.serlith.sakurabans.core.message.MessageKey;
@@ -12,6 +15,7 @@ import org.incendo.cloud.suggestion.Suggestion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 /** Scope rules of the commands, with {@code scopes.require-permissions} on. */
@@ -66,26 +70,54 @@ class ScopeCommandsTest extends CommandTest {
     }
 
     @Test
-    void templateScopesNeedTheirPermission() {
+    void scopesFixedByTemplatesNeedNoScopePermission() {
         this.templates.create(TemplateBuilder.preset("elimination", PunishmentType.BAN)
                 .reason("Out of hearts").scope(CategoryScope.of("pvp")).build(), CONSOLE)
                 .join();
-        final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", BAN,
-                Permissions.SCOPE_DEFAULT, Permissions.SCOPE_GLOBAL);
+        final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", BAN);
 
         this.run(mod, "ban Steve -t elimination");
-        this.saidLast(mod, MessageKey.COMMAND_SCOPE_NO_PERMISSION, "scope", "category:pvp");
-        Assertions.assertThat(this.active()).isEmpty();
-
-        // A scope named on the command wins over the template's.
-        this.run(mod, "ban Steve -t elimination -g");
         Assertions.assertThat(this.active()).singleElement()
-                .extracting(Punishment::scope).isEqualTo(GlobalScope.INSTANCE);
+                .extracting(Punishment::scope).isEqualTo(CategoryScope.of("pvp"));
 
-        mod.grant(Permissions.scopeCategory("pvp"));
-        this.run(mod, "ban Steve -t elimination");
+        // Another scope on the command is the sender's choice: it needs its node.
+        this.run(mod, "ban Steve -t elimination -g");
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_NO_PERMISSION, "scope", "global");
+        Assertions.assertThat(this.active()).hasSize(1);
+
+        mod.grant(Permissions.SCOPE_GLOBAL);
+        this.run(mod, "ban Steve -t elimination -g");
         Assertions.assertThat(this.active()).extracting(Punishment::scope)
                 .containsExactlyInAnyOrder(GlobalScope.INSTANCE, CategoryScope.of("pvp"));
+    }
+
+    @Test
+    void templatesWithoutScopeStillNeedTheDefaultPermission() {
+        this.templates.create(TemplateBuilder.preset("hacking", PunishmentType.BAN)
+                .reason("Hacking").build(), CONSOLE).join();
+        final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", BAN);
+
+        this.run(mod, "ban Steve -t hacking");
+
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_DEFAULT_NO_PERMISSION);
+        Assertions.assertThat(this.active()).isEmpty();
+    }
+
+    @Test
+    void laddersWithFixedScopeNeedNoScopePermission() {
+        this.templates.create(TemplateBuilder.ladder("toxicity").reason("Toxic")
+                .scope(CategoryScope.of("pvp"))
+                .steps(List.of(TemplateStep.of(TemplateType.BAN,
+                        TemplateDuration.fixed(Duration.ofDays(1))))).build(), CONSOLE).join();
+        final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod", Permissions.PUNISH);
+
+        this.run(mod, "punish Steve toxicity --server survival");
+        this.saidLast(mod, MessageKey.COMMAND_SCOPE_NO_PERMISSION, "scope", "server:survival");
+        Assertions.assertThat(this.active()).isEmpty();
+
+        this.run(mod, "punish Steve toxicity");
+        Assertions.assertThat(this.active()).singleElement()
+                .extracting(Punishment::scope).isEqualTo(CategoryScope.of("pvp"));
     }
 
     @Test

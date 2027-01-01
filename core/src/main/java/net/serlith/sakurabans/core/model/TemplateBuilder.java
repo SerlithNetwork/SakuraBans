@@ -240,6 +240,7 @@ public final class TemplateBuilder {
                             .reason(step.reason().orElse(null))
                             .message(step.message().orElse(null))
                             .broadcast(step.broadcast().orElse(null))
+                            .silent(step.silent().orElse(null))
                             .actions(step.actions())
                             .build())
                     .toList();

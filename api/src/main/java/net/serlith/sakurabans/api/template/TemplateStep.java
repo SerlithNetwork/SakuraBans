@@ -70,6 +70,15 @@ public interface TemplateStep {
     Optional<String> broadcast();
 
     /**
+     * Whether the punishment at this step is silent, instead of the template's
+     * {@link TemplateInfo#silent()}. A flag on the command wins over both.
+     *
+     * @return {@code true} for silent, {@code false} for public, or empty for the template's;
+     *         always empty without a punishment
+     */
+    Optional<Boolean> silent();
+
+    /**
      * Console commands run when this step is applied, after the template's own actions, with
      * the same placeholders (see {@link TemplateInfo#actions()}). A step without a punishment
      * has at least one; there {@code {id}} and {@code {duration}} are empty.
@@ -213,6 +222,7 @@ public interface TemplateStep {
         private @Nullable String reason;
         private @Nullable String message;
         private @Nullable String broadcast;
+        private @Nullable Boolean silent;
         private List<String> actions = List.of();
 
         private Builder(final @Nullable TemplateType type, final TemplateDuration duration) {
@@ -254,6 +264,17 @@ public interface TemplateStep {
         }
 
         /**
+         * Sets whether the step's punishment is silent, see {@link TemplateStep#silent()}.
+         *
+         * @param silent {@code true} or {@code false}, or {@code null} for the template's
+         * @return this builder
+         */
+        public Builder silent(final @Nullable Boolean silent) {
+            this.silent = silent;
+            return this;
+        }
+
+        /**
          * Sets the console commands to run, see {@link TemplateStep#actions()}.
          *
          * @param actions the commands; a leading slash is removed
@@ -272,12 +293,14 @@ public interface TemplateStep {
          *         doesn't suit the type, the reason is blank or too long, an action is invalid
          *         (see {@link #validateActions}), the message is blank, the message or the
          *         broadcast is longer than {@value #MAX_MESSAGE_LENGTH} characters, or a step
-         *         without a punishment has a message, a broadcast or no action
+         *         without a punishment has a message, a broadcast, a silent setting or no
+         *         action
          */
         public TemplateStep build() {
             record Impl(Optional<TemplateType> type, TemplateDuration duration,
                     Optional<String> reason, Optional<String> message,
-                    Optional<String> broadcast, List<String> actions) implements TemplateStep {
+                    Optional<String> broadcast, Optional<Boolean> silent, List<String> actions)
+                    implements TemplateStep {
             }
 
             final boolean open = this.duration instanceof TemplateDuration.Open;
@@ -295,6 +318,8 @@ public interface TemplateStep {
                             Code.NOT_ALLOWED, "a step without a punishment has no message")
                     .check(this.type != null || this.broadcast == null, "broadcast",
                             Code.NOT_ALLOWED, "a step without a punishment has no broadcast")
+                    .check(this.type != null || this.silent == null, "silent",
+                            Code.NOT_ALLOWED, "a step without a punishment is not announced")
                     .check(this.type != null || !this.actions.isEmpty(), "actions",
                             Code.NOT_ALLOWED, "a step without a punishment needs an action")
                     .name("reason", this.reason, Lengths.MAX_REASON);
@@ -305,7 +330,7 @@ public interface TemplateStep {
             return new Impl(Optional.ofNullable(this.type), this.duration,
                     Optional.ofNullable(this.reason).map(String::strip),
                     Optional.ofNullable(this.message), Optional.ofNullable(this.broadcast),
-                    normalizeActions(this.actions));
+                    Optional.ofNullable(this.silent), normalizeActions(this.actions));
         }
     }
 }

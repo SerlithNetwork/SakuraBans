@@ -225,10 +225,10 @@ variant (from the global definition once the variant is deleted).
   - the text is `none` (no punishment, only actions), `kick`, `warn` (a warning with the
     configured expiry), or a type and a duration or `permanent` (`warn 30d`, `mute 1h`,
     `ban 7d`, `ban permanent`, `ipban 7d`, `ipmute 1h`); every step names its type;
-  - the object is `{step, reason, message, broadcast, actions}` with that text as `step`
-    (required) and the others optional: the step's reason, message and broadcast win over
-    the template's, its actions run after the template's. A `none` step has at least one
-    action and no message or broadcast.
+  - the object is `{step, reason, message, broadcast, silent, actions}` with that text as
+    `step` (required) and the others optional: the step's reason, message, broadcast and
+    silent win over the template's, its actions run after the template's. A `none` step has
+    at least one action and no message, broadcast or silent.
   Both sides write a step as the plain text when it has nothing else.
 
 Optional keys at their default are left out, exactly as the YAML export leaves them out. The

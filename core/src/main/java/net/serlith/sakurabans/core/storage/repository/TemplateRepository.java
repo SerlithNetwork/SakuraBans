@@ -546,6 +546,7 @@ public final class TemplateRepository {
                         .reason(step.reason())
                         .message(step.message())
                         .broadcast(step.broadcast())
+                        .silent(step.silent())
                         .actions(split(step.actions()))
                         .build())
                 .toList();
@@ -626,6 +627,7 @@ public final class TemplateRepository {
                     .set(s.REASON, step.reason().orElse(null))
                     .set(s.MESSAGE, step.message().orElse(null))
                     .set(s.BROADCAST, step.broadcast().orElse(null))
+                    .set(s.SILENT, step.silent().orElse(null))
                     .set(s.DURATION_MODE, DurationMode.of(step.duration()))
                     .set(s.DURATION_MS, step.duration().fixedLength().orElse(null))
                     .set(s.ACTIONS, join(step.actions()))

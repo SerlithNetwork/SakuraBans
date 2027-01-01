@@ -141,15 +141,25 @@ public final class NotificationService {
             return;
         }
         final PunishmentType type = punishment.type();
+        final boolean address = !(punishment.victim() instanceof PlayerVictim);
+        final boolean temporary = !punishment.permanent();
         final MessageKey key = switch (type) {
-            case BAN -> MessageKey.NOTIFY_BAN;
-            case MUTE -> MessageKey.NOTIFY_MUTE;
+            case BAN -> variant(address, temporary, MessageKey.NOTIFY_BAN,
+                    MessageKey.NOTIFY_BAN_TEMPORARY, MessageKey.NOTIFY_BAN_IP,
+                    MessageKey.NOTIFY_BAN_IP_TEMPORARY);
+            case MUTE -> variant(address, temporary, MessageKey.NOTIFY_MUTE,
+                    MessageKey.NOTIFY_MUTE_TEMPORARY, MessageKey.NOTIFY_MUTE_IP,
+                    MessageKey.NOTIFY_MUTE_IP_TEMPORARY);
             case WARN -> MessageKey.NOTIFY_WARN;
             case KICK -> MessageKey.NOTIFY_KICK;
         };
         final MessageKey broadcast = switch (type) {
-            case BAN -> MessageKey.BROADCAST_BAN;
-            case MUTE -> MessageKey.BROADCAST_MUTE;
+            case BAN -> variant(address, temporary, MessageKey.BROADCAST_BAN,
+                    MessageKey.BROADCAST_BAN_TEMPORARY, MessageKey.BROADCAST_BAN_IP,
+                    MessageKey.BROADCAST_BAN_IP_TEMPORARY);
+            case MUTE -> variant(address, temporary, MessageKey.BROADCAST_MUTE,
+                    MessageKey.BROADCAST_MUTE_TEMPORARY, MessageKey.BROADCAST_MUTE_IP,
+                    MessageKey.BROADCAST_MUTE_IP_TEMPORARY);
             case WARN -> MessageKey.BROADCAST_WARN;
             case KICK -> MessageKey.BROADCAST_KICK;
         };
@@ -157,6 +167,16 @@ public final class NotificationService {
         this.announce(punishment, key, punishment.shadow() ? null : broadcast, visibility,
                 Replied.to(punishment.operator(), punishment.source(), origin), origin,
                 locale -> TagResolver.empty());
+    }
+
+    // Each variant is optional and reads as the plain text until a server defines it.
+    private static MessageKey variant(final boolean address, final boolean temporary,
+            final MessageKey plain, final MessageKey ofTemporary, final MessageKey ofAddress,
+            final MessageKey ofTemporaryAddress) {
+        if (address) {
+            return temporary ? ofTemporaryAddress : ofAddress;
+        }
+        return temporary ? ofTemporary : plain;
     }
 
     /**

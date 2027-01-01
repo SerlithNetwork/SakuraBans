@@ -743,6 +743,29 @@ public record MessageKey(String key, @Nullable MessageKey fallback) {
     public static final MessageKey IMPORT_REPORT_TABLES = new MessageKey("import.report.tables");
     public static final MessageKey IMPORT_REPORT_FAILURE = new MessageKey("import.report.failure");
 
+    // Optional texts of a temporary punishment and of one on an address: the most specific
+    // one a server defines is used, an address before a length.
+    public static final MessageKey NOTIFY_BAN_TEMPORARY =
+            optional("notify.ban-temporary", NOTIFY_BAN);
+    public static final MessageKey NOTIFY_BAN_IP = optional("notify.ban-ip", NOTIFY_BAN);
+    public static final MessageKey NOTIFY_BAN_IP_TEMPORARY = optional("notify.ban-ip-temporary",
+            optional("notify.ban-ip", NOTIFY_BAN_TEMPORARY));
+    public static final MessageKey NOTIFY_MUTE_TEMPORARY =
+            optional("notify.mute-temporary", NOTIFY_MUTE);
+    public static final MessageKey NOTIFY_MUTE_IP = optional("notify.mute-ip", NOTIFY_MUTE);
+    public static final MessageKey NOTIFY_MUTE_IP_TEMPORARY = optional("notify.mute-ip-temporary",
+            optional("notify.mute-ip", NOTIFY_MUTE_TEMPORARY));
+    public static final MessageKey BROADCAST_BAN_TEMPORARY =
+            optional("broadcast.ban-temporary", BROADCAST_BAN);
+    public static final MessageKey BROADCAST_BAN_IP = optional("broadcast.ban-ip", BROADCAST_BAN);
+    public static final MessageKey BROADCAST_BAN_IP_TEMPORARY = optional("broadcast.ban-ip-temporary",
+            optional("broadcast.ban-ip", BROADCAST_BAN_TEMPORARY));
+    public static final MessageKey BROADCAST_MUTE_TEMPORARY =
+            optional("broadcast.mute-temporary", BROADCAST_MUTE);
+    public static final MessageKey BROADCAST_MUTE_IP = optional("broadcast.mute-ip", BROADCAST_MUTE);
+    public static final MessageKey BROADCAST_MUTE_IP_TEMPORARY = optional("broadcast.mute-ip-temporary",
+            optional("broadcast.mute-ip", BROADCAST_MUTE_TEMPORARY));
+
     private static final List<MessageKey> ALL = Arrays.stream(MessageKey.class.getDeclaredFields())
             .filter(field -> Modifier.isStatic(field.getModifiers())
                     && field.getType() == MessageKey.class)

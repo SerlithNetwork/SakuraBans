@@ -235,7 +235,8 @@ public abstract class ServiceTest extends DatabaseTest {
         this.templateActions = new TemplateActions(this.platform, this.names,
                 this.log.logger());
         this.warningActions = new WarningActions(this.bus, this.config, this.platform,
-                this.names, this.log.logger());
+                this.names, this.punishments, this.enforcer, this.syncService, this.clock,
+                this.log.logger());
         this.warningActions.start();
         this.onlinePlayers = new OnlinePlayerRepository(this.storage);
         this.presence = new OnlinePresence(this.platform, this.onlinePlayers,

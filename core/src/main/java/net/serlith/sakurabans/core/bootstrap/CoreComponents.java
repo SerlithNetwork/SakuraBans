@@ -212,8 +212,6 @@ final class CoreComponents {
                 this.platform, environment.logger());
         final TemplateActions templateActions = new TemplateActions(this.platform, this.names,
                 environment.logger());
-        this.warningActions = new WarningActions(this.events, this.config, this.platform,
-                this.names, environment.logger());
         this.webhooks = new WebhookService(this.events, this.config, this.messages,
                 this.placeholders, this.formats, this.scopeService, this.names, this.executors,
                 clock, environment.logger());
@@ -253,6 +251,9 @@ final class CoreComponents {
         this.enforcer = new LocalEnforcer(this.platform, this.scopeService, this.punishments,
                 mutes, this.enforcementMessages, this.config, clock, this.ranges, this.counts,
                 this.notifications, environment.logger());
+        this.warningActions = new WarningActions(this.events, this.config, this.platform,
+                this.names, this.punishments, this.enforcer, this.sync, clock,
+                environment.logger());
         this.punishmentService = new SakuraPunishmentService(this.lifecycle,
                 this.executors.worker(), clock, this.config, this.scopeService, this.punishments,
                 new PunishmentFactory(this.scopeService, this.config, this.players, this.platform,

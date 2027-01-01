@@ -56,6 +56,11 @@ public final class LatePlatform implements Platform {
     }
 
     @Override
+    public boolean dispatchPlayerCommand(final UUID player, final String command) {
+        return this.platform().dispatchPlayerCommand(player, command);
+    }
+
+    @Override
     public ServerIdentity serverIdentity() {
         return this.platform().serverIdentity();
     }

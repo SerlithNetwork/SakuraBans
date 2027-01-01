@@ -58,6 +58,16 @@ final class PaperPlatform implements Platform {
     }
 
     @Override
+    public boolean dispatchPlayerCommand(final UUID uuid, final String command) {
+        final Player player = this.server.getPlayer(uuid);
+        if (player == null) {
+            return false;
+        }
+        this.scheduler.runFor(player, () -> player.performCommand(command));
+        return true;
+    }
+
+    @Override
     public ServerIdentity serverIdentity() {
         return this.identity;
     }

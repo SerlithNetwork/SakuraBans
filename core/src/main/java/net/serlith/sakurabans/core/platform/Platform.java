@@ -18,6 +18,12 @@ public interface Platform {
 
     void dispatchConsoleCommand(String command);
 
+    /**
+     * Runs a command as a player, with the player's permissions. False, and nothing is run,
+     * when the player isn't online here.
+     */
+    boolean dispatchPlayerCommand(UUID player, String command);
+
     ServerIdentity serverIdentity();
 
     ProfileLookup profiles();

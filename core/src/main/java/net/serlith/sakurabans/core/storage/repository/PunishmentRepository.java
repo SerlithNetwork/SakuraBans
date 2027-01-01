@@ -524,6 +524,35 @@ public final class PunishmentRepository {
                 .fetch()));
     }
 
+    /**
+     * Ends the account's active warnings up to {@code upToId} as superseded (the ones a
+     * warning action counted) and returns them as they are then.
+     */
+    public CompletableFuture<List<Punishment>> supersedeWarnings(final UUID uuid,
+            final long upToId, final Instant at) {
+        return this.storage.write(configuration -> {
+            final DSLContext dsl = configuration.dsl();
+            final SbActivePunishments active = SakuraTables.ACTIVE_PUNISHMENTS;
+            final SbVictims victims = SakuraTables.VICTIMS;
+            final List<Long> ids = dsl.select(active.PUNISHMENT_ID).from(active)
+                    .join(victims).on(victims.ID.eq(active.VICTIM_ID))
+                    .where(active.TYPE.eq(PunishmentType.WARN))
+                    .and(victims.UUID.eq(uuid))
+                    .and(victims.KIND.in(VictimKind.PLAYER, VictimKind.COMPOSITE))
+                    .and(active.PUNISHMENT_ID.le(upToId))
+                    .and(unexpired(at))
+                    .orderBy(active.PUNISHMENT_ID.asc())
+                    .fetch(active.PUNISHMENT_ID);
+            final List<Punishment> ended = new ArrayList<>();
+            for (final long id : ids) {
+                if (endInTransaction(dsl, id, EndKind.SUPERSEDED, at, null, null)) {
+                    this.fetch(dsl, id).ifPresent(ended::add);
+                }
+            }
+            return List.copyOf(ended);
+        });
+    }
+
     public CompletableFuture<Long> activeWarnings(final UUID uuid, final long upToId,
             final Instant now) {
         return this.storage.read(dsl -> activeWarnings(dsl, uuid, upToId, now));

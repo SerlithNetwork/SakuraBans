@@ -15,6 +15,7 @@ public final class FakePlatform implements Platform {
 
     private final Map<UUID, FakeOnlinePlayer> players = new ConcurrentHashMap<>();
     private final List<String> consoleCommands = new CopyOnWriteArrayList<>();
+    private final List<String> playerCommands = new CopyOnWriteArrayList<>();
     private final List<Component> consoleMessages = new CopyOnWriteArrayList<>();
     private final TaskScheduler scheduler = new ImmediateTaskScheduler(this.players::containsKey);
     private final Audience console = new Audience() {
@@ -93,6 +94,21 @@ public final class FakePlatform implements Platform {
     @Override
     public void dispatchConsoleCommand(final String command) {
         this.scheduler.runGlobal(() -> this.consoleCommands.add(command));
+    }
+
+    @Override
+    public boolean dispatchPlayerCommand(final UUID player, final String command) {
+        final FakeOnlinePlayer online = this.players.get(player);
+        if (online == null) {
+            return false;
+        }
+        this.playerCommands.add(online.name() + ": " + command);
+        return true;
+    }
+
+    /** What players were made to run, as {@code name: command}. */
+    public List<String> playerCommands() {
+        return List.copyOf(this.playerCommands);
     }
 
     @Override

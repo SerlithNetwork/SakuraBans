@@ -141,7 +141,8 @@ public record Settings(
         }
     }
 
-    public record Warnings(@Nullable Duration expireAfter, Map<Integer, List<String>> actions) {
+    public record Warnings(@Nullable Duration expireAfter, Map<Integer, List<String>> actions,
+            ActionRunner actionsRunAs, boolean deleteAfterAction) {
 
         public Warnings {
             actions = Map.copyOf(actions);

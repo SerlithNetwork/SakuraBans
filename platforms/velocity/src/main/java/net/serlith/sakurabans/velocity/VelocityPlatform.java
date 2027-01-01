@@ -63,6 +63,15 @@ final class VelocityPlatform implements Platform {
     }
 
     @Override
+    public boolean dispatchPlayerCommand(final UUID uuid, final String command) {
+        final Optional<Player> player = this.proxy.getPlayer(uuid);
+        player.ifPresent(online -> Futures.logged(this.proxy.getCommandManager()
+                        .executeAsync(online, command),
+                this.logger, "run the command '" + command + "' as " + online.getUsername()));
+        return player.isPresent();
+    }
+
+    @Override
     public ServerIdentity serverIdentity() {
         return this.identity;
     }

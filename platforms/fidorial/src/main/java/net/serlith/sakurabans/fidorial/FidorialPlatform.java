@@ -57,6 +57,14 @@ final class FidorialPlatform implements Platform {
     }
 
     @Override
+    public boolean dispatchPlayerCommand(UUID uuid, String command) {
+        final var player = this.ctx.server().players().get(uuid);
+        player.ifPresent(online -> this.ctx.server().commands()
+                .dispatchAsync(online.commandSource(), command));
+        return player.isPresent();
+    }
+
+    @Override
     public ServerIdentity serverIdentity() {
         return this.identity;
     }

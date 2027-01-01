@@ -577,7 +577,8 @@ final class SettingsMapper {
         });
         return new Settings.Warnings(
                 this.durationOrNever("warnings.expire-after", warnings.expireAfter())
-                        .orElse(null), actions);
+                        .orElse(null), actions, warnings.actionsRunAs(),
+                warnings.deleteAfterAction());
     }
 
     private Settings.Display display(final DisplaySection display) {

@@ -118,8 +118,9 @@ final class SettingsMapper {
         config.routes().forEach((name, route) -> {
             final String path = "routes." + name;
             if (!WebhookSettings.ROUTES.contains(name)) {
-                this.error(path, "is not an event; use " + String.join(", ",
-                        WebhookSettings.ROUTES.stream().sorted().toList()));
+                this.error(path, "is not an event or one of its variants; use " + String.join(
+                        ", ", WebhookSettings.EVENTS.stream().sorted().toList())
+                        + ", or an event with -silent, -ip or -temporary where it has them");
                 return;
             }
             final URI own = this.uri(path + ".url", route.url());
@@ -136,8 +137,12 @@ final class SettingsMapper {
             final List<WebhookSettings.Field> fields = new ArrayList<>();
             route.fields().forEach((field, value) -> fields.add(
                     new WebhookSettings.Field(field, value)));
-            routes.put(name, new WebhookSettings.Route(route.enabled(), own, route.title(),
-                    color, route.description(), fields));
+            final String thumbnail = route.thumbnailUrl().strip();
+            this.check(thumbnail.isEmpty() || thumbnail.startsWith("https://")
+                            || thumbnail.startsWith("http://"), path + ".thumbnail-url",
+                    "must be an http(s) URL");
+            routes.put(name, new WebhookSettings.Route(route.enabled(), own, route.content(),
+                    route.title(), color, route.description(), thumbnail, fields));
         });
         return new WebhookSettings(config.enabled(), url, config.username(),
                 this.uri("avatar-url", config.avatarUrl()), config.includeSilent(), routes);

@@ -1,5 +1,6 @@
 package net.serlith.sakurabans.core.configuration;
 
+import net.serlith.sakurabans.core.configuration.settings.WebhookSettings;
 import net.serlith.sakurabans.core.model.SettingType;
 import org.jspecify.annotations.Nullable;
 
@@ -319,7 +320,17 @@ public final class SettingsSchema {
         routes.put("delete", "deleted punishments");
         routes.put("edit", "changed punishments");
         routes.put("rollback", "staff rollbacks");
-        return routes;
+        routes.put("alts", "joins with alts");
+        // The optional routes (WebhookSettings.VARIANTS), each after its event.
+        final Map<String, String> variants = Map.of(WebhookSettings.SILENT, "silent ",
+                WebhookSettings.ADDRESS, "IP ", WebhookSettings.TEMPORARY, "temporary ");
+        final Map<String, String> all = new LinkedHashMap<>();
+        routes.forEach((event, what) -> {
+            all.put(event, what);
+            WebhookSettings.VARIANTS.getOrDefault(event, List.of()).forEach(variant ->
+                    all.put(event + "-" + variant, variants.get(variant) + what));
+        });
+        return all;
     }
 
     // One flat key per route field (protocol 5.2): webhooks:routes.<event>.<field>.
@@ -331,12 +342,18 @@ public final class SettingsSchema {
                     "Whether " + what + " are posted", List.of(), null, null));
             all.add(secret(prefix + "url", "The webhook URL for " + what
                     + " (empty: webhooks:url)"));
+            all.add(entry(prefix + "content", SettingType.STRING, Level.SCOPED,
+                    "The text above the embed for " + what + " (empty: none)", List.of(), null,
+                    null));
             all.add(entry(prefix + "title", SettingType.STRING, Level.SCOPED,
                     "The embed title for " + what, List.of(), null, null));
             all.add(entry(prefix + "color", SettingType.STRING, Level.SCOPED,
                     "The embed color for " + what + " (#rrggbb)", List.of(), null, null));
             all.add(entry(prefix + "description", SettingType.STRING, Level.SCOPED,
                     "The embed text for " + what, List.of(), null, null));
+            all.add(entry(prefix + "thumbnail-url", SettingType.STRING, Level.SCOPED,
+                    "The embed's small image for " + what + " (an http(s) URL; empty: none)",
+                    List.of(), null, null));
             all.add(entry(prefix + "fields", SettingType.MAP, Level.SCOPED,
                     "The embed fields for " + what + ", in order", List.of(), null, null));
         });

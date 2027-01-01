@@ -28,13 +28,15 @@ public final class WebhooksConfig {
             + "- Those made with --hide or --quiet never are.")
     private boolean includeSilent;
 
-    @Comment("One route per event: ban, mute, warn, kick, unban, unmute, unwarn, void, delete, edit\n"
-            + "and rollback.\n"
+    @Comment("One route per event: ban, mute, warn, kick, unban, unmute, unwarn, void, delete, edit,\n"
+            + "rollback and alts.\n"
             + "- An event without a route, or with enabled: false, is not posted.\n"
-            + "- A route has enabled, url (empty uses the one above), title, color (#rrggbb), description\n"
-            + "  and fields (up to 25 name: text pairs; a field whose text is empty is left out).\n"
+            + "- A route has enabled, url (empty uses the one above), content, title, color (#rrggbb),\n"
+            + "  description, thumbnail-url and fields (up to 25 name: text pairs; a field whose text is\n"
+            + "  empty is left out).\n"
+            + "- Optional routes: <event>-silent, <event>-ip, <event>-temporary.\n"
             + "- Placeholders: {victim} {uuid} {address} {id} {display_id} {operator} {reason} {duration}\n"
-            + "  {expires} {type} {scope} {server} {revoker} {revoke_reason} {edit} {count}")
+            + "  {expires} {type} {scope} {server} {revoker} {revoke_reason} {edit} {count} {alts}")
     private Map<String, RouteSection> routes = defaultRoutes();
 
     @Getter
@@ -43,9 +45,11 @@ public final class WebhooksConfig {
 
         private boolean enabled = true;
         private String url = "";
+        private String content = "";
         private String title = "";
         private String color = "#95a5a6";
         private String description = "";
+        private String thumbnailUrl = "";
         private Map<String, String> fields = new LinkedHashMap<>();
     }
 
@@ -94,6 +98,11 @@ public final class WebhooksConfig {
         routes.put("rollback", route("Staff rollback", "#9b59b6",
                 "{count} punishments by {victim} were lifted by {revoker}",
                 "Reason", "{revoke_reason}"));
+        final RouteSection alts = route("Alts", "#1abc9c",
+                "{victim} joined with {count} alts",
+                "Alts", "{alts}");
+        alts.enabled = false;
+        routes.put("alts", alts);
         return routes;
     }
 

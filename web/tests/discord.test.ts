@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fillPlaceholders, parseDiscord, webhookPlaceholders } from '../shared/discord'
+import { fillPlaceholders, parseDiscord, webhookPlaceholders, webhookVariant } from '../shared/discord'
 
 describe('parseDiscord', () => {
   it('reads bold, italic, underline, strikethrough and nesting', () => {
@@ -44,5 +44,24 @@ describe('placeholders', () => {
     expect(webhookPlaceholders('rollback')).toEqual(['victim', 'revoker', 'revoke_reason', 'count'])
     expect(webhookPlaceholders('edit')).toContain('edit')
     expect(webhookPlaceholders('ban')).not.toContain('edit')
+  })
+})
+
+describe('webhook route variants', () => {
+  it('splits a variant into its event and what it is for', () => {
+    expect(webhookVariant('ban-silent')).toEqual({ event: 'ban', variant: 'silent' })
+    expect(webhookVariant('unmute-ip')).toEqual({ event: 'unmute', variant: 'ip' })
+    expect(webhookVariant('ban')).toBeNull()
+  })
+
+  it('knows which events have which', () => {
+    expect(webhookVariant('warn-temporary')).toBeNull()
+    expect(webhookVariant('unban-temporary')).toBeNull()
+    expect(webhookVariant('rollback-silent')).toBeNull()
+  })
+
+  it('gives a variant its event\'s placeholders, and alts its own', () => {
+    expect(webhookPlaceholders('ban-temporary')).toEqual(webhookPlaceholders('ban'))
+    expect(webhookPlaceholders('alts')).toEqual(['victim', 'uuid', 'alts', 'count'])
   })
 })

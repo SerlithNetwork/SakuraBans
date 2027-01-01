@@ -276,12 +276,31 @@ public final class ConfigService {
                 return Optional.ofNullable(plain(child));
             }
         }
-        return this.defaultValue(key);
+        final Optional<String> inherited = inheritedKey(key);
+        return inherited.isPresent() ? this.value(inherited.get()) : this.defaultValue(key);
     }
 
     public Optional<Object> defaultValue(final String key) {
         final ConfigurationNode child = this.defaults(SettingsSchema.file(key)).node(path(key));
-        return child.virtual() ? Optional.empty() : Optional.ofNullable(plain(child));
+        if (child.virtual()) {
+            return inheritedKey(key).flatMap(this::defaultValue);
+        }
+        return Optional.ofNullable(plain(child));
+    }
+
+    /**
+     * The key a key reads as while nothing sets it: a webhook variant's route key
+     * ({@code webhooks:routes.ban-silent.title}) reads as its event's.
+     */
+    private static Optional<String> inheritedKey(final String key) {
+        final Object[] path = path(key);
+        if (!SettingsSchema.file(key).equals(ConfigFiles.WEBHOOKS) || path.length < 3
+                || !path[0].equals("routes")) {
+            return Optional.empty();
+        }
+        final String prefix = SettingsSchema.WEBHOOKS + "routes.";
+        return WebhookSettings.eventOf(String.valueOf(path[1])).map(event -> prefix + event
+                + key.substring(prefix.length() + String.valueOf(path[1]).length()));
     }
 
     /** A file's model defaults as a tree. */
@@ -309,7 +328,8 @@ public final class ConfigService {
                 return Optional.ofNullable(plain(child));
             }
         }
-        return this.defaultValue(key);
+        final Optional<String> inherited = inheritedKey(key);
+        return inherited.isPresent() ? this.fileValue(inherited.get()) : this.defaultValue(key);
     }
 
     public boolean inFile(final String key) {
@@ -466,6 +486,7 @@ public final class ConfigService {
                     files.put(ConfigFiles.WEBHOOKS, node.copy());
                     this.layer(node, ConfigFiles.WEBHOOKS, overrides, scopes.get(), sources,
                             errors);
+                    inheritRoutes(node.node("routes"));
                     effective.put(ConfigFiles.WEBHOOKS, node.copy());
                 });
         WebhookSettings webhookSettings = null;
@@ -556,6 +577,21 @@ public final class ConfigService {
                 }
             });
         }
+    }
+
+    /**
+     * A variant's route ({@code ban-silent}) takes every key it leaves out from its event's
+     * route, so it may hold only what differs (another url, another title).
+     */
+    private static void inheritRoutes(final ConfigurationNode routes) {
+        routes.childrenMap().forEach((name, variant) -> WebhookSettings.eventOf(
+                String.valueOf(name)).map(routes::node).filter(event -> !event.virtual()
+                        && variant.isMap())
+                .ifPresent(event -> event.childrenMap().forEach((key, value) -> {
+                    if (variant.node(key).virtual()) {
+                        variant.node(key).from(value);
+                    }
+                })));
     }
 
     private <T> @Nullable T readFile(final String name, final Class<T> model,

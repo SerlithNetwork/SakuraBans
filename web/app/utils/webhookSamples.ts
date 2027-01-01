@@ -15,5 +15,6 @@ export const WEBHOOK_SAMPLES: Readonly<Record<string, string>> = {
   revoker: 'Alex',
   revoke_reason: 'Appeal accepted',
   edit: 'reason: Spam → Advertising',
-  count: '3'
+  count: '3',
+  alts: 'Alex, Bob'
 }

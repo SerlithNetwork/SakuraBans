@@ -109,10 +109,43 @@ export const WEBHOOK_PLACEHOLDERS = ['victim', 'uuid', 'address', 'id', 'display
   'reason', 'duration', 'expires', 'type', 'scope', 'server', 'revoker', 'revoke_reason', 'edit',
   'count'] as const
 
-/** The placeholders an event knows: rollback only four, edit adds {edit}. */
-export function webhookPlaceholders(event: string): readonly string[] {
+/** The optional routes of an event (`ban-silent`), in the order the plugin tries them. */
+export const WEBHOOK_VARIANTS: Readonly<Record<string, readonly string[]>> = {
+  ban: ['silent', 'ip', 'temporary'],
+  mute: ['silent', 'ip', 'temporary'],
+  warn: ['silent'],
+  kick: ['silent'],
+  unban: ['silent', 'ip'],
+  unmute: ['silent', 'ip'],
+  unwarn: ['silent']
+}
+
+/** When a variant's route is used, for its card. */
+export const WEBHOOK_VARIANT_TEXT: Readonly<Record<string, string>> = {
+  silent: 'made with -s (posted only with include-silent)',
+  ip: 'on an address',
+  temporary: 'with an expiry'
+}
+
+/** `ban-silent` → its event and variant; null for an event's own route. */
+export function webhookVariant(route: string): { event: string, variant: string } | null {
+  const dash = route.lastIndexOf('-')
+  if (dash < 0) {
+    return null
+  }
+  const event = route.slice(0, dash)
+  const variant = route.slice(dash + 1)
+  return WEBHOOK_VARIANTS[event]?.includes(variant) ? { event, variant } : null
+}
+
+/** The placeholders a route knows: rollback and alts only four, edit adds {edit}. */
+export function webhookPlaceholders(route: string): readonly string[] {
+  const event = webhookVariant(route)?.event ?? route
   if (event === 'rollback') {
     return ['victim', 'revoker', 'revoke_reason', 'count']
+  }
+  if (event === 'alts') {
+    return ['victim', 'uuid', 'alts', 'count']
   }
   return WEBHOOK_PLACEHOLDERS.filter(name => name !== 'edit' || event === 'edit')
 }

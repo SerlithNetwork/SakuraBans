@@ -3,6 +3,7 @@ package net.serlith.sakurabans.core.notify;
 import com.google.gson.*;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.api.event.*;
+import net.serlith.sakurabans.api.model.PlayerVictim;
 import net.serlith.sakurabans.api.model.Punishment;
 import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.api.model.Visibility;
@@ -10,6 +11,7 @@ import net.serlith.sakurabans.api.punish.PunishmentEdit;
 import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.WebhookSettings;
+import net.serlith.sakurabans.core.event.SakuraAltsJoinedEvent;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
 import net.serlith.sakurabans.core.message.Formats;
 import net.serlith.sakurabans.core.message.MessageService;
@@ -23,6 +25,7 @@ import net.serlith.sakurabans.core.util.Strings;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -99,6 +102,8 @@ public final class WebhookService {
                         Visibility.NORMAL, Map.of("edit", this.describe(event.edit())))));
         this.subscriptions.add(this.events.subscribe(PunishmentsRolledBackEvent.class,
                 EventPriority.MONITOR, this::rolledBack));
+        this.subscriptions.add(this.events.subscribe(SakuraAltsJoinedEvent.class,
+                EventPriority.MONITOR, this::altsJoined));
     }
 
     public void stop() {
@@ -117,11 +122,16 @@ public final class WebhookService {
     private void punishment(final String event, final Punishment punishment,
             final Visibility visibility, final Map<String, String> extra) {
         final WebhookSettings settings = this.config.webhooks();
-        if (visibility == Visibility.HIDDEN || visibility == Visibility.QUIET
-                || visibility == Visibility.SILENT && !settings.includeSilent()) {
+        if (visibility == Visibility.HIDDEN || visibility == Visibility.QUIET) {
             return;
         }
-        settings.route(event.toLowerCase(Locale.ROOT)).ifPresent(route -> {
+        // The variants: anything but a player is an address; an expiry makes it temporary.
+        final boolean address = !(punishment.victim() instanceof PlayerVictim);
+        final boolean temporary = punishment.expiresAt().isPresent();
+        final Optional<WebhookSettings.Route> found = settings.route(
+                event.toLowerCase(Locale.ROOT), visibility == Visibility.SILENT, address,
+                temporary);
+        found.ifPresent(route -> {
             final Map<String, String> values = this.values(punishment);
             values.putAll(extra);
             this.send(settings, route, values);
@@ -138,6 +148,18 @@ public final class WebhookService {
                     locale));
             values.put("revoke_reason", event.request().reason().orElse(""));
             values.put("count", Integer.toString(event.punishments().size()));
+            this.send(settings, route, values);
+        });
+    }
+
+    private void altsJoined(final SakuraAltsJoinedEvent event) {
+        final WebhookSettings settings = this.config.webhooks();
+        settings.route("alts").ifPresent(route -> {
+            final Map<String, String> values = new HashMap<>();
+            values.put("victim", event.name());
+            values.put("uuid", event.uuid().toString());
+            values.put("alts", String.join(", ", event.alts()));
+            values.put("count", Integer.toString(event.count()));
             this.send(settings, route, values);
         });
     }
@@ -281,6 +303,11 @@ public final class WebhookService {
         embed.addProperty("description", cut(fill(route.description(), values), 4096));
         embed.addProperty("color", route.color());
         embed.addProperty("timestamp", at.toString());
+        thumbnail(fill(route.thumbnailUrl(), values)).ifPresent(url -> {
+            final JsonObject thumbnail = new JsonObject();
+            thumbnail.addProperty("url", url);
+            embed.add("thumbnail", thumbnail);
+        });
         embed.add("fields", fields);
         final JsonArray embeds = new JsonArray();
         embeds.add(embed);
@@ -289,8 +316,27 @@ public final class WebhookService {
         if (settings.avatarUrl() != null) {
             json.addProperty("avatar_url", cut(settings.avatarUrl().toString(), 2048));
         }
+        final String content = fill(route.content(), values);
+        if (!content.isBlank()) {
+            json.addProperty("content", cut(content, 2000));
+        }
         json.add("embeds", embeds);
         return GSON.toJson(json);
+    }
+
+    /** The filled thumbnail URL when it is one Discord takes; a placeholder may leave it broken. */
+    private static Optional<String> thumbnail(final String filled) {
+        final String url = filled.strip();
+        if (url.isEmpty() || url.length() > 2048 || url.chars().anyMatch(Character::isWhitespace)) {
+            return Optional.empty();
+        }
+        try {
+            final URI parsed = new URI(url);
+            return parsed.getHost() != null && ("https".equals(parsed.getScheme())
+                    || "http".equals(parsed.getScheme())) ? Optional.of(url) : Optional.empty();
+        } catch (final URISyntaxException e) {
+            return Optional.empty();
+        }
     }
 
     private static String fill(final String text, final Map<String, String> values) {

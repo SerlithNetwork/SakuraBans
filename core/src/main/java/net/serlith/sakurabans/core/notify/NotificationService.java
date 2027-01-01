@@ -16,6 +16,7 @@ import net.serlith.sakurabans.api.template.LadderTemplate;
 import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
+import net.serlith.sakurabans.core.event.SakuraAltsJoinedEvent;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.message.MessageService;
@@ -370,6 +371,9 @@ public final class NotificationService {
                 shown(alts, limit), visible == null ? null : shown(visible, limit), country);
         this.showAlts(packet);
         this.publish(packet);
+        // The webhook gets every alt, hidden ones included, from this server only.
+        this.events.post(new SakuraAltsJoinedEvent(uuid, name, packet.all().shown().stream()
+                .map(SyncPacket.AltsJoinPacket.Alt::name).toList(), packet.all().count()));
     }
 
     private static SyncPacket.AltsJoinPacket.Alts shown(final List<AltEntry> alts,

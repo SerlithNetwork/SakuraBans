@@ -95,7 +95,7 @@ public final class SyncReceiver implements SyncPacketHandler {
             case SyncPacket.ImportedPacket imported -> this.imported();
             case SyncPacket.AltsAutoBannedPacket banned -> this.punishments.byId(banned.banId())
                     .thenAccept(found -> found.ifPresent(ban ->
-                            this.notifications.altsAutoBanned(ban, banned.names())));
+                            this.notifications.altsAutoBannedReceived(ban, banned.names())));
             case SyncPacket.StaffNoticePacket notice -> this.staffNotice(notice);
             case SyncPacket.EntityChangedPacket changed -> switch (changed.entity()) {
                 case TEMPLATE -> this.templates.reload();

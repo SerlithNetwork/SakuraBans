@@ -24,4 +24,11 @@ public final class NotificationsSection {
     @Setting("public")
     private List<String> publicTypes = List.of("ban", "mute", "warn", "kick");
 
+    @Comment("Whether players here are told of punishments issued on other servers of the network.")
+    private boolean networkBroadcasts = true;
+
+    @Comment("Whether staff notices travel between servers: those of punishments issued elsewhere are\n"
+            + "shown here, and the attempt and alt notices of this server are sent to the others.")
+    private boolean networkStaffNotices = true;
+
 }

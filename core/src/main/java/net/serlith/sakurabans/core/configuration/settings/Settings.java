@@ -161,7 +161,8 @@ public record Settings(
     }
 
     public record Notifications(Duration attemptThrottle, boolean silentByDefault,
-            Set<PunishmentType> publicTypes) {
+            Set<PunishmentType> publicTypes, boolean networkBroadcasts,
+            boolean networkStaffNotices) {
     }
 
     public record Players(boolean remoteLookup, int maxNameLength) {

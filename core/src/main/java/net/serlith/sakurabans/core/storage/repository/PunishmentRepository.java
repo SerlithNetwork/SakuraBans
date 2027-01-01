@@ -789,6 +789,10 @@ public final class PunishmentRepository {
                 .and(StoredOperator.identity(operator, p.REVOKER_KIND, p.REVOKER_UUID,
                         p.REVOKER_NAME))));
         query.scope().ifPresent(scope -> conditions.add(ScopeRepository.matches(scope)));
+        if (!query.scopes().isEmpty()) {
+            conditions.add(DSL.or(query.scopes().stream().map(ScopeRepository::matches)
+                    .toList()));
+        }
         if (query.activeOnly()) {
             conditions.add(p.ID.in(DSL.select(active.PUNISHMENT_ID).from(active)
                     .where(unexpired(now))));

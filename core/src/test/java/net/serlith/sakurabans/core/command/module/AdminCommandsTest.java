@@ -12,6 +12,7 @@ import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.Lockdown;
 import net.serlith.sakurabans.core.model.LoginAttempt;
 import net.serlith.sakurabans.core.permission.Permissions;
+import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.sync.SyncPacket;
 import net.serlith.sakurabans.core.util.BuildConstants;
 import org.assertj.core.api.Assertions;
@@ -139,8 +140,11 @@ class AdminCommandsTest extends CommandTest {
         this.registry.start().join();
         this.run(this.console, "sb status");
         final List<String> texts = this.console.texts();
+        final StorageService.Pool pool = this.storage.pool();
+        Assertions.assertThat(pool.total()).isPositive().isEqualTo(pool.active() + pool.idle());
         Assertions.assertThat(texts.get(texts.size() - 3)).matches(this.saying(
-                MessageKey.STATUS_BODY, "storage", "H2", "active", 1, "server", "lobby"));
+                MessageKey.STATUS_BODY, "storage", "H2", "active", 1, "server", "lobby",
+                "pool_total", pool.total(), "pool_waiting", 0));
         Assertions.assertThat(texts.get(texts.size() - 2))
                 .matches(this.saying(MessageKey.STATUS_INSTANCES, "count", 1));
         Assertions.assertThat(texts.getLast()).matches(this.saying(MessageKey.STATUS_INSTANCE,

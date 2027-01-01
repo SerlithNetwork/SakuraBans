@@ -1,6 +1,7 @@
 package net.serlith.sakurabans.core.storage;
 
 import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.HikariPoolMXBean;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.serlith.sakurabans.core.concurrent.SakuraExecutors;
 import net.serlith.sakurabans.core.configuration.ConfigService;
@@ -189,6 +190,20 @@ public final class StorageService {
 
     public boolean running() {
         return this.open.get() != null;
+    }
+
+    /** The connection pool's figures right now; all zero while the storage isn't running. */
+    public Pool pool() {
+        final Open current = this.open.get();
+        final HikariPoolMXBean pool = current == null ? null
+                : current.dataSource().getHikariPoolMXBean();
+        return pool == null ? new Pool(0, 0, 0, 0) : new Pool(pool.getActiveConnections(),
+                pool.getIdleConnections(), pool.getTotalConnections(),
+                pool.getThreadsAwaitingConnection());
+    }
+
+    /** {@code waiting}: threads waiting for a connection. */
+    public record Pool(int active, int idle, int total, int waiting) {
     }
 
     public SQLDialect dialect() {

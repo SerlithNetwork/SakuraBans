@@ -32,6 +32,7 @@ import net.serlith.sakurabans.core.platform.Platform;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.punish.SakuraPunishmentService;
 import net.serlith.sakurabans.core.scope.SakuraScopeService;
+import net.serlith.sakurabans.core.storage.StorageService;
 import net.serlith.sakurabans.core.storage.repository.InstanceRepository;
 import net.serlith.sakurabans.core.storage.repository.PunishmentRepository;
 import net.serlith.sakurabans.core.util.BuildConstants;
@@ -82,6 +83,7 @@ public final class AdminCommands implements CommandModule {
     private final Executor worker;
     private final InstantSource clock;
     private final AltAutoBans autoBans;
+    private final StorageService storage;
     private final ComponentLogger logger;
 
     public AdminCommands(final CommandRegistrar registrar, final CommandRunner runner,
@@ -94,8 +96,9 @@ public final class AdminCommands implements CommandModule {
             final ConfirmationTracker confirmations, final SakuraSettingsService settingsService,
             final SakuraMessageTemplateService messageTemplates, final InstanceRegistry registry,
             final Executor worker, final InstantSource clock, final AltAutoBans autoBans,
-            final ComponentLogger logger) {
+            final StorageService storage, final ComponentLogger logger) {
         this.autoBans = autoBans;
+        this.storage = storage;
         this.registrar = registrar;
         this.runner = runner;
         this.replies = replies;
@@ -354,8 +357,14 @@ public final class AdminCommands implements CommandModule {
     }
 
     private CompletableFuture<?> serverStatus(final CommandActor actor) {
+        // Read before the count below takes a connection of its own.
+        final StorageService.Pool pool = this.storage.pool();
         return this.punishments.count(PunishmentQuery.builder().activeOnly(true).build())
                 .thenAccept(active -> this.runner.send(actor, MessageKey.STATUS_BODY,
+                        Placeholder.unparsed("pool_active", Integer.toString(pool.active())),
+                        Placeholder.unparsed("pool_idle", Integer.toString(pool.idle())),
+                        Placeholder.unparsed("pool_total", Integer.toString(pool.total())),
+                        Placeholder.unparsed("pool_waiting", Integer.toString(pool.waiting())),
                         Placeholder.unparsed("version", BuildConstants.VERSION),
                         Placeholder.unparsed("commit", BuildConstants.GIT_COMMIT),
                         Placeholder.unparsed("platform", this.platform.platformVersion()),

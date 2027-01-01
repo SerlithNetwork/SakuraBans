@@ -663,6 +663,7 @@ status:
     <main>Platform:</main> <accent><platform></accent>
     <main>Server:</main> <accent><server></accent>
     <main>Storage:</main> <accent><storage></accent> <main>Sync:</main> <accent><sync></accent>
+    <main>Pool:</main> <accent><pool_active></accent> <main>active,</main> <accent><pool_idle></accent> <main>idle,</main> <accent><pool_total></accent> <main>total,</main> <accent><pool_waiting></accent> <main>waiting</main>
     <main>Active punishments:</main> <accent><active></accent> <main>Lockdowns:</main> <accent><lockdowns></accent>
   instances: '<prefix><main>Servers on this database: <accent><count></accent></main>'
   instance: '<prefix><main>- <accent><name></accent> (<platform>, <version>), last seen <seen></main>'

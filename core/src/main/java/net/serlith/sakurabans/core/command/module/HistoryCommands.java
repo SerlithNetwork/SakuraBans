@@ -5,6 +5,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.punish.PunishmentQuery;
 import net.serlith.sakurabans.core.command.*;
+import net.serlith.sakurabans.core.command.parser.PageParser;
 import net.serlith.sakurabans.core.command.parser.TargetParser;
 import net.serlith.sakurabans.core.message.MessageKey;
 import net.serlith.sakurabans.core.model.ResolvedTarget;
@@ -12,9 +13,9 @@ import net.serlith.sakurabans.core.model.TargetInput;
 import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.punish.SakuraPunishmentService;
+import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
-import org.incendo.cloud.parser.standard.IntegerParser;
 import org.incendo.cloud.permission.Permission;
 
 import java.util.List;
@@ -47,10 +48,15 @@ public final class HistoryCommands implements CommandModule {
     private final TargetParser targetParser;
     private final TargetResolver targets;
     private final SakuraPunishmentService punishments;
+    private final PunishFlags flags;
+    private final SakuraScopeService scopes;
 
     public HistoryCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final Pager pager, final TargetParser targetParser, final TargetResolver targets,
-            final SakuraPunishmentService punishments) {
+            final SakuraPunishmentService punishments, final PunishFlags flags,
+            final SakuraScopeService scopes) {
+        this.flags = flags;
+        this.scopes = scopes;
         this.registrar = registrar;
         this.runner = runner;
         this.pager = pager;
@@ -65,7 +71,8 @@ public final class HistoryCommands implements CommandModule {
                 .ifPresent(builder -> manager.command(builder
                         .permission(Permissions.LIST_HISTORY)
                         .required("target", this.targetParser.descriptor())
-                        .optional("page", IntegerParser.integerParser(1))
+                        .optional("page", PageParser.descriptor())
+                        .flag(this.flags.scope())
                         .futureHandler(context -> this.runner.run(context.sender(),
                                 () -> this.history(context)))));
         this.registrar.builder(manager, "staffhistory",
@@ -73,7 +80,8 @@ public final class HistoryCommands implements CommandModule {
                 .ifPresent(builder -> manager.command(builder
                         .permission(Permissions.LIST_STAFFHISTORY)
                         .required("staff", this.targetParser.descriptor())
-                        .optional("page", IntegerParser.integerParser(1))
+                        .optional("page", PageParser.descriptor())
+                        .flag(this.flags.scope())
                         .futureHandler(context -> this.runner.run(context.sender(),
                                 () -> this.staffHistory(context)))));
         this.registrar.builder(manager, "warns", MessageKey.COMMAND_DESCRIPTION_WARNS)
@@ -81,14 +89,16 @@ public final class HistoryCommands implements CommandModule {
                         .permission(Permission.anyOf(Permission.of(Permissions.LIST_WARNS),
                                 Permission.of(Permissions.LIST_WARNS_SELF)))
                         .optional("target", this.targetParser.descriptor())
-                        .optional("page", IntegerParser.integerParser(1))
+                        .optional("page", PageParser.descriptor())
+                        .flag(this.flags.scope())
                         .futureHandler(context -> this.runner.run(context.sender(),
                                 () -> this.warns(context)))));
         for (final ListSpec spec : LISTS) {
             this.registrar.builder(manager, spec.name(), spec.description())
                     .ifPresent(builder -> manager.command(builder
                             .permission(spec.permission())
-                            .optional("page", IntegerParser.integerParser(1))
+                            .optional("page", PageParser.descriptor())
+                            .flag(this.flags.scope())
                             .futureHandler(context -> this.runner.run(context.sender(),
                                     () -> this.list(context, spec)))));
         }
@@ -104,11 +114,13 @@ public final class HistoryCommands implements CommandModule {
                 return CompletableFuture.completedFuture(null);
             }
             final String name = targetName(target);
-            return this.punishments.query(filter.get().apply(PunishmentQuery.builder())
+            return this.punishments.query(filter.get().apply(scoped(context, this.scopes,
+                                    PunishmentQuery.builder()))
                             .page(page).pageSize(PAGE_SIZE).build())
                     .thenAccept(found -> this.pager.punishments(actor,
                             MessageKey.HISTORY_HEADER, Placeholder.unparsed("name", name), found,
-                            this.label("history") + " " + name));
+                            this.label("history") + " " + name,
+                            scopeSuffix(context, this.scopes)));
         });
     }
 
@@ -135,11 +147,13 @@ public final class HistoryCommands implements CommandModule {
             }
             final String name = found.get() instanceof PlayerOperator player
                     ? player.name() : CONSOLE;
-            return this.punishments.query(PunishmentQuery.builder().operator(found.get())
+            return this.punishments.query(scoped(context, this.scopes,
+                                    PunishmentQuery.builder()).operator(found.get())
                             .page(page).pageSize(PAGE_SIZE).build())
                     .thenAccept(result -> this.pager.punishments(actor,
                             MessageKey.STAFFHISTORY_HEADER, Placeholder.unparsed("name", name),
-                            result, this.label("staffhistory") + " " + name));
+                            result, this.label("staffhistory") + " " + name,
+                            scopeSuffix(context, this.scopes)));
         });
     }
 
@@ -174,12 +188,14 @@ public final class HistoryCommands implements CommandModule {
                 return CompletableFuture.completedFuture(null);
             }
             final String name = targetName(found);
-            return this.punishments.query(filter.get().apply(PunishmentQuery.builder())
+            return this.punishments.query(filter.get().apply(scoped(context, this.scopes,
+                                    PunishmentQuery.builder()))
                             .types(PunishmentType.WARN).activeOnly(true)
                             .page(page).pageSize(PAGE_SIZE).build())
                     .thenAccept(result -> this.pager.punishments(actor,
                             MessageKey.WARNS_HEADER, Placeholder.unparsed("name", name), result,
-                            this.label("warns") + " " + name));
+                            this.label("warns") + " " + name,
+                            scopeSuffix(context, this.scopes)));
         });
     }
 
@@ -187,11 +203,26 @@ public final class HistoryCommands implements CommandModule {
             final ListSpec spec) {
         final CommandActor actor = context.sender();
         final int page = context.<Integer>optional("page").orElse(1);
-        return this.punishments.query(PunishmentQuery.builder().types(spec.type())
+        return this.punishments.query(scoped(context, this.scopes, PunishmentQuery.builder())
+                        .types(spec.type())
                         .activeOnly(true).page(page).pageSize(PAGE_SIZE).build())
                 .thenAccept(result -> this.pager.punishments(actor, spec.header(),
                         TagResolver.empty(),
-                        result, this.label(spec.name())));
+                        result, this.label(spec.name()), scopeSuffix(context, this.scopes)));
+    }
+
+    /** With {@code --scope}: only what applies on that scope, the scopes above it included. */
+    static PunishmentQuery.Builder scoped(final CommandContext<CommandActor> context,
+            final SakuraScopeService scopes, final PunishmentQuery.Builder query) {
+        return context.flags().<Scope>getValue(PunishFlags.SCOPE)
+                .map(scope -> query.scopes(scopes.covering(scope))).orElse(query);
+    }
+
+    /** The flag as the arrows of a list repeat it. */
+    static String scopeSuffix(final CommandContext<CommandActor> context,
+            final SakuraScopeService scopes) {
+        return context.flags().<Scope>getValue(PunishFlags.SCOPE)
+                .map(scope -> " --" + PunishFlags.SCOPE + " " + scopes.format(scope)).orElse("");
     }
 
     /** What a target's history is: what names it, or (a range) that exact range. */

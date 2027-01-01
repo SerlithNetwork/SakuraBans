@@ -14,6 +14,7 @@ import net.serlith.sakurabans.core.permission.Permissions;
 import net.serlith.sakurabans.core.player.TargetResolver;
 import net.serlith.sakurabans.core.punish.Applicabilities;
 import net.serlith.sakurabans.core.punish.SakuraPunishmentService;
+import net.serlith.sakurabans.core.scope.SakuraScopeService;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 
@@ -38,11 +39,16 @@ public final class CheckCommands implements CommandModule {
     private final TargetResolver targets;
     private final SakuraPunishmentService punishments;
     private final ConfigService config;
+    private final PunishFlags flags;
+    private final SakuraScopeService scopes;
 
     public CheckCommands(final CommandRegistrar registrar, final CommandRunner runner,
             final Replies replies, final Pager pager, final TargetParser targetParser,
             final TargetResolver targets, final SakuraPunishmentService punishments,
-            final ConfigService config) {
+            final ConfigService config, final PunishFlags flags,
+            final SakuraScopeService scopes) {
+        this.flags = flags;
+        this.scopes = scopes;
         this.registrar = registrar;
         this.runner = runner;
         this.replies = replies;
@@ -60,6 +66,7 @@ public final class CheckCommands implements CommandModule {
                     .ifPresent(builder -> manager.command(builder
                             .permission(Permissions.check(spec.type()))
                             .required("target", this.targetParser.descriptor())
+                            .flag(this.flags.scope())
                             .futureHandler(context -> this.runner.run(context.sender(),
                                     () -> this.check(context, spec)))));
         }
@@ -91,7 +98,8 @@ public final class CheckCommands implements CommandModule {
                                             this.replies.victimCountry(found.get()))));
                 });
             }
-            final PunishmentQuery.Builder query = PunishmentQuery.builder().types(spec.type())
+            final PunishmentQuery.Builder query = HistoryCommands.scoped(context, this.scopes,
+                            PunishmentQuery.builder()).types(spec.type())
                     .activeOnly(true).pageSize(HistoryCommands.PAGE_SIZE);
             if (target instanceof ResolvedTarget.Range(AddressRangeVictim range1)) {
                 query.victim(range1);

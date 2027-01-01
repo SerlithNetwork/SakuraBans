@@ -27,8 +27,15 @@ public final class Pager {
 
     public void punishments(final CommandActor actor, final MessageKey header,
             final TagResolver headerTags, final Page<Punishment> page, final String command) {
+        this.punishments(actor, header, headerTags, page, command, "");
+    }
+
+    /** {@code suffix}: what follows the page number in the arrows' commands (flags). */
+    public void punishments(final CommandActor actor, final MessageKey header,
+            final TagResolver headerTags, final Page<Punishment> page, final String command,
+            final String suffix) {
         // A kick is over the moment it is issued: its line has no length.
-        this.send(actor, header, headerTags, page, command, punishment -> this.runner.render(
+        this.send(actor, header, headerTags, page, command, suffix, punishment -> this.runner.render(
                 actor, punishment.type().instant() ? MessageKey.LIST_ENTRY_INSTANT
                         : MessageKey.LIST_ENTRY, this.replies.punishment(actor, punishment),
                 Placeholder.component("status", this.status(actor, punishment))));

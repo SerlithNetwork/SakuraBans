@@ -67,6 +67,15 @@ public interface PunishmentQuery {
     Optional<Scope> scope();
 
     /**
+     * Only punishments in one of these scopes. Give a scope with the scopes that cover it
+     * ({@link net.serlith.sakurabans.api.scope.ScopeService#applicableScopes}) to find what
+     * applies there.
+     *
+     * @return the scopes; empty for any
+     */
+    Set<Scope> scopes();
+
+    /**
      * Whether only active punishments are included.
      *
      * @return {@code false} by default
@@ -128,6 +137,7 @@ public interface PunishmentQuery {
                 .operator(this.operator().orElse(null))
                 .revokedBy(this.revokedBy().orElse(null))
                 .scope(this.scope().orElse(null))
+                .scopes(this.scopes())
                 .activeOnly(this.activeOnly())
                 .includeVoided(this.includeVoided())
                 .order(this.order())
@@ -227,6 +237,7 @@ public interface PunishmentQuery {
         private @Nullable Operator operator;
         private @Nullable Operator revokedBy;
         private @Nullable Scope scope;
+        private Set<Scope> scopes = Set.of();
         private boolean activeOnly;
         private boolean includeVoided;
         private @Nullable Instant createdAfter;
@@ -313,6 +324,17 @@ public interface PunishmentQuery {
          */
         public Builder scope(final @Nullable Scope scope) {
             this.scope = scope;
+            return this;
+        }
+
+        /**
+         * Restricts to the punishments in one of several scopes.
+         *
+         * @param scopes the scopes; empty for any
+         * @return this builder
+         */
+        public Builder scopes(final Collection<? extends Scope> scopes) {
+            this.scopes = Set.copyOf(Objects.requireNonNull(scopes, "scopes"));
             return this;
         }
 
@@ -425,8 +447,8 @@ public interface PunishmentQuery {
         public PunishmentQuery build() {
             record Impl(Set<PunishmentType> types, Optional<Victim> victim,
                     Optional<Applicability> applicableTo, Optional<Operator> operator,
-                    Optional<Operator> revokedBy, Optional<Scope> scope, boolean activeOnly,
-                    boolean includeVoided, Optional<Instant> createdAfter,
+                    Optional<Operator> revokedBy, Optional<Scope> scope, Set<Scope> scopes,
+                    boolean activeOnly, boolean includeVoided, Optional<Instant> createdAfter,
                     Optional<Instant> createdBefore, Order order, int page, int pageSize)
                     implements PunishmentQuery {
             }
@@ -435,7 +457,7 @@ public interface PunishmentQuery {
             return new Impl(Set.copyOf(this.types),
                     Optional.ofNullable(this.victim), Optional.ofNullable(this.applicableTo),
                     Optional.ofNullable(this.operator), Optional.ofNullable(this.revokedBy),
-                    Optional.ofNullable(this.scope), this.activeOnly,
+                    Optional.ofNullable(this.scope), this.scopes, this.activeOnly,
                     this.includeVoided, Optional.ofNullable(this.createdAfter),
                     Optional.ofNullable(this.createdBefore), this.order, this.page,
                     this.pageSize);

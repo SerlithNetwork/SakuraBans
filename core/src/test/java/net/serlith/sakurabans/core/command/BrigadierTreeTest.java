@@ -6,6 +6,7 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import io.leangen.geantyref.TypeToken;
+import net.serlith.sakurabans.core.command.parser.PageParser;
 import net.serlith.sakurabans.core.command.parser.QuotedTokens;
 import net.serlith.sakurabans.core.command.parser.StrictnessOrPageParser;
 import net.serlith.sakurabans.core.command.parser.TokenParsers;
@@ -154,7 +155,7 @@ class BrigadierTreeTest extends CommandTest {
     private static final Set<Class<?>> STANDARD_PARSERS = Set.of(LiteralParser.class,
             CommandFlagParser.class, StringParser.class, IntegerParser.class, EnumParser.class,
             UUIDParser.class,
-            StrictnessOrPageParser.class);
+            StrictnessOrPageParser.class, PageParser.class);
 
     /** What Paper parses the token parsers with: {@code PaperTokenArgument}. */
     private static final class Token implements ArgumentType<String> {

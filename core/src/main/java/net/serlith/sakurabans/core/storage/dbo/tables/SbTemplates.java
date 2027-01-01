@@ -71,6 +71,10 @@ public final class SbTemplates extends SbTable<SbTemplatesRecord> {
     public final TableField<SbTemplatesRecord, String> MESSAGE = createField(
             DSL.name("message"), SQLDataType.VARCHAR(4096).nullable(true), this, "");
 
+    /** Null: the network's public line; empty: players are told nothing. */
+    public final TableField<SbTemplatesRecord, String> BROADCAST = createField(
+            DSL.name("broadcast"), SQLDataType.VARCHAR(4096).nullable(true), this, "");
+
     public final TableField<SbTemplatesRecord, TemplateDisplay> DISPLAY = createField(
             DSL.name("display"), SbTypes.TEMPLATE_DISPLAY.nullable(false), this, "");
 

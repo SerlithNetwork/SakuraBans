@@ -53,6 +53,10 @@ public final class SbTemplateStepsRecord extends UpdatableRecordImpl<SbTemplateS
         return this.get(SakuraTables.TEMPLATE_STEPS.MESSAGE);
     }
 
+    public @Nullable String broadcast() {
+        return this.get(SakuraTables.TEMPLATE_STEPS.BROADCAST);
+    }
+
     public @Nullable String reason() {
         return this.get(SakuraTables.TEMPLATE_STEPS.REASON);
     }

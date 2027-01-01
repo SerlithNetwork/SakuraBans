@@ -52,6 +52,15 @@ public sealed interface TemplateInfo permits PresetTemplate, LadderTemplate {
     Optional<String> message();
 
     /**
+     * What players are told of a punishment made from this template instead of the network's
+     * public line for the type: MiniMessage, with the placeholders of that line. A blank text
+     * tells them nothing. A ladder step's {@link TemplateStep#broadcast()} wins.
+     *
+     * @return the text, or empty for the network's
+     */
+    Optional<String> broadcast();
+
+    /**
      * How the mute notice and the warning reach the punished player while online: chat or a
      * dialog. Only a mute or warn preset, or a ladder with a mute or warn step, may show a
      * dialog; a shadow mute preset shows nothing.

@@ -61,6 +61,15 @@ public interface TemplateStep {
     Optional<String> message();
 
     /**
+     * What players are told of the punishment at this step instead of the template's
+     * {@link TemplateInfo#broadcast()} and the network's public line for the type: MiniMessage,
+     * with the placeholders of that line. A blank text tells them nothing.
+     *
+     * @return the text, or empty to use the template's; always empty without a punishment
+     */
+    Optional<String> broadcast();
+
+    /**
      * Console commands run when this step is applied, after the template's own actions, with
      * the same placeholders (see {@link TemplateInfo#actions()}). A step without a punishment
      * has at least one; there {@code {id}} and {@code {duration}} are empty.
@@ -79,44 +88,12 @@ public interface TemplateStep {
      *        {@code null}
      * @param actions console commands to run, see {@link #actions()}; a leading slash is removed
      * @return the step
-     * @throws net.serlith.sakurabans.api.validation.ValidationException if the duration doesn't
-     *         suit the type, the reason is blank or too long, an action is invalid (see
-     *         {@link #validateActions}), the message is blank or longer than
-     *         {@value #MAX_MESSAGE_LENGTH} characters, or a step without a punishment has a
-     *         message or no action
+     * @throws net.serlith.sakurabans.api.validation.ValidationException as {@link Builder#build()}
      */
     static TemplateStep of(final @Nullable TemplateType type, final TemplateDuration duration,
             final @Nullable String reason, final @Nullable String message,
             final List<String> actions) {
-        record Impl(Optional<TemplateType> type, TemplateDuration duration,
-                Optional<String> reason, Optional<String> message, List<String> actions)
-                implements TemplateStep {
-        }
-
-        Objects.requireNonNull(duration, "duration");
-        Objects.requireNonNull(actions, "actions");
-        final boolean open = duration instanceof TemplateDuration.Open;
-        final PunishmentType punishment = type == null ? null : type.punishment();
-        final Validator errors = Validator.create()
-                .check(open || punishment != null && !punishment.instant(), "duration",
-                        Code.NOT_ALLOWED,
-                        type == null ? "a step without a punishment has no duration"
-                                : "a kick has no duration")
-                .check(!open || punishment == null || punishment.instant()
-                                || punishment == PunishmentType.WARN,
-                        "duration", Code.NOT_ALLOWED,
-                        "a ban or mute step needs a duration or permanent")
-                .check(type != null || message == null, "message", Code.NOT_ALLOWED,
-                        "a step without a punishment has no message")
-                .check(type != null || !actions.isEmpty(), "actions", Code.NOT_ALLOWED,
-                        "a step without a punishment needs an action")
-                .name("reason", reason, Lengths.MAX_REASON);
-        validateMessage(errors, "message", message);
-        validateActions(errors, "actions", actions);
-        errors.throwIfAny();
-        return new Impl(Optional.ofNullable(type), duration,
-                Optional.ofNullable(reason).map(String::strip), Optional.ofNullable(message),
-                normalizeActions(actions));
+        return builder(type, duration).reason(reason).message(message).actions(actions).build();
     }
 
     /**
@@ -142,6 +119,17 @@ public interface TemplateStep {
      */
     static TemplateStep none(final List<String> actions) {
         return of(null, TemplateDuration.open(), null, null, actions);
+    }
+
+    /**
+     * Starts a step, for the fields {@link #of} has no parameter for.
+     *
+     * @param type what the step results in, or {@code null} for no punishment
+     * @param duration how long it lasts, see {@link #duration()}
+     * @return a builder
+     */
+    static Builder builder(final @Nullable TemplateType type, final TemplateDuration duration) {
+        return new Builder(type, duration);
     }
 
     /**
@@ -200,5 +188,124 @@ public interface TemplateStep {
     private static String strip(final String action) {
         final String stripped = action.strip();
         return stripped.startsWith("/") ? stripped.substring(1).strip() : stripped;
+    }
+
+    /**
+     * Checks a broadcast text: at most {@value #MAX_MESSAGE_LENGTH} characters. It may be
+     * blank, which means that players are told nothing.
+     *
+     * @param errors where to record the problems
+     * @param path the path of the text
+     * @param broadcast the text, or {@code null} for none
+     * @return {@code errors}
+     */
+    static Validator validateBroadcast(final Validator errors, final String path,
+            final @Nullable String broadcast) {
+        return errors.check(broadcast == null || broadcast.length() <= MAX_MESSAGE_LENGTH, path,
+                Code.TOO_LONG, "is longer than " + MAX_MESSAGE_LENGTH + " characters");
+    }
+
+    /** Builds a {@link TemplateStep}. */
+    final class Builder {
+
+        private final @Nullable TemplateType type;
+        private final TemplateDuration duration;
+        private @Nullable String reason;
+        private @Nullable String message;
+        private @Nullable String broadcast;
+        private List<String> actions = List.of();
+
+        private Builder(final @Nullable TemplateType type, final TemplateDuration duration) {
+            this.type = type;
+            this.duration = Objects.requireNonNull(duration, "duration");
+        }
+
+        /**
+         * Sets the step's reason.
+         *
+         * @param reason the reason, or {@code null} for the template's
+         * @return this builder
+         */
+        public Builder reason(final @Nullable String reason) {
+            this.reason = reason;
+            return this;
+        }
+
+        /**
+         * Sets what the punished player is shown, see {@link TemplateStep#message()}.
+         *
+         * @param message the message, or {@code null} for the template's
+         * @return this builder
+         */
+        public Builder message(final @Nullable String message) {
+            this.message = message;
+            return this;
+        }
+
+        /**
+         * Sets what players are told, see {@link TemplateStep#broadcast()}.
+         *
+         * @param broadcast the text, or {@code null} for the template's
+         * @return this builder
+         */
+        public Builder broadcast(final @Nullable String broadcast) {
+            this.broadcast = broadcast;
+            return this;
+        }
+
+        /**
+         * Sets the console commands to run, see {@link TemplateStep#actions()}.
+         *
+         * @param actions the commands; a leading slash is removed
+         * @return this builder
+         */
+        public Builder actions(final List<String> actions) {
+            this.actions = List.copyOf(Objects.requireNonNull(actions, "actions"));
+            return this;
+        }
+
+        /**
+         * Creates the step.
+         *
+         * @return the step
+         * @throws net.serlith.sakurabans.api.validation.ValidationException if the duration
+         *         doesn't suit the type, the reason is blank or too long, an action is invalid
+         *         (see {@link #validateActions}), the message is blank, the message or the
+         *         broadcast is longer than {@value #MAX_MESSAGE_LENGTH} characters, or a step
+         *         without a punishment has a message, a broadcast or no action
+         */
+        public TemplateStep build() {
+            record Impl(Optional<TemplateType> type, TemplateDuration duration,
+                    Optional<String> reason, Optional<String> message,
+                    Optional<String> broadcast, List<String> actions) implements TemplateStep {
+            }
+
+            final boolean open = this.duration instanceof TemplateDuration.Open;
+            final PunishmentType punishment = this.type == null ? null : this.type.punishment();
+            final Validator errors = Validator.create()
+                    .check(open || punishment != null && !punishment.instant(), "duration",
+                            Code.NOT_ALLOWED,
+                            this.type == null ? "a step without a punishment has no duration"
+                                    : "a kick has no duration")
+                    .check(!open || punishment == null || punishment.instant()
+                                    || punishment == PunishmentType.WARN,
+                            "duration", Code.NOT_ALLOWED,
+                            "a ban or mute step needs a duration or permanent")
+                    .check(this.type != null || this.message == null, "message",
+                            Code.NOT_ALLOWED, "a step without a punishment has no message")
+                    .check(this.type != null || this.broadcast == null, "broadcast",
+                            Code.NOT_ALLOWED, "a step without a punishment has no broadcast")
+                    .check(this.type != null || !this.actions.isEmpty(), "actions",
+                            Code.NOT_ALLOWED, "a step without a punishment needs an action")
+                    .name("reason", this.reason, Lengths.MAX_REASON);
+            validateMessage(errors, "message", this.message);
+            validateBroadcast(errors, "broadcast", this.broadcast);
+            validateActions(errors, "actions", this.actions);
+            errors.throwIfAny();
+            return new Impl(Optional.ofNullable(this.type), this.duration,
+                    Optional.ofNullable(this.reason).map(String::strip),
+                    Optional.ofNullable(this.message), Optional.ofNullable(this.broadcast),
+                    normalizeActions(this.actions));
+        }
     }
 }

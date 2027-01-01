@@ -33,6 +33,10 @@ public final class SbTemplateSteps extends SbTable<SbTemplateStepsRecord> {
     public final TableField<SbTemplateStepsRecord, String> MESSAGE = createField(
             DSL.name("message"), SQLDataType.VARCHAR(4096).nullable(true), this, "");
 
+    /** Null: the template's; empty: players are told nothing. */
+    public final TableField<SbTemplateStepsRecord, String> BROADCAST = createField(
+            DSL.name("broadcast"), SQLDataType.VARCHAR(4096).nullable(true), this, "");
+
     public final TableField<SbTemplateStepsRecord, String> REASON = createField(
             DSL.name("reason"), SQLDataType.VARCHAR(2048).nullable(true), this, "");
 

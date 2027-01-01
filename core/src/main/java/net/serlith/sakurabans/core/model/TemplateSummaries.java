@@ -24,6 +24,7 @@ public final class TemplateSummaries {
                 + " actions=" + template.actions()
                 + " groups=" + new TreeMap<>(template.groups())
                 + template.message().map(text -> " message=" + text).orElse("")
+                + template.broadcast().map(text -> " broadcast=" + text).orElse("")
                 + (template.display() == TemplateDisplay.CHAT ? ""
                         : " display=" + TemplateDisplays.key(template.display()))
                 + template.silent().map(silent -> " silent=" + silent).orElse("");
@@ -38,6 +39,8 @@ public final class TemplateSummaries {
                             .map(step -> TemplateSteps.format(step)
                                     + step.reason().map(text -> " reason=" + text).orElse("")
                                     + step.message().map(text -> " message=" + text).orElse("")
+                                    + step.broadcast().map(text -> " broadcast=" + text)
+                                            .orElse("")
                                     + (step.actions().isEmpty() ? ""
                                             : step.actions().toString()))
                             .toList()

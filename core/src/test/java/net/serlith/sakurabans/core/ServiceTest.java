@@ -201,7 +201,8 @@ public abstract class ServiceTest extends DatabaseTest {
         this.notifications = new NotificationService(this.platform, this.messages,
                 this.placeholders, new NameLookup(this.names, this.players), this.config,
                 this.bus, new Throttle(this.clock), this.syncService,
-                Runnable::run, this.clock, this.counts, this.log.logger());
+                Runnable::run, this.clock, this.counts, this.log.logger(),
+                ref -> this.templates.definition(ref).map(StoredTemplate::template));
         this.notifications.start();
         this.permissions = new PermissionService(this.platform, new DelegatingPermissions(),
                 this.executors.worker(), this.log.logger());

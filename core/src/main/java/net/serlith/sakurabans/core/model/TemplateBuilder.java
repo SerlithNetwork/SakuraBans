@@ -43,6 +43,7 @@ public final class TemplateBuilder {
     private List<String> actions = List.of();
     private Map<String, Integer> groups = Map.of();
     private @Nullable String message;
+    private @Nullable String broadcast;
     private TemplateDisplay display = TemplateDisplay.CHAT;
     private @Nullable Boolean silent;
     private @Nullable Scope variant;
@@ -74,6 +75,7 @@ public final class TemplateBuilder {
                 .actions(template.actions())
                 .groups(template.groups())
                 .message(template.message().orElse(null))
+                .broadcast(template.broadcast().orElse(null))
                 .display(template.display())
                 .silent(template.silent().orElse(null))
                 .variant(template.variant().orElse(null));
@@ -137,6 +139,12 @@ public final class TemplateBuilder {
 
     public TemplateBuilder message(final @Nullable String message) {
         this.message = message;
+        return this;
+    }
+
+    /** What players are told instead of the network's public line; blank for nothing. */
+    public TemplateBuilder broadcast(final @Nullable String broadcast) {
+        this.broadcast = broadcast;
         return this;
     }
 
@@ -207,6 +215,7 @@ public final class TemplateBuilder {
         }
         TemplateStep.validateActions(errors, "actions", this.actions);
         TemplateStep.validateMessage(errors, "message", this.message);
+        TemplateStep.validateBroadcast(errors, "broadcast", this.broadcast);
         this.groups.forEach((group, weight) -> errors
                 .identifier("groups", group)
                 .check(weight >= 1 && weight <= MAX_WEIGHT, "groups." + group,
@@ -227,19 +236,22 @@ public final class TemplateBuilder {
         if (this.kind.ladder()) {
             // Re-created, so a step implemented elsewhere is held to the API's rules.
             final List<TemplateStep> checkedSteps = this.steps.stream()
-                    .map(step -> TemplateStep.of(step.type().orElse(null), step.duration(),
-                            step.reason().orElse(null), step.message().orElse(null),
-                            step.actions()))
+                    .map(step -> TemplateStep.builder(step.type().orElse(null), step.duration())
+                            .reason(step.reason().orElse(null))
+                            .message(step.message().orElse(null))
+                            .broadcast(step.broadcast().orElse(null))
+                            .actions(step.actions())
+                            .build())
                     .toList();
             return new SakuraLadderTemplate(normalizedName, checkedSteps, this.expiry,
                     this.addressShared, this.shadow, checkedScope, this.reason.strip(),
                     this.permissionRequired, normalizedActions, normalizedGroups, this.message,
-                    this.display, this.silent, checkedVariant);
+                    this.broadcast, this.display, this.silent, checkedVariant);
         }
         return new SakuraPresetTemplate(normalizedName, this.kind.type().orElseThrow(),
                 this.duration, this.shadow, checkedScope, this.reason.strip(),
                 this.permissionRequired, normalizedActions, normalizedGroups, this.message,
-                this.display, this.silent, checkedVariant);
+                this.broadcast, this.display, this.silent, checkedVariant);
     }
 
     /** Whether a punishment of this type tells the online player with a notice. */

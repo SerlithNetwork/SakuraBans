@@ -243,7 +243,8 @@ final class CoreComponents {
         this.notifications = new NotificationService(this.platform, this.messages,
                 this.placeholders, this.nameLookup, this.config,
                 this.events, new Throttle(clock), this.sync, this.executors.worker(),
-                clock, this.counts, environment.logger());
+                clock, this.counts, environment.logger(),
+                ref -> this.templates.definition(ref).map(StoredTemplate::template));
 
         this.enforcementMessages =
                 new EnforcementMessages(this.messages, this.placeholders, this.names,

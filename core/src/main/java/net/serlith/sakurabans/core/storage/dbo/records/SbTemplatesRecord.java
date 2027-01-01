@@ -117,6 +117,10 @@ public final class SbTemplatesRecord extends UpdatableRecordImpl<SbTemplatesReco
         return this.get(SakuraTables.TEMPLATES.MESSAGE);
     }
 
+    public @Nullable String broadcast() {
+        return this.get(SakuraTables.TEMPLATES.BROADCAST);
+    }
+
     public TemplateDisplay display() {
         return this.get(SakuraTables.TEMPLATES.DISPLAY);
     }

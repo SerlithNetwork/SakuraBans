@@ -541,9 +541,13 @@ public final class TemplateRepository {
                 .orderBy(s.POSITION)
                 .fetch()
                 .stream()
-                .map(step -> TemplateStep.of(step.type(),
-                        step.durationMode().duration(step.durationMs()), step.reason(),
-                        step.message(), split(step.actions())))
+                .map(step -> TemplateStep.builder(step.type(),
+                                step.durationMode().duration(step.durationMs()))
+                        .reason(step.reason())
+                        .message(step.message())
+                        .broadcast(step.broadcast())
+                        .actions(split(step.actions()))
+                        .build())
                 .toList();
         final SbTemplateGroupMembers m = SakuraTables.TEMPLATE_GROUP_MEMBERS;
         final SbTemplateGroups g = SakuraTables.TEMPLATE_GROUPS;
@@ -568,6 +572,7 @@ public final class TemplateRepository {
                 .actions(split(row.actions()))
                 .groups(groups)
                 .message(row.message())
+                .broadcast(row.broadcast())
                 .display(row.display())
                 .silent(row.silent())
                 .variant(variant)
@@ -598,6 +603,7 @@ public final class TemplateRepository {
         values.put(t.PERMISSION_REQUIRED, template.permissionRequired());
         values.put(t.ACTIONS, join(template.actions()));
         values.put(t.MESSAGE, template.message().orElse(null));
+        values.put(t.BROADCAST, template.broadcast().orElse(null));
         values.put(t.DISPLAY, template.display());
         values.put(t.SILENT, template.silent().orElse(null));
         values.put(t.UPDATED_AT, at);
@@ -619,6 +625,7 @@ public final class TemplateRepository {
                     .set(s.TYPE, step.type().orElse(null))
                     .set(s.REASON, step.reason().orElse(null))
                     .set(s.MESSAGE, step.message().orElse(null))
+                    .set(s.BROADCAST, step.broadcast().orElse(null))
                     .set(s.DURATION_MODE, DurationMode.of(step.duration()))
                     .set(s.DURATION_MS, step.duration().fixedLength().orElse(null))
                     .set(s.ACTIONS, join(step.actions()))

@@ -12,6 +12,8 @@ import net.serlith.sakurabans.api.event.PunishmentRevokedEvent;
 import net.serlith.sakurabans.api.event.Subscription;
 import net.serlith.sakurabans.api.model.*;
 import net.serlith.sakurabans.api.player.AltEntry;
+import net.serlith.sakurabans.api.template.LadderTemplate;
+import net.serlith.sakurabans.api.template.TemplateInfo;
 import net.serlith.sakurabans.core.configuration.ConfigService;
 import net.serlith.sakurabans.core.configuration.settings.Settings;
 import net.serlith.sakurabans.core.event.SakuraEventBus;
@@ -95,13 +97,16 @@ public final class NotificationService {
     private final InstantSource clock;
     private final PunishmentCounts counts;
     private final ComponentLogger logger;
+    /** The definition a punishment came from, in memory (no database read). */
+    private final Function<TemplateRef, Optional<TemplateInfo>> templates;
     private final List<Subscription> subscriptions = new ArrayList<>();
 
     public NotificationService(final Platform platform, final MessageService messages,
             final Placeholders placeholders, final NameLookup names, final ConfigService config,
             final SakuraEventBus events, final Throttle throttle, final SyncService sync,
             final Executor worker, final InstantSource clock, final PunishmentCounts counts,
-            final ComponentLogger logger) {
+            final ComponentLogger logger,
+            final Function<TemplateRef, Optional<TemplateInfo>> templates) {
         this.platform = platform;
         this.messages = messages;
         this.placeholders = placeholders;
@@ -114,6 +119,7 @@ public final class NotificationService {
         this.clock = clock;
         this.counts = counts;
         this.logger = logger;
+        this.templates = templates;
     }
 
     public void start() {
@@ -164,9 +170,22 @@ public final class NotificationService {
             case KICK -> MessageKey.BROADCAST_KICK;
         };
         // A shadow mute is never announced to players: they would learn of it.
-        this.announce(punishment, key, punishment.shadow() ? null : broadcast, visibility,
+        this.announce(punishment, key, punishment.shadow() ? null : broadcast,
+                this.templateBroadcast(punishment).orElse(null), visibility,
                 Replied.to(punishment.operator(), punishment.source(), origin), origin,
                 locale -> TagResolver.empty());
+    }
+
+    /** The public line its template gives it: the step's, else the template's. */
+    private Optional<String> templateBroadcast(final Punishment punishment) {
+        return punishment.template().flatMap(ref -> this.templates.apply(ref)
+                .flatMap(template -> {
+                    final Optional<String> step = template instanceof LadderTemplate ladder
+                            && ref.step().isPresent()
+                            ? ladder.step(ref.step().getAsInt()).broadcast()
+                            : Optional.empty();
+                    return step.or(template::broadcast);
+                }));
     }
 
     // Each variant is optional and reads as the plain text until a server defines it.
@@ -226,7 +245,7 @@ public final class NotificationService {
             case WARN -> MessageKey.BROADCAST_UNWARN;
             case KICK -> throw new IllegalArgumentException("a kick can't be revoked");
         };
-        this.announce(punishment, key, punishment.shadow() ? null : broadcast, visibility,
+        this.announce(punishment, key, punishment.shadow() ? null : broadcast, null, visibility,
                 replied, origin, locale -> this.placeholders
                 .revokeReasonSuffix(punishment, MessageKey.NOTIFY_REVOKE_REASON_SUFFIX, locale));
     }
@@ -450,9 +469,13 @@ public final class NotificationService {
         Component render(Locale locale, boolean showAddresses, TagResolver viewer);
     }
 
-    /** {@code broadcastKey}: the public line, or null when players are never told. */
+    /**
+     * {@code broadcastKey}: the public line, or null when players are never told.
+     * {@code broadcastText}: the text its template has for that line, or null for the key's.
+     */
     private void announce(final Punishment punishment, final MessageKey key,
-            final @Nullable MessageKey broadcastKey, final Visibility visibility,
+            final @Nullable MessageKey broadcastKey, final @Nullable String broadcastText,
+            final Visibility visibility,
             final Replied replied, final Origin origin,
             final Function<Locale, TagResolver> extra) {
         // What another server issued is told here only as far as the settings say.
@@ -468,14 +491,18 @@ public final class NotificationService {
                     this.visibilityTag(visibility, locale), extra.apply(locale));
             // Never any part of an address, whoever reads it. A later resolver wins.
             final Renderer broadcast = broadcastKey == null || !players ? null
-                    : (locale, showAddresses, viewer) -> this.messages.render(broadcastKey, locale,
-                            viewer,
-                            this.punishmentTags(punishment, counts, locale, false),
-                            extra.apply(locale),
-                            Placeholder.unparsed("victim", this.placeholders.publicVictim(
-                                    punishment.victim(), this.names::cached)),
-                            this.displayNames() ? this.placeholders.publicDisplayNames(
-                                    punishment, this::displayName) : TagResolver.empty());
+                    : (locale, showAddresses, viewer) -> {
+                        final TagResolver tags = TagResolver.resolver(viewer,
+                                this.punishmentTags(punishment, counts, locale, false),
+                                extra.apply(locale),
+                                Placeholder.unparsed("victim", this.placeholders.publicVictim(
+                                        punishment.victim(), this.names::cached)),
+                                this.displayNames() ? this.placeholders.publicDisplayNames(
+                                        punishment, this::displayName) : TagResolver.empty());
+                        return broadcastText == null
+                                ? this.messages.render(broadcastKey, locale, tags)
+                                : this.messages.renderText(broadcastText, locale, tags);
+                    };
             this.send(visibility, punishment.type(), replied, staff ? renderer : null, broadcast);
         });
     }

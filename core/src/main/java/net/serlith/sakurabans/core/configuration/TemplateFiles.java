@@ -33,8 +33,8 @@ public final class TemplateFiles {
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
     private static final Set<String> KEYS = Set.of("type", "shadow", "scope", "reason",
             "duration", "steps", "expiry", "address-shared", "permission-required", "actions",
-            "groups", "message", "display", "silent");
-    private static final Set<String> STEP_KEYS = Set.of("step", "reason", "message", "actions");
+            "groups", "message", "broadcast", "display", "silent");
+    private static final Set<String> STEP_KEYS = Set.of("step", "reason", "message", "broadcast", "actions");
     // Keys of earlier formats, with what replaced them.
     private static final Map<String, String> REPLACED = Map.of(
             "ip", "an IP ban or IP mute is its own type: use 'type: ipban' or 'type: ipmute'"
@@ -152,6 +152,7 @@ public final class TemplateFiles {
         final TemplateDuration duration = presetDuration(node.node("duration"), path, errors);
         final List<TemplateStep> steps = steps(node.node("steps"), path + ".steps", errors);
         final String message = text(node.node("message"), path + ".message", errors);
+        final String broadcast = text(node.node("broadcast"), path + ".broadcast", errors);
         final TemplateDisplay display = display(node.node("display"), path, errors);
         final Duration expiry = expiry(node.node("expiry"), path, errors);
         final Map<String, Integer> groups = new LinkedHashMap<>();
@@ -188,6 +189,7 @@ public final class TemplateFiles {
                 .actions(actions)
                 .groups(groups)
                 .message(message)
+                .broadcast(broadcast)
                 .display(display)
                 .silent(silent)
                 .variant(variant);
@@ -242,13 +244,17 @@ public final class TemplateFiles {
         return steps;
     }
 
-    /** A step: its text, or a map of {@code step} (the text), reason, message and actions. */
+    /**
+     * A step: its text, or a map of {@code step} (the text), reason, message, broadcast and
+     * actions.
+     */
     private static Optional<TemplateStep> step(final ConfigurationNode node, final String path,
             final List<ConfigIssue> errors) {
         final int before = errors.size();
         final ConfigurationNode textNode;
         String reason = null;
         String message = null;
+        String broadcast = null;
         List<String> actions = List.of();
         if (node.isMap()) {
             for (final Object key : node.childrenMap().keySet()) {
@@ -262,6 +268,7 @@ public final class TemplateFiles {
             }
             reason = text(node.node("reason"), path + ".reason", errors);
             message = text(node.node("message"), path + ".message", errors);
+            broadcast = text(node.node("broadcast"), path + ".broadcast", errors);
             actions = strings(node.node("actions"), path + ".actions", errors);
         } else {
             textNode = node;
@@ -277,8 +284,9 @@ public final class TemplateFiles {
             return Optional.empty();
         }
         try {
-            return Optional.of(TemplateStep.of(parsed.type(), parsed.duration(), reason, message,
-                    actions));
+            return Optional.of(TemplateStep.builder(parsed.type(), parsed.duration())
+                    .reason(reason).message(message).broadcast(broadcast).actions(actions)
+                    .build());
         } catch (final ValidationException e) {
             report(errors, path, e.errors());
             return Optional.empty();
@@ -437,6 +445,7 @@ public final class TemplateFiles {
             tree.put("groups", new TreeMap<>(template.groups()));
         }
         template.message().ifPresent(text -> tree.put("message", text));
+        template.broadcast().ifPresent(text -> tree.put("broadcast", text));
         if (template.display() != TemplateDisplay.CHAT) {
             tree.put("display", TemplateDisplays.key(template.display()));
         }
@@ -444,16 +453,18 @@ public final class TemplateFiles {
         return tree;
     }
 
-    /** A step's text, or a map when it has a reason, a message or actions. */
+    /** A step's text, or a map when it has a reason, a message, a broadcast or actions. */
     private static Object stepTree(final TemplateStep step) {
         final String text = TemplateSteps.format(step);
-        if (step.reason().isEmpty() && step.message().isEmpty() && step.actions().isEmpty()) {
+        if (step.reason().isEmpty() && step.message().isEmpty() && step.broadcast().isEmpty()
+                && step.actions().isEmpty()) {
             return text;
         }
         final Map<String, Object> tree = new LinkedHashMap<>();
         tree.put("step", text);
         step.reason().ifPresent(reason -> tree.put("reason", reason));
         step.message().ifPresent(message -> tree.put("message", message));
+        step.broadcast().ifPresent(broadcast -> tree.put("broadcast", broadcast));
         if (!step.actions().isEmpty()) {
             tree.put("actions", List.copyOf(step.actions()));
         }

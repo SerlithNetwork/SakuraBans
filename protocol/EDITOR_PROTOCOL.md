@@ -206,7 +206,9 @@ variant (from the global definition once the variant is deleted).
 - optional on both: `shadow` (a mute or ipmute preset, or a ladder with such a step), `scope`,
   `permission-required`, `actions` (array), `groups` (object: group → weight; a preset in a
   group counts towards its group mates' ladders), `message` (MiniMessage: what the
-  punished player is shown, instead of the network's message for that type) and `display`
+  punished player is shown, instead of the network's message for that type), `broadcast`
+  (MiniMessage: what players are told of the punishment, instead of the network's public
+  line for that type; an empty text tells them nothing) and `display`
   (`chat`, the default, or `dialog`: the mute notice and the warning shown to an online
   player as a dialog, with chat as the fallback where the platform can't show one; only on
   a mute or warn preset that isn't a shadow mute, or a ladder with a mute or warn step) and
@@ -223,9 +225,10 @@ variant (from the global definition once the variant is deleted).
   - the text is `none` (no punishment, only actions), `kick`, `warn` (a warning with the
     configured expiry), or a type and a duration or `permanent` (`warn 30d`, `mute 1h`,
     `ban 7d`, `ban permanent`, `ipban 7d`, `ipmute 1h`); every step names its type;
-  - the object is `{step, reason, message, actions}` with that text as `step` (required) and
-    the others optional: the step's reason and message win over the template's, its actions
-    run after the template's. A `none` step has at least one action and no message.
+  - the object is `{step, reason, message, broadcast, actions}` with that text as `step`
+    (required) and the others optional: the step's reason, message and broadcast win over
+    the template's, its actions run after the template's. A `none` step has at least one
+    action and no message or broadcast.
   Both sides write a step as the plain text when it has nothing else.
 
 Optional keys at their default are left out, exactly as the YAML export leaves them out. The

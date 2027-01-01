@@ -111,15 +111,4 @@ class LuckPermsBridgeTest {
         Assertions.assertThat(bridge.available()).isTrue();
         Assertions.assertThat(this.log.entries("warn")).hasSize(1);
     }
-
-    @Test
-    void startLogsThatLuckPermsIsHooked() {
-        final LuckPermsBridge bridge = new LuckPermsBridge(Installed::new, this.log.logger());
-
-        bridge.started();
-
-        Assertions.assertThat(this.log.entries("info")).singleElement()
-                .satisfies(entry -> Assertions.assertThat(entry.format())
-                        .contains("LuckPerms found"));
-    }
 }

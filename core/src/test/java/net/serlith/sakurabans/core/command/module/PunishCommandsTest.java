@@ -159,15 +159,6 @@ class PunishCommandsTest extends CommandTest {
     }
 
     @Test
-    void reasonsAreRequiredWhenConfigured() {
-        // The tests' config requires none; PunishmentRulesTest covers REASON_REQUIRED itself.
-        this.platform.join(STEVE, "Steve", this.home);
-        this.run(this.console, "kick Steve");
-
-        Assertions.assertThat(this.only().reason()).isEqualTo(TestConfig.DEFAULT_REASON);
-    }
-
-    @Test
     void ipVariantsTakeTheLastAddress() {
         this.run(this.console, "ipban Steve -r evading");
         Assertions.assertThat(this.only().victim()).isEqualTo(CompositeVictim.of(STEVE, this.home));

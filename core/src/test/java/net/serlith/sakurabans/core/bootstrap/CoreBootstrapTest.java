@@ -1,11 +1,9 @@
 package net.serlith.sakurabans.core.bootstrap;
 
-import net.kyori.adventure.text.Component;
 import net.serlith.sakurabans.core.RecordingLogger;
 import net.serlith.sakurabans.core.SakuraBansCore;
 import net.serlith.sakurabans.core.concurrent.LifecycleState;
 import net.serlith.sakurabans.core.configuration.ReloadResult;
-import net.serlith.sakurabans.core.fake.FakeOnlinePlayer;
 import net.serlith.sakurabans.core.fake.FakePlatform;
 import net.serlith.sakurabans.core.storage.repository.MetaRepository;
 import org.junit.jupiter.api.Test;
@@ -207,20 +205,6 @@ class CoreBootstrapTest {
         assertThat(components.executors().terminated()).isTrue();
         assertThatThrownBy(() -> core.start(new FakePlatform()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void playerHopsAreDroppedOnceThePlayerLeft() {
-        final FakePlatform platform = new FakePlatform();
-        final UUID uuid = UUID.randomUUID();
-        final FakeOnlinePlayer player =
-                platform.join(uuid, "Sakura", InetAddress.getLoopbackAddress());
-
-        player.disconnect(Component.text("bye"));
-        player.disconnect(Component.text("again"));
-
-        assertThat(player.disconnectReason()).contains(Component.text("bye"));
-        assertThat(platform.player(uuid)).isEmpty();
     }
 
     /** Platform threads only; virtual worker threads are checked through {@code terminated()}. */

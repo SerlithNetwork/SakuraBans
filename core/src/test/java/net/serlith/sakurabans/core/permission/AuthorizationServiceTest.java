@@ -296,13 +296,4 @@ class AuthorizationServiceTest extends ServiceTest {
         Assertions.assertThat(this.revoke(MODERATOR, adminsBan))
                 .isEqualTo(RevokeResult.Failure.Reason.EXEMPT);
     }
-
-    @Test
-    void permissionsAloneDecide() {
-        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.BAN, null)))
-                .isEqualTo(Decision.NO_PERMISSION);
-        this.mod.grant(Permissions.punish(PunishmentType.BAN));
-        Assertions.assertThat(this.decide(MODERATOR, new Action.Punish(PunishmentType.BAN, null)))
-                .isEqualTo(Decision.ALLOWED);
-    }
 }

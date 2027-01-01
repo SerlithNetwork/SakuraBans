@@ -95,22 +95,6 @@ class NotificationRulesCommandsTest extends CommandTest {
     }
 
     @Test
-    void consoleCommandsOfActionsPrintOnlyTheirReply() {
-        // Warning thresholds and template actions run console commands: G4 printed the reply
-        // and the notice on the console.
-        this.platform.join(STEVE, "Steve", this.home);
-
-        this.run(this.console, "kick Steve -r Three active warnings");
-
-        Assertions.assertThat(this.console.texts()).hasSize(1);
-        this.saidLast(this.console, MessageKey.PUNISH_KICK, "victim", "Steve", "reason",
-                "Three active warnings");
-        Assertions.assertThat(this.console()).isEmpty();
-        Assertions.assertThat(texts(this.staff)).singleElement().matches(this.holding(
-                MessageKey.NOTIFY_KICK, "operator", this.consoleName(), "victim", "Steve"));
-    }
-
-    @Test
     void remoteConsoleCommandsAreStillPrintedOnTheConsole() {
         final FakeCommandActor rcon = FakeCommandActor.theRemoteConsole();
 

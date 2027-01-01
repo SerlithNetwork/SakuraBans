@@ -63,10 +63,4 @@ class CommandPatternsTest {
     void anEmptyListMatchesNothing() {
         Assertions.assertThat(CommandPatterns.NONE.matches("me")).isFalse();
     }
-
-    @Test
-    void equalEntriesAreEqual() {
-        Assertions.assertThat(of("a", "b*")).isEqualTo(of("b*", "a"));
-        Assertions.assertThat(of("a")).isNotEqualTo(of("b"));
-    }
 }

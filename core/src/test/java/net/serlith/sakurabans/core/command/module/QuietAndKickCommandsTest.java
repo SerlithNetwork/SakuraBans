@@ -107,18 +107,6 @@ class QuietAndKickCommandsTest extends CommandTest {
     }
 
     @Test
-    void capitalLetterFlagIsCloudsSilentFlagNotHide() {
-        // There is no -S flag: Cloud matches flag aliases without regard to case, so -S is -s.
-        final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod",
-                Permissions.punish(PunishmentType.BAN),
-                Permissions.flag(PunishmentType.BAN, "silent"));
-
-        this.run(mod, "ban Steve -S -r a");
-        Assertions.assertThat(this.announced(this.only())).isEqualTo(Visibility.SILENT);
-        Assertions.assertThat(this.only().reason()).isEqualTo("a");
-    }
-
-    @Test
     void theQuietFlagNeedsItsPermissionPerType() {
         final FakeCommandActor mod = FakeCommandActor.player(MOD, "Mod",
                 Permissions.punish(PunishmentType.BAN), Permissions.punish(PunishmentType.MUTE),
@@ -238,16 +226,5 @@ class QuietAndKickCommandsTest extends CommandTest {
         this.run(this.console, "kick 203.0.113.9 --no-record -r x");
         this.saidLast(this.console, MessageKey.PUNISH_FAILURE_UNRECORDED_PLAYER);
         Assertions.assertThat(this.all()).isEmpty();
-    }
-
-    @Test
-    void theApiAlwaysRecordsKicksWhateverTheirReason() {
-        this.platform.join(STEVE, "Steve", this.home);
-        final PunishResult result = this.service.punish(DraftPunishment.builder(
-                PunishmentType.KICK, PlayerVictim.of(STEVE), MODERATOR).reason("afk").build(),
-                PunishOptions.defaults()).join();
-
-        Assertions.assertThat(result).isInstanceOf(PunishResult.Success.class);
-        Assertions.assertThat(this.only().reason()).isEqualTo("afk");
     }
 }

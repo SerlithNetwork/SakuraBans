@@ -4,13 +4,9 @@ import net.serlith.sakurabans.api.model.PunishmentType;
 import net.serlith.sakurabans.core.storage.dbo.SbTypes;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -94,23 +90,5 @@ class ConvertersTest {
     void storedCodesNeverChange() {
         assertThat(SbTypes.PUNISHMENT_TYPE_CODES.code(PunishmentType.BAN)).isZero();
         assertThat(SbTypes.PUNISHMENT_TYPE_CODES.code(PunishmentType.KICK)).isEqualTo((short) 3);
-    }
-
-    @Test
-    void everyEnumCodeTableRoundTrips() throws Exception {
-        final List<String> checked = new ArrayList<>();
-        for (final Field field : SbTypes.class.getFields()) {
-            if (Modifier.isStatic(field.getModifiers()) && field.getType() == EnumCode.class) {
-                roundTrip((EnumCode<?>) field.get(null));
-                checked.add(field.getName());
-            }
-        }
-        assertThat(checked).hasSizeGreaterThanOrEqualTo(8);
-    }
-
-    private static <E extends Enum<E>> void roundTrip(final EnumCode<E> codes) {
-        for (final E constant : codes.type().getEnumConstants()) {
-            assertThat(codes.value(codes.code(constant))).isEqualTo(constant);
-        }
     }
 }

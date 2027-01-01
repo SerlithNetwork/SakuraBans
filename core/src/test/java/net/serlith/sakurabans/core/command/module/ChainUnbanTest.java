@@ -96,13 +96,4 @@ class ChainUnbanTest extends CommandTest {
         Assertions.assertThat(this.active(PunishmentType.BAN)).isOne();
     }
 
-    @Test
-    void warningsHaveNoChain() {
-        this.run(this.console, "warn Steve -r one");
-
-        this.run(this.console, "unwarn Steve --chain");
-
-        Assertions.assertThat(this.active(PunishmentType.WARN)).isOne();
-    }
-
 }

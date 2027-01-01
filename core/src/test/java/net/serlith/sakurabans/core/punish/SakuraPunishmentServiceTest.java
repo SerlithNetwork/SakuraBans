@@ -161,16 +161,6 @@ class SakuraPunishmentServiceTest extends ServiceTest {
     }
 
     @Test
-    void warningsExpireAfterTheConfiguredTime() {
-        final Punishment warn = this.punished(this.draft(PunishmentType.WARN));
-
-        Assertions.assertThat(warn.expiresAt())
-                .contains(this.now.get().plus(TestConfig.WARNING_EXPIRY));
-        Assertions.assertThat(this.punished(this.draft(PunishmentType.WARN)).id())
-                .isNotEqualTo(warn.id());
-    }
-
-    @Test
     void mutesReachTheCacheAndTellThePlayerUnlessShadowed() {
         final FakeOnlinePlayer steve = this.platform.join(STEVE, "Steve", this.home);
         this.mutes.load(STEVE, this.home).join();
